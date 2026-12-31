@@ -13,6 +13,13 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#ifdef _WIN32
+#include <io.h>
+#define read_input(to, room) _read(0, to, room) ///< what has arrived, without waiting for more
+#else
+#include <unistd.h>
+#define read_input(to, room) read(0, to, room) ///< the same
+#endif
 
 /** The most things that a game can show. */
 #define MAX_SHOWN 256
@@ -323,18 +330,36 @@ static bool obey(const DoorHost *host, char *order) {
     return goes_on;
 }
 
-/** @brief Reads the orders as they arrive. */
+/** @brief An order has arrived whole. */
+static void keep_order(const char *line) {
+    SDL_LockMutex(lock);
+    if (waiting_count < MAX_WAITING && line[0]) {
+        SDL_strlcpy(waiting[(waiting_first + waiting_count++) % MAX_WAITING], line, ORDER_LONG);
+    }
+    SDL_SignalCondition(arrived);
+    SDL_UnlockMutex(lock);
+}
+
+/**
+ * @brief Reads the orders as they arrive.
+ *
+ * Not with fgets(): it keeps stdin locked while it waits, and on Linux exit() waits for that lock, so the game would never close.
+ */
 static int SDLCALL listen(void *unused) {
     (void)unused;
-    char line[ORDER_LONG];
-    while (fgets(line, sizeof line, stdin)) {
-        line[strcspn(line, "\r\n")] = 0;
-        SDL_LockMutex(lock);
-        if (waiting_count < MAX_WAITING && line[0]) {
-            SDL_strlcpy(waiting[(waiting_first + waiting_count++) % MAX_WAITING], line, ORDER_LONG);
+    char some[ORDER_LONG], line[ORDER_LONG];
+    size_t n = 0;
+    int got;
+    while ((got = (int)read_input(some, sizeof some)) > 0) {
+        for (int i = 0; i < got; i++) {
+            if (some[i] == '\n') {
+                line[n] = 0;
+                keep_order(line);
+                n = 0;
+            } else if (some[i] != '\r' && n + 1 < sizeof line) {
+                line[n++] = some[i];
+            }
         }
-        SDL_SignalCondition(arrived);
-        SDL_UnlockMutex(lock);
     }
     SDL_LockMutex(lock);
     gone = true;

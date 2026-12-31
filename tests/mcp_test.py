@@ -3,6 +3,7 @@ import json
 import pathlib
 import subprocess
 import sys
+import time
 
 ENGINE = pathlib.Path(__file__).resolve().parent.parent
 server = subprocess.Popen([sys.executable, str(ENGINE / "tools/mcp.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
@@ -49,8 +50,11 @@ check(len(use("play", do=["wait 0.4"], film=4)[2]) == 5, "a film has several pic
 wrong, says, kinds = use("listen")
 check(not wrong and not json.loads(says)["silent"] and "audio" in kinds, "and it is heard")
 check(use("play", do=["fly away"])[0] and use("play", do=["press Nothing"])[0], "what cannot be done is said, and nothing breaks")
+check(not use("play", do=["step"], see=False)[0] and use("play", do=[7])[0] and use("play", do=["press"])[0], "nor with something half written")
+before = time.monotonic()
 wrong, says, _ = use("play", do=["press Quit"], see=False)
-check(wrong or "Quit" in says, "a game that closes does not take the server with it")
+check(wrong and "code 0" in says, "a game that closes does not take the server with it")
+check(time.monotonic() - before < 5, "and it closes at once")
 check(ask("ping") == {}, "the server is still there")
 server.stdin.close()
 check(server.wait(10) == 0, "and it leaves when it is told")

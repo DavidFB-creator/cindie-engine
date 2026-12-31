@@ -77,8 +77,8 @@ class Game:
             return self.answer(seconds)  # something that the game itself has printed
 
     def order(self, text, seconds=60):
-        if "\n" in text or len(text) > 1000:
-            raise Wrong("an order is a single line, of 1000 letters at most")
+        if "\n" in text or len(text.encode()) > 1000:
+            raise Wrong("an order is a single line, of 1000 bytes at most")
         try:
             self.process.stdin.write(text + "\n")
             self.process.stdin.flush()
@@ -127,6 +127,8 @@ def run(args, cwd, seconds):
 
 
 def build_folder(folder, debug):
+    if folder == ENGINE and os.environ.get("CINDIE_BUILD"):  # the tests say where they have been built
+        return pathlib.Path(os.environ["CINDIE_BUILD"])
     return folder / "build" / ("debug" if debug else "" if os.name == "nt" else "linux")
 
 
@@ -201,7 +203,9 @@ def order_of(one):
     word, _, rest = one.partition(" ")
     if word == "wait":
         return f"step {max(1, round(float(rest) * 60))}"
-    if word in ("press", "do", "step"):
+    if word == "step":
+        return f"step {max(1, int(rest or 1))}"
+    if word in ("press", "do") and rest:
         return one
     if word in ("ok", "back", "pause", "left", "right", "up", "down"):
         return f"act {word}"
@@ -263,6 +267,7 @@ def do_all(do, film=0):
 
 def play(do=(), see=True, film=0):
     the_game()
+    do = [do] if isinstance(do, str) else do
     notes, on_the_way = do_all(do, max(0, min(int(film), 8)))
     now = seen(see, notes)
     return now[:1] + on_the_way + now[1:]
@@ -431,7 +436,7 @@ def answer(message):
             return {"content": call(params.get("name"), params.get("arguments") or {})}
         except Wrong as wrong:
             return {"content": [{"type": "text", "text": str(wrong)}], "isError": True}
-        except (TypeError, ValueError, OSError) as wrong:
+        except Exception as wrong:  # whatever has been asked for, the server goes on
             return {"content": [{"type": "text", "text": f"{type(wrong).__name__}: {wrong}"}], "isError": True}
     if method == "ping":
         return {}

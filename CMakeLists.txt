@@ -117,5 +117,6 @@ if(PROJECT_IS_TOP_LEVEL) # when a game uses the engine, neither the example nor 
   add_test(NAME shaders COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tools/vulkan_shaders.py check)
   if(WIN32 OR DEFINED ENV{DISPLAY} OR DEFINED ENV{WAYLAND_DISPLAY}) # it opens a game, and for that there has to be a screen
     add_test(NAME mcp COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/mcp_test.py)
+    set_tests_properties(mcp PROPERTIES ENVIRONMENT CINDIE_BUILD=${CMAKE_CURRENT_BINARY_DIR})
   endif()
 endif()

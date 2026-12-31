@@ -238,6 +238,7 @@ static const Options *options; ///< what the game was opened with
 static int step_count; ///< how many steps there have been
 static float *heard; ///< what has been heard in them, or NULL if nobody wants it
 static int heard_steps; ///< how many there are in it
+static int heard_room; ///< how many fit
 
 /** @brief A sixtieth of a second more. Time does not depend on the clock, so the same orders always give the same. */
 static bool fixed_step(void) {
@@ -259,10 +260,10 @@ static bool fixed_step(void) {
         return false;
     }
     play();
-    for (int part = 0; heard && heard_steps < KEPT_STEPS && part < 2; part++) {
+    for (int part = 0; heard && heard_steps < heard_room && part < 2; part++) {
         audio_render(heard + ((size_t)heard_steps * 2 + (size_t)part) * STEP_SOUND, STEP_SOUND / 2);
     }
-    heard_steps += heard && heard_steps < KEPT_STEPS;
+    heard_steps += heard && heard_steps < heard_room;
     step_count++;
     if (options->shown) {
         gfx_frame_end(behind(), NULL);
@@ -307,7 +308,8 @@ static bool door_live(void) {
 
 /** @brief Somebody from outside gives the orders. */
 static bool run_door(void) {
-    heard = options->shown ? NULL : SDL_calloc((size_t)KEPT_STEPS * STEP_SOUND * 2, sizeof *heard);
+    heard_room = KEPT_STEPS;
+    heard = options->shown ? NULL : SDL_calloc((size_t)heard_room * STEP_SOUND * 2, sizeof *heard);
     input.mouse = (Vec2){-999, -999};
     door_run(&(DoorHost){fixed_step, door_live, door_shot, door_sound, options->shown});
     SDL_free(heard);
@@ -318,7 +320,8 @@ static bool run_door(void) {
 /** @brief Plays without a window, until the moment that was asked for. */
 static bool run_shot(const Options *o) {
     int last = (int)(o->at * 60 + .5f);
-    heard = o->sound ? SDL_calloc((size_t)KEPT_STEPS * STEP_SOUND * 2, sizeof *heard) : NULL;
+    heard_room = last + 1; // all of it, however long it is
+    heard = o->sound ? SDL_calloc((size_t)heard_room * STEP_SOUND * 2, sizeof *heard) : NULL;
     input.mouse = (Vec2){-999, -999};
     input.using_keys = true;
     bool ok = true;
