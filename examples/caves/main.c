@@ -10,6 +10,7 @@
 #include "draw/camera.h"
 #include "draw/confetti.h"
 #include "draw/particles.h"
+#include "draw/prompts.h"
 #include "draw/sprite.h"
 #include "draw/tile_set.h"
 #include "draw/ui.h"
@@ -327,7 +328,7 @@ static void draw_over(void) {
     if (stage == ON_PLAY) {
         float seen = 1 - SDL_clamp((hero.x - start_at.x) / 300, 0, 1);
         if (seen > 0) {
-            text_draw(FONT_BOLD, 30, 0, 640, 200, ALIGN_CENTER, color_fade(COLOR_WHITE, seen), text_get("how"));
+            prompt_text(FONT_BOLD, 34 * seen, 640, 200, ALIGN_CENTER, COLOR_WHITE, text_get("how"));
         }
         return;
     }

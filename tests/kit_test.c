@@ -6,6 +6,7 @@
 #include "base/settings.h"
 #include "check.h"
 #include "draw/motion.h"
+#include "draw/prompts.h"
 #include "draw/transition.h"
 #include "draw/widgets.h"
 
@@ -87,10 +88,10 @@ static void test_colors(void) {
     for (int i = 0; i < 4; i++) {
         UiStyle s = ui_style_from(color_hex(PANELS[i]), color_hex(LETTERS[i]), color_hex(MAINS[i]), COLOR_WHITE);
         read = read && color_contrast(s.letters, s.panel) >= 4.5f && color_contrast(s.quiet, s.panel) >= 4.5f &&
-               color_contrast(s.on_main, s.main) >= 4.5f && color_contrast(s.letters, s.button) >= 4.5f;
+               color_contrast(s.on_accent, s.accent) >= 4.5f && color_contrast(s.letters, s.button) >= 4.5f;
     }
     check(read, "a style from four colours can be read, all of it");
-    check(ui_style_from(COLOR_WHITE, COLOR_INK, color_hex(0xFFE066), COLOR_INK).on_main.r < 60,
+    check(ui_style_from(COLOR_WHITE, COLOR_INK, color_hex(0xFFE066), COLOR_INK).on_accent.r < 60,
         "over something light, the letters are dark");
 }
 
@@ -109,6 +110,27 @@ static void test_transition(void) {
     check(changes == 1 && transition_busy(), "if another one is asked for, none of them is lost");
 }
 
+static int asked; ///< how many times the game has been asked for a button
+
+/** @brief A button of the game: only one of them. */
+static float own_button(Prompt what, PromptWith with, const char *key, bool draws) {
+    (void)with, (void)key, (void)draws;
+    asked++;
+    return what == PROMPT_OK ? 3 : 0;
+}
+
+/** @brief The buttons that a game draws on its own. */
+static void test_own_prompts(void) {
+    prompts_own = own_button;
+    prompts_forced = WITH_XBOX;
+    safe_area = view_area = (Rect){0, 0, 1280, 720};
+    // out of what is seen: it is only wanted how wide they are
+    check(near(prompt_draw(PROMPT_OK, NULL, -5000, 0, 20, COLOR_INK), 60) && asked > 0,
+        "a game can draw a button of its own");
+    prompts_own = NULL;
+    prompts_forced = -1;
+}
+
 /** @brief All the tests of the kit. */
 int main(int argc, char **argv) {
     (void)argc, (void)argv;
@@ -116,5 +138,6 @@ int main(int argc, char **argv) {
     test_motion();
     test_colors();
     test_transition();
+    test_own_prompts();
     return bad != 0;
 }

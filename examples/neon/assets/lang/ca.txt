@@ -1,4 +1,4 @@
-how = Mou-te. Dispara sola
+how = {move}
 choose = Tria
 lost = S'ha acabat
 fallen = Abatuts

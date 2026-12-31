@@ -3,6 +3,9 @@
 ## Next
 
 - An MCP server, `tools/mcp.py`, with which an AI agent makes, plays, looks at, listens to and tests games. See `docs/agents.md`.
+- `draw/prompts.h`: the buttons, drawn, and not written. Those of the keyboard, Xbox, PlayStation, Nintendo, any other gamepad or a touch screen, by what was used last. The sticks say which one they are, and move as they have to be moved.
+- `input_look()`: the right stick, for aiming.
+- Texts can be as long as they want, and `\n` ends a line. Before, they were cut at 160 bytes without a word.
 - Interfaces: `draw/widgets.h`, with a style that each game chooses, and a whole screen of options.
 - Movement: `draw/motion.h`, with curves, and things that come in and go out; and `draw/transition.h`, from one screen to another.
 - Any screen: `base/layout.h`, screens higher than wide, and the parts that cannot be used.

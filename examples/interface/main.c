@@ -43,7 +43,7 @@ typedef struct {
     Uint32 bottom; ///< the same, below
     Uint32 panel; ///< see ui_style_from()
     Uint32 letters; ///< the same
-    Uint32 main; ///< the same
+    Uint32 accent; ///< the same
     Uint32 focus; ///< the same
     float radius; ///< how round everything is
     float bloom; ///< how much it shines
@@ -69,7 +69,7 @@ static int holds[SLOTS] = {POTION, KEY, GEM, NOTHING, BOMB, POTION, NOTHING, GEM
 /** @brief Puts the style on. */
 static void dress(void) {
     const Look *l = &LOOKS[look];
-    ui_style = ui_style_from(color_hex(l->panel), color_hex(l->letters), color_hex(l->main), color_hex(l->focus));
+    ui_style = ui_style_from(color_hex(l->panel), color_hex(l->letters), color_hex(l->accent), color_hex(l->focus));
     ui_style.radius = l->radius;
     screen_effects.bloom = l->bloom;
     screen_effects.lines = l->bloom;
@@ -215,7 +215,7 @@ static void draw_menu(Rect area) {
     if (way) {
         next_look = (look + way + STYLES) % STYLES;
         transition_start((Transition)(next_look + TRANSITION_BANDS), rect_middle(choice),
-            color_hex(LOOKS[next_look].main), change_look);
+            color_hex(LOOKS[next_look].accent), change_look);
     }
 }
 

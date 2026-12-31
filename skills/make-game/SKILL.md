@@ -69,7 +69,7 @@ static void frame(void) {
 
 - [ ] You have played it from the start to the end, and lost on purpose.
 - [ ] After losing, one press starts again, but not at once: if jump is also `ok`, the button comes out after half a second, or nobody sees how it ended. `appear(since_end, .5f, .3f)`, with the seconds since the end.
-- [ ] The first ten seconds explain it without a wall of text.
+- [ ] The first ten seconds explain it without a wall of text: the buttons are drawn with `prompt_text()`.
 - [ ] It can be played with the keyboard and with a gamepad, and the menus also with the mouse.
 - [ ] You have looked at it at 1280x720 and in other shapes, such as `size: "1000x700"` and `"2560x1080"`: see `game-ui`.
 - [ ] Nothing behind hides the points or the lives, and what is good and what is bad are told apart at a glance.

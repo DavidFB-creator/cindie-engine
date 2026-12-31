@@ -1,4 +1,4 @@
-how = Muévete. Dispara sola
+how = {move}
 choose = Elige
 lost = Se acabó
 fallen = Derribados

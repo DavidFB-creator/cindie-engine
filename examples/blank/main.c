@@ -5,6 +5,7 @@
 #include "base/settings.h"
 #include "base/text.h"
 #include "base/window.h"
+#include "draw/prompts.h"
 #include "draw/ui.h"
 #include "run/door.h"
 #include "run/engine.h"
@@ -51,7 +52,8 @@ static void step(float dt) {
 static void draw(void) {
     draw_circle(at.x, at.y, RADIUS * (1 + size.value * .3f), COLOR_INK);
     text_draw(FONT_BOLD, 34, 0, 640, 80, ALIGN_CENTER, COLOR_INK, text_get("title"));
-    text_draw(FONT_REGULAR, 22, 0, 640, 124, ALIGN_CENTER, COLOR_OFF_INK, text_get("how"));
+    prompt_text(
+        FONT_REGULAR, 26, 640, 140, ALIGN_CENTER, COLOR_INK, text_get("how")); // the buttons, drawn: see draw/prompts.h
 }
 
 /** @brief Every picture. */

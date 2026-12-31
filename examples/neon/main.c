@@ -10,6 +10,7 @@
 #include "base/text.h"
 #include "base/window.h"
 #include "draw/particles.h"
+#include "draw/prompts.h"
 #include "draw/tile_set.h"
 #include "draw/widgets.h"
 #include "graphics/screen.h"
@@ -439,7 +440,7 @@ static void draw_over(void) {
             (Vec2){78 + 30 * (float)i, 76}, 4, 10, 0, 3, i < hearts ? color_hex(0x35E0FF) : color_hex(0x2B3C8F));
     }
     if (stage == ON_PLAY && played < 4) {
-        text_draw(FONT_BOLD, 24, 0, 640, 640, ALIGN_CENTER, color_fade(COLOR_WHITE, 4 - played), text_get("how"));
+        prompt_text(FONT_BOLD, 34 * SDL_min(4 - played, 1), 640, 630, ALIGN_CENTER, COLOR_WHITE, text_get("how"));
     }
     if (stage == ON_CHOICE) {
         text_draw(FONT_BOLD, 40, 0, 640, 180, ALIGN_CENTER, COLOR_WHITE, text_get("choose"));

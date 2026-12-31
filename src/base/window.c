@@ -79,18 +79,35 @@ Vec2 input_stick(int dev) {
     return v;
 }
 
-/** @brief Where whoever plays alone wants to go. The one that points the furthest wins, so a gamepad at rest does not get in the way. */
-Vec2 input_move(void) {
-    Vec2 best = input_stick(0);
+/** @brief The one that points the furthest of all the gamepads, so that one at rest does not get in the way. */
+static Vec2 furthest(Vec2 best, Vec2 (*stick)(int dev)) {
     int count = 0;
     SDL_JoystickID *pads = game_testing ? NULL : SDL_GetGamepads(&count);
     for (int i = 0; i < count; i++) {
-        Vec2 v = input_stick((int)pads[i]);
+        Vec2 v = stick((int)pads[i]);
         best = v.x * v.x + v.y * v.y > best.x * best.x + best.y * best.y ? v : best;
     }
     SDL_free(pads);
     float far = SDL_sqrtf(best.x * best.x + best.y * best.y);
     return far > 1 ? (Vec2){best.x / far, best.y / far} : best; // two arrows at once do not go faster than one
+}
+
+/** @brief Where whoever plays alone wants to go. */
+Vec2 input_move(void) {
+    return furthest(input_stick(0), input_stick);
+}
+
+/** @brief Where the right stick of a gamepad points. */
+static Vec2 right_stick(int dev) {
+    SDL_Gamepad *pad = SDL_GetGamepadFromID((SDL_JoystickID)dev);
+    Vec2 v = {SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX) / 32767.f,
+        SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY) / 32767.f};
+    return v.x * v.x + v.y * v.y < .05f ? (Vec2){0, 0} : v;
+}
+
+/** @brief Where the right stick of any gamepad points. In a test, it is stick 15. */
+Vec2 input_look(void) {
+    return furthest(game_testing ? test_stick[15] : (Vec2){0, 0}, right_stick);
 }
 
 /**

@@ -43,7 +43,13 @@ To try it: `size: "540x960"` in `start`, or `--size 540x960`; and `--safe 0,90,0
 
 ## What to say of each button
 
-Do not write "press Space" for whoever holds a gamepad. `input.using_finger` and `input.using_keys` say what they are using; have a text for each one, or a drawing of the button without words.
+Do not write "press Space": whoever holds a gamepad has none, and nobody reads. **Draw it**, with `prompt_text()`: `"{move}   {ok}"`. It is keys, letters of Xbox, symbols of PlayStation or a finger, by what was pressed last.
+
+- `{move}` is the left stick, `{aim}` the right one, and `{l3}` and `{r3}` are to push them in. They move as they have to be moved, so they need no word. Also `{lt}`, `{rt}`, `{l}`, `{r}` and `{pad}`.
+- Put them where the thing happens: `{x|E}` over the door, when the hero is beside it, and nothing before.
+- At the start, only what is needed in the first seconds, and it goes away as soon as it has been done once.
+- No word beside it if the place already says it. `{ok}` over a ledge is enough.
+- Try them all: `use playstation`, `use xbox`, `use fingers`... in `play`.
 
 ## What this engine reaches today
 

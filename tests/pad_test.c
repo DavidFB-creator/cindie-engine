@@ -4,6 +4,7 @@
  */
 #include "base/window.h"
 #include "check.h"
+#include "draw/prompts.h"
 #include "draw/ui.h"
 #include "run/input.h"
 
@@ -25,6 +26,57 @@ static void push(SDL_Joystick *pad, float x, float y, bool south) {
     hear();
 }
 
+/** @brief Plugs in a made up gamepad of a brand. */
+static SDL_JoystickID plug(Uint16 vendor, Uint16 product) {
+    SDL_VirtualJoystickDesc desc;
+    SDL_INIT_INTERFACE(&desc);
+    desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+    desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+    desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+    desc.vendor_id = vendor;
+    desc.product_id = product;
+    SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
+    hear();
+    return id;
+}
+
+/** @brief The buttons that are drawn are those of what is in the hands. */
+static void test_prompts(void) {
+    static const struct {
+        Uint16 vendor, product;
+        PromptWith with;
+        const char *name;
+    } BRANDS[] = {{0x054C, 0x0CE6, WITH_PLAYSTATION, "with a DualSense, crosses and circles"},
+        {0x045E, 0x02EA, WITH_XBOX, "with one of Xbox, its letters"},
+        {0x057E, 0x2009, WITH_NINTENDO, "with one of Nintendo, its letters the other way round"},
+        {0x1234, 0x5678, WITH_GAMEPAD, "with an unknown one, where the button is"}};
+
+    check(prompts_with() == WITH_KEYBOARD, "with nothing plugged in, keys are drawn");
+    for (size_t i = 0; i < SDL_arraysize(BRANDS); i++) {
+        SDL_JoystickID id = plug(BRANDS[i].vendor, BRANDS[i].product);
+        bool waits = prompts_with() == WITH_KEYBOARD; // to be plugged in is not to be used
+        push(SDL_GetJoystickFromID(id), 0, 0, true);
+        check(waits && prompts_with() == BRANDS[i].with, BRANDS[i].name);
+        SDL_DetachVirtualJoystick(id);
+        hear();
+    }
+    SDL_JoystickID id = plug(0x054C, 0x0CE6);
+    push(SDL_GetJoystickFromID(id), 0, 0, true);
+    SDL_PushEvent(&(SDL_Event){.motion = {.type = SDL_EVENT_MOUSE_MOTION, .x = 5, .y = 5}});
+    hear();
+    check(prompts_with() == WITH_PLAYSTATION, "to move the mouse without meaning it changes nothing");
+    SDL_PushEvent(&(SDL_Event){.key = {.type = SDL_EVENT_KEY_DOWN, .key = SDLK_A}});
+    hear();
+    check(prompts_with() == WITH_KEYBOARD, "but a key does");
+    push(SDL_GetJoystickFromID(id), .02f, 0, false);
+    check(prompts_with() == WITH_KEYBOARD, "a stick that is not quite still does not take it back");
+    push(SDL_GetJoystickFromID(id), 1, 0, false);
+    check(prompts_with() == WITH_PLAYSTATION, "and moving it does");
+    SDL_DetachVirtualJoystick(id);
+    hear();
+    check(prompts_with() == WITH_KEYBOARD, "if it is unplugged, the keys come back");
+}
+
 /** @brief All the tests of the gamepads. */
 int main(int argc, char **argv) {
     (void)argc, (void)argv;
@@ -35,14 +87,8 @@ int main(int argc, char **argv) {
         printf("FAIL %s\n", SDL_GetError());
         return 1;
     }
-    SDL_VirtualJoystickDesc desc;
-    SDL_INIT_INTERFACE(&desc);
-    desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
-    desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
-    desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
-    SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
+    SDL_JoystickID id = plug(0, 0);
     check(id != 0, "a gamepad is plugged in");
-    hear();
     SDL_Joystick *pad = SDL_GetJoystickFromID(id);
     check(pad != NULL, "and the engine opens it");
     if (!pad) {
@@ -55,6 +101,11 @@ int main(int argc, char **argv) {
     v = input_move();
     check(v.x > .99f && input_stick(0).x == 0 && input_stick((int)id).x > .99f,
         "its stick moves whoever plays alone, and only its own player if there are several");
+    SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY, -32767);
+    push(pad, 0, 0, false);
+    v = input_look();
+    check(v.y < -.99f && input_move().x == 0, "the right one is for looking, and does not move anybody");
+    SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY, 0);
     push(pad, 1, 1, false);
     v = input_move();
     check(v.x * v.x + v.y * v.y < 1.01f && v.x > .7f, "in diagonal it is not faster");
@@ -69,6 +120,7 @@ int main(int argc, char **argv) {
     hear();
     v = input_move();
     check(!input.ok_down && v.x == 0, "if it is unplugged, nothing stays held");
+    test_prompts();
     SDL_Quit();
     return bad != 0;
 }

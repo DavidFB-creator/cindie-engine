@@ -90,7 +90,7 @@ int main(int argc, char **argv) {
 }
 ```
 
-The [guide](docs/guide.md) has the rest: maps, enemies that find the way, a camera, particles, menus, transitions, music that follows the game, phones and televisions.
+The [guide](docs/guide.md) has the rest: buttons that are drawn like those of the gamepad in your hands, maps, enemies that find the way, a camera, particles, menus, transitions, music that follows the game, phones and televisions.
 
 ## Examples
 

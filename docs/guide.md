@@ -195,7 +195,7 @@ particles_throw(&DUST, x, y, 8);
 Say once how the interface of your game looks, and all of its pieces are dressed with it:
 
 ```c
-ui_style = ui_style_from(panel, letters, main, focus); // in start(): four colours, and the rest are mixed from them
+ui_style = ui_style_from(panel, letters, accent, focus); // in start(): four colours, and the rest are mixed from them
 ui_style.radius = 18;
 
 ui_panel(area);
@@ -233,6 +233,27 @@ x = follow(x, goal, 8, input.dt);                       // goes after something,
 ## Input
 
 What the player is doing now is in `input`: `input.mouse`, `input.click`, `input.ok`, `input.back`, `input.step_x`... For moving a character, `input_move()`, in [`base/window.h`](../src/base/window.h), gives a direction from the arrows, WASD, a finger or any gamepad. `input.ok_down` says if the button is still held. For several people on the same computer, `input_stick()` gives that of each one.
+
+To say which buttons are used, do not write them: draw them, with [`draw/prompts.h`](../src/draw/prompts.h).
+
+```c
+prompt_text(FONT_REGULAR, 26, 640, 640, ALIGN_CENTER, COLOR_WHITE, "{move}   {ok}   {x|E}");
+```
+
+![The same buttons with a keyboard, with gamepads of Xbox, PlayStation, Nintendo and any other, and with fingers](prompts.webp)
+
+They change on their own to those of whatever was pressed last. A stick says which one it is, and moves as it has to be moved, or is pushed in.
+
+| | |
+|---|---|
+| `{move}` `{across}` `{up}` `{down}` | the left stick, or the arrows |
+| `{aim}` | the right stick, which is `input_look()`, or the mouse |
+| `{l3}` `{r3}` | to push a stick in |
+| `{ok}` `{back}` `{x}` `{y}` | the four buttons |
+| `{l}` `{r}` `{lt}` `{rt}` | the upper ones, and the triggers |
+| `{pad}` `{pause}` `{click}` | the cross, the one in the middle, and the mouse |
+
+After a bar goes the key, for those that depend on the game. They can also be put in the texts of `assets/lang`. A game can draw its own, with `prompts_own`: see [how to make a set of icons](../skills/game-ui/references/icons.md).
 
 ## Sound
 
@@ -285,7 +306,7 @@ settings_add("hard", &hard, 0, 2);
 
 To save a game, `player_file_write()`: the file is written whole or not at all. On Windows it goes next to the program and, on Linux, in `~/.local/share/ID/`.
 
-Texts are in `assets/lang/en.txt`, `es.txt` and `ca.txt`, with a line for each one, such as `play = Play`; `text_get("play")` gives it in the language of the player. What is missing stays in English.
+Texts are in `assets/lang/en.txt`, `es.txt` and `ca.txt`, with a line for each one, such as `play = Play`; `text_get("play")` gives it in the language of the player. What is missing stays in English, and `\n` ends a line.
 
 ## Files
 

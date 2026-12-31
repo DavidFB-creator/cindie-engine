@@ -1,4 +1,4 @@
-how = Fletxes per moure't, Espai per saltar
+how = {across}    {ok}
 won = Ho has aconseguit!
 lost = Oh, no!
 again = Un altre cop

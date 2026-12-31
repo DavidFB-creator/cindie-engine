@@ -9,8 +9,8 @@
 UiStyle ui_style = {.panel = {244, 246, 252, 255},
     .line = {19, 26, 58, 40},
     .button = {220, 226, 242, 255},
-    .main = {42, 98, 208, 255},
-    .on_main = {255, 255, 255, 255},
+    .accent = {42, 98, 208, 255},
+    .on_accent = {255, 255, 255, 255},
     .letters = {19, 26, 58, 255},
     .quiet = {90, 100, 143, 255},
     .focus = {19, 26, 58, 255},
@@ -36,17 +36,17 @@ float color_contrast(Color a, Color b) {
 }
 
 /** @brief A style from four colours. */
-UiStyle ui_style_from(Color panel, Color letters, Color main, Color focus) {
+UiStyle ui_style_from(Color panel, Color letters, Color accent, Color focus) {
     UiStyle style = ui_style;
     Color white = {255, 255, 255, 255}, ink = {16, 18, 28, 255};
     style.panel = panel;
     style.letters = letters;
-    style.main = main;
+    style.accent = accent;
     style.focus = focus;
     style.line = color_fade(letters, .18f);
     style.button = color_mix(panel, letters, .13f);
     style.quiet = color_mix(letters, panel, .3f);
-    style.on_main = color_contrast(white, main) >= color_contrast(ink, main) ? white : ink;
+    style.on_accent = color_contrast(white, accent) >= color_contrast(ink, accent) ? white : ink;
     return style;
 }
 
@@ -101,11 +101,11 @@ bool ui_press(int id, Rect area, const char *text, bool main) {
     ui_name(id, text);
     area.y += 3 * SDL_clamp(press, 0, 1);
     draw_focus(area, hot);
-    Color back = main ? ui_style.main : ui_style.button;
-    draw_shape(
-        area, ui_style.radius, color_mix(back, main ? ui_style.on_main : ui_style.letters, .1f * SDL_clamp(hot, 0, 1)));
+    Color back = main ? ui_style.accent : ui_style.button;
+    draw_shape(area, ui_style.radius,
+        color_mix(back, main ? ui_style.on_accent : ui_style.letters, .1f * SDL_clamp(hot, 0, 1)));
     text_draw(FONT_BOLD, ui_style.size, 0, area.x + area.w / 2, area.y + area.h / 2, ALIGN_CENTER,
-        main ? ui_style.on_main : ui_style.letters, text);
+        main ? ui_style.on_accent : ui_style.letters, text);
     return hit;
 }
 
@@ -143,9 +143,9 @@ bool ui_switch(int id, Rect area, const char *label, int *on) {
     }
     Rect track = {area.x + area.w - 78, area.y + area.h / 2 - 16, 60, 32};
     float inset = ui_style.pixel > 0 ? ui_style.pixel : 4;
-    draw_shape(track, 16, *on ? ui_style.main : ui_style.button);
+    draw_shape(track, 16, *on ? ui_style.accent : ui_style.button);
     draw_shape((Rect){track.x + (*on ? track.w - 32 + inset : inset), track.y + inset, 32 - 2 * inset, 32 - 2 * inset},
-        16, *on ? ui_style.on_main : ui_style.quiet);
+        16, *on ? ui_style.on_accent : ui_style.quiet);
     return changes;
 }
 
@@ -170,10 +170,10 @@ bool ui_slider(int id, Rect area, const char *label, int *value, int least, int 
     float part = most > least ? (float)(*value - least) / (float)(most - least) : 0;
     draw_shape(track, 5, ui_style.button);
     if (part > 0) {
-        draw_shape((Rect){track.x, track.y, SDL_max(track.w * part, 10), track.h}, 5, ui_style.main);
+        draw_shape((Rect){track.x, track.y, SDL_max(track.w * part, 10), track.h}, 5, ui_style.accent);
     }
     float big = 11 + 2 * SDL_clamp(hot, 0, 1);
-    draw_shape((Rect){track.x + track.w * part - big, track.y + 5 - big, big * 2, big * 2}, big, ui_style.main);
+    draw_shape((Rect){track.x + track.w * part - big, track.y + 5 - big, big * 2, big * 2}, big, ui_style.accent);
     char says[16];
     SDL_snprintf(says, sizeof says, "%d", *value);
     text_draw(
@@ -189,13 +189,13 @@ int ui_choice(int id, Rect area, const char *label, const char *now) {
     float left = SDL_min(
         area.x + area.w * .5f, right - text_width(FONT_BOLD, ui_style.size, 0, now) - 44); // the arrows never touch it
     int way = row_step(id);
-    if (hit) { // the left half of what is chosen goes back; everywhere else, on
-        way = !input.using_keys && input.mouse.x >= left && input.mouse.x < (left + right) / 2 ? -1 : 1;
+    if (hit) { // the arrow on the left goes back; everywhere else, on
+        way = !input.using_keys && SDL_fabsf(input.mouse.x - left) < 40 ? -1 : 1;
     }
     for (int k = -1; k <= 1; k += 2) {
         float x = k < 0 ? left : right;
         draw_polygon((Vec2[]){{x + 6 * (float)k, y}, {x - 5 * (float)k, y - 8}, {x - 5 * (float)k, y + 8}}, 3,
-            color_mix(ui_style.quiet, ui_style.main, SDL_clamp(hot, 0, 1)));
+            color_mix(ui_style.quiet, ui_style.accent, SDL_clamp(hot, 0, 1)));
     }
     text_draw(FONT_BOLD, ui_style.size, 0, (left + right) / 2, y, ALIGN_CENTER, ui_style.letters, now);
     return way;

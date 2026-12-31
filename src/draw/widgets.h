@@ -13,8 +13,8 @@ typedef struct {
     Color panel; ///< what is behind the pieces
     Color line; ///< around the panels and the pieces; with a at 0, there is none
     Color button; ///< a button, and the track of the sliders
-    Color main; ///< the button that matters the most on a screen, and what is on or full
-    Color on_main; ///< letters over main
+    Color accent; ///< the button that matters the most on a screen, and what is on or full
+    Color on_accent; ///< letters over accent
     Color letters; ///< letters over the panels and over the buttons
     Color quiet; ///< what matters less
     Color focus; ///< around what is selected: it has to be seen over all of the others
@@ -27,7 +27,7 @@ typedef struct {
 extern UiStyle ui_style; ///< the game changes it in start()
 
 /** The colours of a style from only four: what is behind, the letters, what matters and what is selected. The rest are mixed. */
-UiStyle ui_style_from(Color panel, Color letters, Color main, Color focus);
+UiStyle ui_style_from(Color panel, Color letters, Color accent, Color focus);
 /** How well two colours are told apart, from 1 to 21. For letters, 4.5 at least. */
 float color_contrast(Color a, Color b);
 

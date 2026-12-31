@@ -1,4 +1,4 @@
-how = Arrows to move, Space to jump
+how = {across}    {ok}
 won = You did it!
 lost = Oh, no!
 again = Again
