@@ -102,6 +102,8 @@ Read `references/screens.md` before deciding where things go. The short version:
 
 ## Check it
 
+When `play` answers with a picture, it also says which texts cannot be read. Do not leave any: people do not say that a game is badly made, they close it. If one is on purpose, such as a card behind another one, leave it and go on. It does not know if it is nice, nor if it is understood: that is still for you.
+
 - [ ] With the arrows alone, all of it can be reached, and never does what is selected get lost: `play` with `down` ten times, and look at `selected`.
 - [ ] With the mouse alone too, and with a finger: nothing smaller than `layout_finger()`.
 - [ ] The five sizes. Nothing cut, nothing over something else.

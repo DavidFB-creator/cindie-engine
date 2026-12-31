@@ -122,6 +122,7 @@ void letters_send(SDL_GPUCopyPass *copy); ///< sends the letters that are new
 
 // ---------- images.c
 
+bool layers_open(void); ///< is a layer being drawn, and not the screen?
 void layers_begin(void); ///< before each picture: all the layers of the one before are free
 
 // ---------- screen.c

@@ -146,7 +146,31 @@ float text_width(Font font, float size, float spacing, const char *text) {
     return width / pixels_per_unit;
 }
 
-void (*text_drawn)(const char *text, Rect area);
+void (*text_drawn)(const DrawnText *text);
+
+/** How high what is around the letters is, compared with their size: also what hangs under the line. */
+#define AROUND 1.1f
+
+/** @brief Tells that a text is drawn, and where it is seen, whatever has been moved, turned or made bigger. */
+static void tell_drawn(const char *text, float x, float center_y, float width, float size, Color color) {
+    const Transform *now = transform_now();
+    const Vec2 corner[4] = {transform_point((Vec2){x, center_y - size * AROUND / 2}),
+        transform_point((Vec2){x + width, center_y - size * AROUND / 2}),
+        transform_point((Vec2){x + width, center_y + size * AROUND / 2}),
+        transform_point((Vec2){x, center_y + size * AROUND / 2})};
+    Vec2 low = corner[0], high = corner[0];
+    for (int i = 1; i < 4; i++) {
+        low = (Vec2){SDL_min(low.x, corner[i].x), SDL_min(low.y, corner[i].y)};
+        high = (Vec2){SDL_max(high.x, corner[i].x), SDL_max(high.y, corner[i].y)};
+    }
+    float unit = 1 / pixels_per_unit;
+    text_drawn(&(DrawnText){.says = text,
+        .area = {low.x * unit + view_area.x, low.y * unit + view_area.y, (high.x - low.x) * unit,
+            (high.y - low.y) * unit},
+        .size = size * transform_size() * unit,
+        .color = color,
+        .plain = SDL_fabsf(now->b) < .01f && SDL_fabsf(now->c) < .01f && !layers_open()});
+}
 
 /** @brief Writes a text. */
 void text_draw(
@@ -158,8 +182,7 @@ void text_draw(
     float width = align == ALIGN_LEFT ? 0 : text_width(font, size, spacing, text);
     x -= align == ALIGN_CENTER ? width * .5f : align == ALIGN_RIGHT ? width : 0;
     if (text_drawn) {
-        Vec2 at = transform_point((Vec2){x, center_y}); // in the units of the screen, whatever has been moved
-        text_drawn(text, (Rect){at.x / pixels_per_unit + view_area.x, at.y / pixels_per_unit + view_area.y, 0, size});
+        tell_drawn(text, x, center_y, width > 0 ? width : text_width(font, size, spacing, text), size, color);
     }
     float scale = stbtt_ScaleForPixelHeight(&fonts[font], (float)pixels), cursor = 0,
           baseline = capital_height[font] * scale * .5f;

@@ -222,7 +222,9 @@ static void draw_menu(Rect area) {
 /** @brief The title, and what this is. */
 static void draw_title(Rect area) {
     text_draw(FONT_BOLD, 56, 0, area.x, area.y + 32, ALIGN_LEFT, ui_style.letters, text_get("title"));
-    text_block(FONT_REGULAR, 21, area.x, area.y + 74, area.w, ALIGN_LEFT, ui_style.quiet, text_get("how"), -1);
+    text_block(FONT_REGULAR, 21, area.x, area.y + 74, area.w, ALIGN_LEFT,
+        color_mix(ui_style.quiet, ui_style.letters, .5f), text_get("how"),
+        -1); // it is not on a panel, which is what quiet is for
 }
 
 /** @brief Where everything goes: side by side or, on a phone, one over the other. */

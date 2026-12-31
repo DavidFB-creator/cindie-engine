@@ -57,6 +57,11 @@ void layers_begin(void) {
     }
 }
 
+/** @brief Is a layer being drawn? */
+bool layers_open(void) {
+    return open_count > 0;
+}
+
 /** @brief A texture for a layer of at least this many pixels: one that is kept or, if there is none, a new one. */
 static LayerTexture *layer_texture(int width, int height) {
     width = (width + LAYER_STEP - 1) / LAYER_STEP * LAYER_STEP;
