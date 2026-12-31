@@ -1,0 +1,63 @@
+---
+name: playtest
+description: Plays games made with C-Indie Engine to find what is wrong with them - by hand with the MCP tools, with a bot that plays by itself, or with tests that are repeated after each change. Use it after changing a game, when something fails or only fails sometimes, to know whether a game is too hard or too easy, to balance numbers, or before showing it to anybody.
+license: MIT
+---
+
+# Play it to break it
+
+Time stands still while you think, and the same steps always give the same result. So a bug that you have seen once can be seen again, and what works today can be checked for ever.
+
+## A look, after each change
+
+1. `start`, and read the answer before the picture: buttons, texts and `values`.
+2. Go straight to what has changed. Do not play up to there: `change` puts the hero where you want, and `do ACTION` goes to a level.
+3. `play` with `film` if it moves. One picture does not say whether it trembles.
+4. Then break it: press two things at once, press for the whole time, do nothing for a minute, go to the corners, lose with the last life at the moment of winning, press "again" ten times.
+
+`until lives < 3 20` waits until something happens, and says so if it does not.
+
+## When something is wrong
+
+- Make it happen again with as few steps as you can, and only then look at the code.
+- Go step by step around the moment: `step 1`, and look at `values`. If what you need is not there, show it with `door_number()`, and leave it there.
+- If the game closes on its own, `build` and `start` with `debug: true`.
+- Only sometimes? Then it depends on chance, on time or on something that was not put back to its start. Look at `begin()` first: it is nearly always that.
+- After fixing it, `save_test`. A bug that comes back is worse than a new one.
+
+## Tests
+
+`save_test` keeps all that you have done since `start`, and what there is at the end. `run_tests` plays all of them again.
+
+- A test is short, and looks at one thing: `coin-gives-a-point`, not `the-whole-game`.
+- Use `change` to get there, and `until` instead of counting seconds, so that it does not break when you tune a number.
+- If a test fails because you wanted that change, save it again. If you do not know why, do not.
+
+## A bot
+
+For whatever needs a hundred tries, write a bot. `scripts/bot.py` opens a game and plays it from Python, much faster than a person:
+
+```python
+from bot import Player
+
+game = Player(ENGINE, GAME)
+now = game.play("wait 0.5", "hold 1 0")
+while not now["notes"]:                                   # until the game says something with door_note()
+    danger = now["values"]["slime_ahead"] < 95
+    now = game.play(*(["ok"] if danger else []), "step 2")
+```
+
+A stupid bot is enough: "goes to the right, and jumps if there is something in front". Tell it what it cannot see with a value, such as how far the nearest enemy is. With it you know:
+
+- **if it can be finished**, from the start to the end, after each change;
+- **how long it takes**, and where it dies: if it is always the same place, look there;
+- **if it is too easy**: the stupid bot must not win a hard level;
+- **the numbers**: play with ten seeds and three values of something, and make a table.
+
+## How hard it is
+
+As a start: the first time, somebody who does not know the game should last more than 30 seconds, and lose before 3 minutes. If your bot, with a delay of 15 to 25 steps (which is how long people take to react), cannot get through a place in ten tries, most people will not either.
+
+## What you cannot know
+
+Whether it is fun, whether a joke is good, and how it feels in the hand. Say it, and ask a person with `start` and `shown: true`. What you have not tried is not "done": say which it is.

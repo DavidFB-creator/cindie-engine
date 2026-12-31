@@ -4,13 +4,17 @@ The engine has an [MCP](https://modelcontextprotocol.io) server. With it, an age
 
 ## Setting it up
 
-It only needs what the engine needs. For Claude Code:
+It only needs [what the engine needs](guide.md#what-it-needs), with Python 3.10 or later.
 
-```sh
-claude mcp add cindie -- python /path/to/cindie-engine/tools/mcp.py
+**Claude Code.** This brings the server and the skills:
+
+```
+/plugin install cindie --marketplace DavidFB-creator/cindie-engine
 ```
 
-For anything else that speaks MCP:
+A plugin does not bring SDL, so to build games the engine has to be beside them too. The agent will ask you before downloading it.
+
+**Any other agent that speaks MCP.** Download [the engine](../README.md#quick-start), and tell your agent where the server is:
 
 ```json
 {
@@ -19,6 +23,8 @@ For anything else that speaks MCP:
   }
 }
 ```
+
+On Linux, the command can be `python3`. The skills come through the server too, with `read_docs`, so nothing else is needed. If your agent has its own folder of skills, such as `~/.agents/skills`, you can also copy there the ones in [`skills/`](../skills).
 
 Then ask for a game: *"Make a game in ../moon where a ghost jumps between planets. Play it yourself until it is fun, and then show it to me."*
 
@@ -44,6 +50,21 @@ Then ask for a game: *"Make a game in ../moon where a ghost jumps between planet
 ```json
 { "do": ["press Play", "hold 1 0", "until hero.x > 900 10", "hold 0 0", "ok", "wait 0.5"], "film": 4 }
 ```
+
+## Skills
+
+Tools say what can be done. Skills say how to do it well. They are texts that an agent reads when it gets to that part of the work, and some have scripts:
+
+| Skill | For | Script |
+|---|---|---|
+| [`make-game`](../skills/make-game/SKILL.md) | going from an idea to a whole game | |
+| [`pixel-art`](../skills/pixel-art/SKILL.md) | drawings, animations and tiles, written as code | `pixels.py` draws them |
+| [`level-design`](../skills/level-design/SKILL.md) | maps, how hard they are, and levels by chance | `check_map.py` says if a map can be finished |
+| [`game-feel`](../skills/game-feel/SKILL.md) | making it nice to touch | |
+| [`sound`](../skills/sound/SKILL.md) | effects and music | |
+| [`playtest`](../skills/playtest/SKILL.md) | finding what is wrong, and tests | `bot.py` plays on its own |
+
+A new game has an `AGENTS.md` that says where they are, so any agent that opens its folder finds them.
 
 ## What the game shows
 

@@ -130,14 +130,19 @@ A game is one program of 4.5 MB, plus its own files, and takes about 160 MB of m
 
 The engine has an MCP server, so an AI agent can make a game from beginning to end: write it, build it, **play it**, look at it, listen to it, and open a window for you when it wants your opinion.
 
-```sh
-claude mcp add cindie -- python /path/to/cindie-engine/tools/mcp.py
+In [Claude Code](https://code.claude.com), one line brings it all, the server and the skills:
+
 ```
+/plugin install cindie --marketplace DavidFB-creator/cindie-engine
+```
+
+For any other agent, see [how to set it up](docs/agents.md#setting-it-up).
 
 - **It sees without looking:** each answer has the buttons, the texts and the values of the game, and also the picture.
 - **Time stands still while it thinks,** and the same steps always give the same result.
 - **It can put anybody anywhere,** instead of playing for ten minutes to test the end.
 - **What it plays becomes a test,** that is played again after each change.
+- **It has [skills](skills)** for making a game, pixel art, levels, how a game feels, sound and testing, with scripts that draw, and that say if a level can be finished.
 
 [Making games with an AI agent](docs/agents.md) says how. And for any person or agent who writes code here, [`AGENTS.md`](AGENTS.md) has the rules on one page.
 
@@ -148,7 +153,7 @@ The core stays small. What only some games need will be a module that each game 
 - [x] Shapes, text, images, layers and effects
 - [x] Effects, recorded songs, and scores with instruments
 - [x] Windows and Linux
-- [x] An MCP server, so that an AI agent can make, play and test games
+- [x] An MCP server and skills, so that an AI agent can make, play and test games
 - [x] Animations, particles, tile maps and a camera
 - [ ] Module: physics
 - [ ] Module: phones as gamepads, with a QR code

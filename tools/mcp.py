@@ -32,7 +32,9 @@ screen, as text and as a picture. The same steps always give the same result.
 run/door.h: then change moves anything, and you do not have to play for ten minutes to test the end.
 5. When something works, save_test turns what you have just played into a test, and run_tests plays all of them again: do it after each \
 change, and you will know at once if you have broken something.
-6. When you want the opinion of a person, start with shown: true opens a window for them. Tell them what to look at.
+6. There is a skill for each part of the work, with what makes a game good and scripts that help: read_docs with make-game before starting \
+one, and pixel-art, level-design, game-feel, sound or playtest when you get there.
+7. When you want the opinion of a person, start with shown: true opens a window for them. Tell them what to look at.
 
 The screen is always 1280 x 720, with y downwards. A step is a sixtieth of a second."""
 
@@ -151,8 +153,21 @@ def seen(see, before=None):
 # ---------- what an agent can ask for
 
 
+def engine_beside(folder):
+    """The engine that a new game will be built with. When this comes from a plugin, it has no SDL inside, and its folder changes."""
+    beside = pathlib.Path(folder).expanduser().resolve().parent / "cindie-engine"
+    for engine in (ENGINE, beside):
+        if (engine / "third_party/SDL/CMakeLists.txt").exists():
+            return engine
+    raise Wrong(
+        "the engine has to be beside the games, with all of its parts, and it is not there. Ask the person if you may download it, and then: "
+        f'git clone --recurse-submodules --shallow-submodules https://github.com/DavidFB-creator/cindie-engine "{beside}"'
+    )
+
+
 def new_game(folder, name):
-    code, says = run([sys.executable, str(ENGINE / "tools/new_game.py"), folder, name], ENGINE, 60)
+    engine = engine_beside(folder)
+    code, says = run([sys.executable, str(engine / "tools/new_game.py"), folder, name], engine, 60)
     if code:
         raise Wrong(says.strip())
     return [says.strip() + "\nIts code is in main.c, and its files in assets. Next: build."]
@@ -375,16 +390,20 @@ def stop():
 
 def read_docs(about="guide"):
     pages = {"guide": "docs/guide.md", "rules": "AGENTS.md", "readme": "README.md", "example": "examples/hello/main.c"}
+    skills = {p.parent.name: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "skills").glob("*/SKILL.md"))}
+    if about in skills:
+        path = ENGINE / skills[about]
+        return [f"This skill is in {path.parent}, and its scripts are there too.\n\n" + path.read_text(encoding="utf-8")]
     headers = {p.stem: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "src").rglob("*.h")) if p.name != "inside.h"}
     if about in pages or about in headers:
         return [(ENGINE / (pages.get(about) or headers[about])).read_text(encoding="utf-8")]
     found = []
-    for path in sorted({*pages.values(), *headers.values()}):
+    for path in sorted({*pages.values(), *skills.values(), *headers.values()}):
         lines = (ENGINE / path).read_text(encoding="utf-8").splitlines()
         found += [f"{path}:{i + 1}: {l.strip()}" for i, l in enumerate(lines) if about.lower() in l.lower()]
     if found:
         return ["\n".join(found[:80])]
-    raise Wrong(f"nothing speaks of {about}. There is: {', '.join([*pages, *headers])}; or any word, to look for it")
+    raise Wrong(f"nothing speaks of {about}. There is: {', '.join([*pages, *skills, *headers])}; or any word, to look for it")
 
 
 TEXT, YES_NO = {"type": "string"}, {"type": "boolean"}
@@ -399,7 +418,7 @@ TOOLS = {
     "save_test": (save_test, "Turns all that has been done since start into a test, with the texts, the buttons and the values that there are now. It goes in the folder tests of the game.", {"name": TEXT}, ["name"]),
     "run_tests": (run_tests, "Plays all the tests of a game again, and says what is not as it was. Do it after each change.", {"folder": TEXT}, ["folder"]),
     "stop": (stop, "Closes the game.", {}, []),
-    "read_docs": (read_docs, "The documentation: guide, rules, readme, example, the name of a header, such as gfx, images, audio, ui or door, or any word to look for it.", {"about": TEXT}, []),
+    "read_docs": (read_docs, "The documentation: guide, rules, readme, example, a skill (make-game, pixel-art, level-design, game-feel, sound, playtest), the name of a header, such as gfx, images, audio, ui or door, or any word to look for it.", {"about": TEXT}, []),
 }  # fmt: skip
 ONLY_READS = {"listen", "read_docs"}
 

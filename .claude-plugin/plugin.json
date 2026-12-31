@@ -1,0 +1,25 @@
+{
+  "name": "cindie",
+  "description": "Make 2D games with C-Indie Engine: skills for drawing, levels, feel, sound and testing, and a server to build and play them",
+  "author": {
+    "name": "DavidFB-creator"
+  },
+  "homepage": "https://github.com/DavidFB-creator/cindie-engine",
+  "repository": "https://github.com/DavidFB-creator/cindie-engine",
+  "license": "MIT",
+  "keywords": [
+    "games",
+    "gamedev",
+    "c",
+    "2d",
+    "pixel-art"
+  ],
+  "mcpServers": {
+    "cindie": {
+      "command": "python",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/tools/mcp.py"
+      ]
+    }
+  }
+}

@@ -3,6 +3,7 @@
 ## Next
 
 - An MCP server, `tools/mcp.py`, with which an AI agent makes, plays, looks at, listens to and tests games. See `docs/agents.md`.
+- Skills for AI agents: `make-game`, `pixel-art`, `level-design`, `game-feel`, `sound` and `playtest`, and a plugin for Claude Code that brings them with the server.
 - Worlds: maps made of tiles that are written as a text, bodies that do not go through them, a camera, animations and particles.
 - A new example, `caves`: a game of platforms.
 - A look of its own, in pixel art: logo, typefaces, colours, buttons and examples. `art/` draws all of it.

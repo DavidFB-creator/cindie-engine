@@ -1,121 +1,18 @@
 """Draws all the art of the engine and of its examples, pixel by pixel: python art/sprites.py
 
-Shapes are written as rows of text, or worked out, and shade() lights them from the top left and puts a dark line around them: that is
-what makes all of them look as if they were from the same place. It needs nothing but Python.
+How it is drawn, and the colours, are in skills/pixel-art/scripts/pixels.py, which is also for the games of anybody.
 """
 import math
+import os
 import pathlib
 import struct
-import zlib
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CLEAR = (0, 0, 0, 0)
+sys.path.insert(0, str(ROOT / "skills/pixel-art/scripts"))
+from pixels import *  # noqa: E402, F403
 
-
-def colour(text):
-    return (int(text[0:2], 16), int(text[2:4], 16), int(text[4:6], 16), 255)
-
-
-INK = colour("131A3A")
-# each one from light to dark
-BLUE = [colour(c) for c in ("8FC0FF", "4B8BF5", "2A62D0", "1B3F94")]
-RED = [colour(c) for c in ("FFB3A0", "FF5A4D", "C9303F", "8A1C38")]
-YELLOW = [colour(c) for c in ("FFF3B0", "FFC93C", "E08A1E", "9A4F16")]
-GREEN = [colour(c) for c in ("C8F7A8", "5FD068", "2C9A62", "1C5F52")]
-PINK = [colour(c) for c in ("FFC2DA", "FF6F9C", "C93D7E", "7E2261")]
-WHITE = [colour(c) for c in ("FFFFFF", "E9EEFA", "B9C3E4", "7A86B8")]
-DARK = [colour(c) for c in ("6A74B0", "343F75", "232B57", "161C3F")]
-SKY = [colour(c) for c in ("1B1F5A", "2C2F80", "4A3F9F", "7A4FB0", "B45FB0", "E8799C", "FFA27F", "FFC98A")]
-
-
-class Art:
-    """A drawing: a grid of pixels."""
-
-    def __init__(self, width, height):
-        self.width, self.height, self.pixels = width, height, [CLEAR] * (width * height)
-
-    def get(self, x, y):
-        return self.pixels[y * self.width + x] if 0 <= x < self.width and 0 <= y < self.height else CLEAR
-
-    def put(self, x, y, c):
-        if 0 <= x < self.width and 0 <= y < self.height and c[3]:
-            self.pixels[y * self.width + x] = c
-
-    def box(self, x, y, w, h, c):
-        for j in range(h):
-            for i in range(w):
-                self.put(x + i, y + j, c)
-
-    def shade(self, shape, x0, y0, tones, line=True):
-        """A shape, lit from the top left, with a dark line around it."""
-
-        def on(x, y):
-            return 0 <= y < len(shape) and 0 <= x < len(shape[y]) and shape[y][x] != "."
-
-        for y in range(-1, len(shape) + 1):
-            for x in range(-1, max(map(len, shape)) + 1):
-                if on(x, y):
-                    top, left, low, right = on(x, y - 1), on(x - 1, y), on(x, y + 1), on(x + 1, y)
-                    lit = not top or (not left and y < len(shape) * 0.6)
-                    self.put(x0 + x, y0 + y, tones[0 if lit else 3 if not low else 2 if not right or not on(x, y + 2) else 1])
-                elif line and (on(x + 1, y) or on(x - 1, y) or on(x, y + 1) or on(x, y - 1)):
-                    self.put(x0 + x, y0 + y, INK)
-
-    def rows(self, rows, x0, y0, colours):
-        """Rows of text, with a colour for each letter."""
-        for y, row in enumerate(rows):
-            for x, c in enumerate(row):
-                if c in colours:
-                    self.put(x0 + x, y0 + y, colours[c])
-
-    def paste(self, other, x0, y0):
-        for y in range(other.height):
-            for x in range(other.width):
-                self.put(x0 + x, y0 + y, other.get(x, y))
-
-    def bigger(self, times):
-        out = Art(self.width * times, self.height * times)
-        for y in range(out.height):
-            for x in range(out.width):
-                out.pixels[y * out.width + x] = self.pixels[y // times * self.width + x // times]
-        return out
-
-    def on(self, width, height, back=CLEAR):
-        """The same, in the middle of something bigger."""
-        out = Art(width, height)
-        out.pixels = [back] * (width * height)
-        out.paste(self, (width - self.width) // 2, (height - self.height) // 2)
-        return out
-
-    def png(self):
-        raw = b"".join(b"\0" + bytes(v for p in self.pixels[y * self.width : (y + 1) * self.width] for v in p) for y in range(self.height))
-
-        def piece(kind, data):
-            return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-
-        size = struct.pack(">IIBBBBB", self.width, self.height, 8, 6, 0, 0, 0)
-        return b"\x89PNG\r\n\x1a\n" + piece(b"IHDR", size) + piece(b"IDAT", zlib.compress(raw, 9)) + piece(b"IEND", b"")
-
-    def save(self, *where):
-        for path in where:
-            (ROOT / path).parent.mkdir(parents=True, exist_ok=True)
-            (ROOT / path).write_bytes(self.png())
-
-
-def ball(size):
-    middle = (size - 1) / 2
-    return ["".join("#" if (x - middle) ** 2 + (y - middle) ** 2 <= (size / 2) ** 2 - 0.2 else "." for x in range(size)) for y in range(size)]
-
-
-def plate(width, height, cut):
-    """A rectangle without its corners."""
-
-    def out(x, y):
-        a, b = min(x, width - 1 - x), min(y, height - 1 - y)
-        return a + b < cut
-
-    return ["".join("." if out(x, y) else "#" for x in range(width)) for y in range(height)]
-
+os.chdir(ROOT)
 
 BIG_C = "..#########.. .###########. ############# #####...##### ####.....#### ####......... ####......... ####......... ####.....#### #####...##### ############# .###########. ..#########..".split()
 SMALL_C = ".####. ###### ##..## ##.... ##.... ##..## ###### .####.".split()
@@ -331,15 +228,6 @@ def flower():
     return a
 
 
-def beside(pictures):
-    """Rows of drawings of 16 x 16, in a sheet."""
-    out = Art(16 * max(map(len, pictures)), 16 * len(pictures))
-    for y, row in enumerate(pictures):
-        for x, one in enumerate(row):
-            out.paste(one.on(16, 16), x * 16, y * 16)
-    return out
-
-
 LETTERS = {
     "I": "### ### .#. .#. .#. ### ###".split(),
     "N": "#...# ##..# ###.# ##### #.### #..## #...#".split(),
@@ -401,9 +289,9 @@ def icon():
 
 banner(240, 80, 12, 22).bigger(8).save("docs/banner.png")
 banner(160, 80, 6, 14).bigger(8).save("docs/social.png")  # for when somebody shares the address
-logo().bigger(32).on(512, 512).save("docs/logo.png")
+logo().bigger(32).on(512, 512).save("docs/logo.png", ".claude-plugin/icon.png")
 logo().save("art/logo.png")
-(ROOT / "art/icon.ico").write_bytes(icon())
+pathlib.Path("art/icon.ico").write_bytes(icon())
 logo().on(16, 16).save(*(f"examples/{e}/assets/art/icon.png" for e in ("hello", "effects", "music", "ghost", "caves")))
 joystick().save("art/joystick.png"), gamepad().save("art/gamepad.png")
 stamp().save("examples/effects/assets/art/stamp.png")
@@ -411,12 +299,12 @@ ghost().save("examples/effects/assets/art/ghost.png")
 for name, tones in (("harp", YELLOW), ("bass", RED), ("marimba", PINK), ("strings", WHITE), ("flute", BLUE), ("drums", GREEN)):
     face(tones).save(f"examples/music/assets/art/{name}.png")
 cloud().save("examples/hello/assets/art/cloud.png", "examples/ghost/assets/art/cloud.png", "examples/caves/assets/art/cloud.png")
-sheet = Art(64, 32)  # what moves in the game of the ghost
-sheet.paste(ghost(0), 1, 0), sheet.paste(ghost(1), 17, 0), sheet.paste(bomb(), 33, 0), sheet.paste(heart(), 50, 3)
+moves = Art(64, 32)  # what moves in the game of the ghost
+moves.paste(ghost(0), 1, 0), moves.paste(ghost(1), 17, 0), moves.paste(bomb(), 33, 0), moves.paste(heart(), 50, 3)
 for k in range(4):
-    sheet.paste(coin(k), 2 + 16 * k, 18)
-sheet.save("examples/ghost/assets/art/sheet.png")
-beside(
+    moves.paste(coin(k), 2 + 16 * k, 18)
+moves.save("examples/ghost/assets/art/sheet.png")
+sheet(
     [
         [hero(p) for p in ("idle0", "idle1", "run0", "run1", "run2", "run3", "jump", "fall")],
         [slime(0), slime(1), coin(0), coin(1), coin(2), coin(3), flag(0), flag(1)],
@@ -425,6 +313,6 @@ beside(
 rows = [[ground(x, y) for x in range(4)] for y in range(4)]
 rows[0] += [plank(), spikes()]
 rows[1] += [grass(), flower()]
-beside(rows).save("examples/caves/assets/art/tiles.png")
+sheet(rows).save("examples/caves/assets/art/tiles.png")
 heart().save("examples/caves/assets/art/heart.png")
 print("drawn")

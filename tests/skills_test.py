@@ -1,0 +1,57 @@
+"""Tests of the skills: that agents can find them, that what they name exists, and that their scripts work."""
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+
+ENGINE = pathlib.Path(__file__).resolve().parent.parent
+bad = 0
+
+
+def check(ok, what):
+    global bad
+    bad += not ok
+    print("ok  " if ok else "FAIL", what)
+
+
+def runs(*args, cwd=ENGINE):
+    done = subprocess.run([sys.executable, *map(str, args)], cwd=cwd, capture_output=True, text=True, encoding="utf-8")
+    return done.returncode, done.stdout + done.stderr
+
+
+skills = sorted((ENGINE / "skills").glob("*/SKILL.md"))
+names = {p.parent.name for p in skills}
+code = "\n".join(p.read_text(encoding="utf-8") for p in (ENGINE / "src").rglob("*.h"))
+for path in skills:
+    text, name = path.read_text(encoding="utf-8"), path.parent.name
+    head = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    fields = dict(line.split(": ", 1) for line in head[1].splitlines()) if head else {}
+    says = fields.get("description", "")
+    check(fields.get("name") == name and re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name) is not None, f"{name}: it is called as its folder")
+    check(40 < len(says) <= 1024 and "Use it" in says and "<" not in says and ": " not in says, f"{name}: it says what it does and when to use it")
+    check(len(text.splitlines()) < 300, f"{name}: it is short")
+    lost = [s for s in re.findall(r"`(?:python )?(scripts/[\w.]+)", text) if not (path.parent / s).exists()]
+    lost += [s for s in re.findall(r"`((?:examples|art|docs)/[\w/.]+\.\w+)`", text) if not s.endswith(("draw.py",)) and not (ENGINE / s).exists()]
+    called = set(re.findall(r"\b((?:draw|text|image|transform|ui|sound|music|settings|tiles|tile_map|tile_set|camera|sprite|particles|door|chance|confetti|note)_[a-z_]+)\(", text))
+    lost += [f + "()" for f in called if not re.search(rf"\b{f}\(", code)]
+    lost += [e for e in re.findall(r"\bEFFECT_[A-Z]+|\bCOLOR_[A-Z]+", text) if e not in code]
+    check(not lost, f"{name}: what it names exists" + "".join(f", but not {s}" for s in lost))
+check(all(f"`{n}`" in (ENGINE / "skills/make-game/SKILL.md").read_text(encoding="utf-8") for n in names - {"make-game"}), "make-game speaks of all the others")
+
+checker, cave = ENGINE / "skills/level-design/scripts/check_map.py", ENGINE / "examples/caves/assets/maps/cave.txt"
+check(runs(checker, cave)[0] == 0, "the map of the caves can be finished")
+with tempfile.TemporaryDirectory() as t:
+    broken = pathlib.Path(t) / "broken.txt"
+    broken.write_text(cave.read_text(encoding="utf-8").replace("===", "   "), encoding="utf-8")
+    wrong, says = runs(checker, broken)
+    check(wrong == 1 and "nobody can reach the F" in says, "without its ledges it cannot, and it says so")
+    draw = pathlib.Path(t) / "draw.py"
+    block = re.search(r"```python\n(from pixels.*?)```", (ENGINE / "skills/pixel-art/SKILL.md").read_text(encoding="utf-8"), re.S)[1]
+    tiles = re.findall(r"```python\n(.*?)```", (ENGINE / "skills/pixel-art/SKILL.md").read_text(encoding="utf-8"), re.S)[1]
+    (pathlib.Path(t) / "pixels.py").write_bytes((ENGINE / "skills/pixel-art/scripts/pixels.py").read_bytes())
+    draw.write_text(block + tiles, encoding="utf-8")
+    wrong, says = runs(draw, cwd=t)
+    made = [pathlib.Path(t) / f for f in ("look.png", "assets/art/sheet.png", "assets/art/tiles.png")]
+    check(not wrong and all(f.exists() and f.read_bytes().startswith(b"\x89PNG") for f in made), "the examples of pixel-art draw what they say" + ("" if not wrong else says[-300:]))
+sys.exit(bool(bad))

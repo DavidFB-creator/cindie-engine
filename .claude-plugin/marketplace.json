@@ -1,0 +1,14 @@
+{
+  "name": "cindie-engine",
+  "owner": {
+    "name": "DavidFB-creator"
+  },
+  "description": "C-Indie Engine, for AI agents that make games",
+  "plugins": [
+    {
+      "name": "cindie",
+      "source": "./",
+      "description": "Make 2D games with C-Indie Engine: skills for drawing, levels, feel, sound and testing, and a server to build and play them"
+    }
+  ]
+}
