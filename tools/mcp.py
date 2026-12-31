@@ -18,6 +18,9 @@ import tempfile
 import threading
 import time
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import names  # noqa: E402
+
 ENGINE = pathlib.Path(__file__).resolve().parent.parent
 PRESET = "default" if os.name == "nt" else "linux"
 LONG = 20000  # letters: the most that is answered at once
@@ -243,7 +246,8 @@ def build(folder, debug=False):
     kept = sorted({k for i in told for k in range(i, min(i + 3, len(lines)))})
     says = "\n".join(lines[k] for k in kept)[:8000]
     if code:
-        raise Wrong(says or "\n".join(lines[-30:]))
+        said = names.help_with(says)
+        raise Wrong((says or "\n".join(lines[-30:])) + ("\n\nWhat the engine has:\n  - " + "\n  - ".join(said) if said else ""))
     return ["It is built." + (f" But look at this:\n{says}" if says else " Next: start.")]
 
 
@@ -451,12 +455,16 @@ def read_docs(about="guide"):
     headers = {p.stem: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "src").rglob("*.h")) if p.name != "inside.h"}
     if about in pages or about in headers:
         return [(ENGINE / (pages.get(about) or headers[about])).read_text(encoding="utf-8")]
+    if whole := names.about(about):
+        return [whole]
     found = []
     for path in sorted({*pages.values(), *skills.values(), *headers.values()}):
         lines = (ENGINE / path).read_text(encoding="utf-8").splitlines()
         found += [f"{path}:{i + 1}: {l.strip()}" for i, l in enumerate(lines) if about.lower() in l.lower()]
     if found:
         return ["\n".join(found[:80])]
+    if close := names.like(about, 5):
+        return [f"{about} is not there. What looks the most like it:\n  " + "\n  ".join(map(names.short, close))]
     raise Wrong(f"nothing speaks of {about}. There is: {', '.join([*pages, *skills, *headers])}; or any word, to look for it")
 
 
@@ -472,7 +480,7 @@ TOOLS = {
     "save_test": (save_test, "Turns all that has been done since start into a test, with the texts, the buttons and the values that there are now. It goes in the folder tests of the game.", {"name": TEXT}, ["name"]),
     "run_tests": (run_tests, "Plays all the tests of a game again, and says what is not as it was. Do it after each change.", {"folder": TEXT}, ["folder"]),
     "stop": (stop, "Closes the game.", {}, []),
-    "read_docs": (read_docs, "The documentation: guide, rules, readme, example, a skill (make-game, pixel-art, level-design, game-feel, sound, playtest), the name of a header, such as gfx, images, audio, ui or door, or any word to look for it.", {"about": TEXT}, []),
+    "read_docs": (read_docs, "The documentation: guide, rules, readme, example, a skill (make-game, pixel-art, level-design, game-feel, sound, playtest), the name of a header, such as gfx, images, audio, ui or door, the name of a function or a type, such as draw_rect or ImageStyle, or any word to look for it.", {"about": TEXT}, []),
 }  # fmt: skip
 ONLY_READS = {"listen", "read_docs"}
 

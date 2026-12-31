@@ -39,6 +39,25 @@ for path in skills:
     check(not lost, f"{name}: what it names exists" + "".join(f", but not {s}" for s in lost))
 check(all(f"`{n}`" in (ENGINE / "skills/make-game/SKILL.md").read_text(encoding="utf-8") for n in names - {"make-game"}), "make-game speaks of all the others")
 
+sys.path.insert(0, str(ENGINE / "tools"))
+import names as engine_names  # noqa: E402
+
+for wrong, right in {"DrawCircleFilled": "draw_circle", "LoadTexture": "image_load", "play_sound": "sound_play", "draw_rectangle": "draw_rect", "draw_string": "text_draw", "camera_update": "camera_follow", "tilemap_draw": "tile_set_draw", "spawn_particles": "particles_throw", "random_range": "random_between", "draw_sprite": "sprite_draw"}.items():
+    close = engine_names.like(wrong, 5, "function")
+    check(right in close, f"who writes {wrong} is told {right}" + ("" if right in close else f", and not {close}"))
+says = " ".join(
+    engine_names.help_with(
+        """main.c:4:5: error: 'ImageStyle' has no member named 'alpha'
+main.c:5:5: error: too few arguments to function 'text_draw'
+main.c:6:5: error: 'COLOR_RED' undeclared (first use in this function)
+main.c:1:10: fatal error: graphics/camera.h: No such file or directory
+main.c:7:5: error: implicit declaration of function 'tiles_move'
+main.c:8:5: error: unknown type name 'ParticleType'"""
+    )
+)
+check(all(w in says for w in ("float opacity", "Font font, float size", "COLOR_ORANGE", "draw/camera.h", 'needs #include "rules/tiles.h"', "ParticleKind")), "the mistakes of the compiler are explained")
+check(engine_names.like("quantum_flux", 3) == [], "what looks like nothing is not made up")
+
 checker, cave = ENGINE / "skills/level-design/scripts/check_map.py", ENGINE / "examples/caves/assets/maps/cave.txt"
 check(runs(checker, cave)[0] == 0, "the map of the caves can be finished")
 with tempfile.TemporaryDirectory() as t:

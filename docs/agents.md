@@ -45,6 +45,8 @@ Then ask for a game: *"Make a game in ../moon where a ghost jumps between planet
 
 **It sees without looking.** Each answer has the buttons and the texts of the screen, with their places, and the values of the game. The picture is there too, for what words cannot say; and with `film`, several of them along the way, to see how something moves.
 
+**Its mistakes come with the answer.** If it calls something that does not exist, `build` says what the engine has instead, how it is called and in which header. So nothing has to be known by heart, and small models get there too.
+
 **Time stands still while it thinks.** A game without a window only goes on when it is told to, always in the same steps and with the same chance, so what has been played once can be played again exactly.
 
 ```json

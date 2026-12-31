@@ -55,6 +55,7 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | change how it is mixed | `src/audio/audio.c`; songs in `songs.c`, instruments in `instruments.c` |
 | change how input arrives | `src/run/input.c`, which fills in `input` |
 | change what an agent can do | `src/run/door.c`, and `tools/mcp.py`; its test is `tests/mcp_test.py` |
+| change how a mistake in a name is explained | `tools/names.py`, which reads the headers |
 | change what an agent knows | `skills/`, one folder for each; `tests/skills_test.py` checks that what they name exists |
 | add something to `Game` | `src/run/engine.h` and `engine.c` |
 | add a setting for all games | `Settings` and `list`, in `src/base/settings.c` |
