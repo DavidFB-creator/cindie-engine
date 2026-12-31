@@ -65,6 +65,24 @@ When a drawing takes many shapes, `layer_begin()` turns it into an image, which 
 - Behind there are at least two layers, and one of them moves a little with the camera.
 - Leave air. An empty place beside what matters is not wasted.
 
+## So that it does not look made by a machine
+
+People notice it in a second, and stop trusting the rest. It is not one thing: it is having taken the first idea in all of them.
+
+| The first idea | Instead |
+|---|---|
+| a gradient from blue to purple, and everything shines | two flat colours that nobody would put together, and light in one place only |
+| the same rounded box for everything | what goes together, without a box; and if there is one, each kind with its own shape |
+| three equal cards in a row | one big thing and two small ones. Order them by what matters |
+| all centred, all the same size | a side that weighs more. Something enormous, and something tiny |
+| "Lumina", "Echo", "Nova", "Aether" | a name with something of this game: what is done in it, a joke, a word of the one who makes it |
+| "Embark on a magical journey through a world of wonder" | "Catch the coins, not the bombs" |
+| a line under each title that explains the title | nothing. If it needs to be explained, change the title |
+| tips, versions, credits and little icons all over the screen | only what is needed now. Each text has to earn its place |
+| everything perfect and symmetrical | something a bit crooked, that somebody has decided |
+
+Give it **one thing that only somebody would have put there**: the ghost that yawns if you leave it alone, the golem with moss in its hair, a sound made with the mouth. One is enough, and it is what will be remembered.
+
 ## Look at it
 
 Put a picture of your game beside those of the examples. If somebody could think that they are the same game with another skin, change point 2 or 5. Then look at it very small: what is seen first has to be the player.
