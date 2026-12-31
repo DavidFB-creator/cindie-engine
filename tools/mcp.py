@@ -24,7 +24,7 @@ import names  # noqa: E402
 import review  # noqa: E402
 
 ENGINE = pathlib.Path(__file__).resolve().parent.parent
-PRESET = "default" if os.name == "nt" else "linux"
+PRESET = "default" if os.name == "nt" else "mac" if sys.platform == "darwin" else "linux"
 LONG = 20000  # letters: the most that is answered at once
 HEARD_S = 10  # how much of what has been heard is sent, from the end
 PATIENCE_S = 45  # the most that a tool takes to answer while something is being built
@@ -200,7 +200,7 @@ class Job:
 def build_folder(folder, debug):
     if folder == ENGINE and os.environ.get("CINDIE_BUILD"):  # the tests say where they have been built
         return pathlib.Path(os.environ["CINDIE_BUILD"])
-    return folder / "build" / ("debug" if debug else "" if os.name == "nt" else "linux")
+    return folder / "build" / ("debug" if debug else "" if os.name == "nt" else PRESET)
 
 
 def picture(size=None):

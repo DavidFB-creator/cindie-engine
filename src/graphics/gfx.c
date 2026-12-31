@@ -6,10 +6,25 @@
 #include "graphics/borrowed.h"
 #include "graphics/inside.h"
 #include <stddef.h>
-// the shaders, already compiled: for Vulkan always and, on Windows, also for Direct3D 12
+// the shaders: for Vulkan always and, on Windows, also for Direct3D 12, already compiled. On a Mac, for Metal, which compiles them itself
+#ifdef SDL_PLATFORM_APPLE
+#include "draw_metal.h"
+#include "screen_metal.h"
+/** The formats in which the shaders are. */
+#define SHADER_FORMATS SDL_GPU_SHADERFORMAT_MSL
+/** One of the shaders: each file has all those of its kind. */
+#define SHADER(name) SHADER_##name
+/** Where each thing is drawn. */
+#define SHADER_draw_vertex ((Code){draw_metal, sizeof draw_metal})
+/** What colour each pixel has. */
+#define SHADER_draw_pixels SHADER_draw_vertex
+/** The effects of the whole screen. */
+#define SHADER_screen_pixels ((Code){screen_metal, sizeof screen_metal})
+#else
 #include "draw_pixels_vulkan.h"
 #include "draw_vertex_vulkan.h"
 #include "screen_pixels_vulkan.h"
+#endif
 #ifdef SDL_PLATFORM_WINDOWS
 /** How the files of Direct3D 12 call a byte. */
 typedef unsigned char BYTE;
@@ -20,7 +35,7 @@ typedef unsigned char BYTE;
 #define SHADER_FORMATS (SDL_GPU_SHADERFORMAT_DXBC | SDL_GPU_SHADERFORMAT_SPIRV)
 /** One of the shaders, for the graphics in use. */
 #define SHADER(name) (direct3d ? (Code){name, sizeof name} : (Code){name##_vulkan, sizeof name##_vulkan})
-#else
+#elif !defined SDL_PLATFORM_APPLE
 /** The formats in which the shaders are. */
 #define SHADER_FORMATS SDL_GPU_SHADERFORMAT_SPIRV
 /** One of the shaders, for the graphics in use. */
@@ -62,10 +77,14 @@ static SDL_GPUShader *shader(Code code, int textures) {
     bool for_pixels = textures >= 0;
     SDL_GPUShaderCreateInfo info = {.code = code.bytes,
         .code_size = code.size,
-        .entrypoint = !direct3d    ? "main"
-                      : for_pixels ? "ps_main"
-                                   : "vs_main",
-        .format = direct3d ? SDL_GPU_SHADERFORMAT_DXBC : SDL_GPU_SHADERFORMAT_SPIRV,
+        .entrypoint =
+            SHADER_FORMATS == SDL_GPU_SHADERFORMAT_SPIRV || (!direct3d && SHADER_FORMATS != SDL_GPU_SHADERFORMAT_MSL)
+                ? "main"
+            : for_pixels ? "ps_main"
+                         : "vs_main",
+        .format = direct3d                                     ? SDL_GPU_SHADERFORMAT_DXBC
+                  : SHADER_FORMATS == SDL_GPU_SHADERFORMAT_MSL ? SDL_GPU_SHADERFORMAT_MSL
+                                                               : SDL_GPU_SHADERFORMAT_SPIRV,
         .stage = for_pixels ? SDL_GPU_SHADERSTAGE_FRAGMENT : SDL_GPU_SHADERSTAGE_VERTEX,
         .num_samplers = for_pixels ? (Uint32)textures : 0,
         .num_uniform_buffers = 1};
@@ -102,7 +121,9 @@ static SDL_GPUGraphicsPipeline *make_pipeline(
 
 /** @brief And with the effects of the game. Without them it can be played the same: what has one is drawn as it is. */
 static void make_own_pipelines(SDL_GPUShader *vertex, const GfxEffects *own, const SDL_GPUTextureFormat *formats) {
-    Code code = direct3d ? (Code){own->direct3d, own->direct3d_size} : (Code){own->vulkan, own->vulkan_size};
+    Code code = SHADER_FORMATS == SDL_GPU_SHADERFORMAT_MSL ? (Code){own->metal, own->metal_size}
+                : direct3d                                 ? (Code){own->direct3d, own->direct3d_size}
+                                                           : (Code){own->vulkan, own->vulkan_size};
     SDL_GPUShader *pixels = code.bytes ? shader(code, 1) : NULL;
     if (!pixels) {
         SDL_Log("The effects of the game are not there: %s",
@@ -193,7 +214,10 @@ static SDL_GPUDevice *open_card(void) {
     SDL_PropertiesID ask = SDL_CreateProperties();
     SDL_SetBooleanProperty(ask, SDL_PROP_GPU_DEVICE_CREATE_DEBUGMODE_BOOLEAN, false);
     SDL_SetBooleanProperty(ask, SDL_PROP_GPU_DEVICE_CREATE_VERBOSE_BOOLEAN, false);
-    SDL_SetBooleanProperty(ask, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_SPIRV_BOOLEAN, true);
+    SDL_SetBooleanProperty(
+        ask, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_SPIRV_BOOLEAN, SHADER_FORMATS & SDL_GPU_SHADERFORMAT_SPIRV);
+    SDL_SetBooleanProperty(
+        ask, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_MSL_BOOLEAN, SHADER_FORMATS & SDL_GPU_SHADERFORMAT_MSL);
     SDL_SetBooleanProperty(
         ask, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_DXBC_BOOLEAN, SHADER_FORMATS & SDL_GPU_SHADERFORMAT_DXBC);
     // Intel cards of 2013 and 2014

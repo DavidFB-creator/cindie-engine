@@ -194,6 +194,8 @@ typedef struct {
     size_t direct3d_size; ///< how many bytes
     const void *vulkan; ///< for Vulkan
     size_t vulkan_size; ///< how many bytes
+    const void *metal; ///< for Metal, on a Mac
+    size_t metal_size; ///< how many bytes
 } GfxEffects;
 
 /** Those of this game: engine_game() makes it when it has EFFECTS, and it goes in GfxSetup.effects. */

@@ -74,5 +74,5 @@ Before each part of the work, read its skill:
 plan = (ENGINE / "skills/plan-game/references/template.md").read_text(encoding="utf-8")
 (to / "PLAN.md").write_text(plan.replace("The name of the game", name, 1), encoding="utf-8", newline="\n")
 (to / "CLAUDE.md").write_text("@AGENTS.md\n", encoding="utf-8", newline="\n")
-preset = "default" if os.name == "nt" else "linux"
+preset = "default" if os.name == "nt" else "mac" if sys.platform == "darwin" else "linux"
 print(f"{name} is in {to}. What it is going to be goes in PLAN.md. There: cmake --preset {preset}, and cmake --build --preset {preset}")

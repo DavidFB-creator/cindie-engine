@@ -35,16 +35,18 @@ with tempfile.TemporaryDirectory() as t:
     check(code == 0 and len(made) == 1 and made[0].name.startswith("Ice-Penguins-1.2.0-"), "a game goes in a single file, with its name and its version")
     if code:
         print(said)
-    names = zipfile.ZipFile(made[0]).namelist() if made[0].suffix == ".zip" else tarfile.open(made[0]).getnames()
+    names = [n for n in (zipfile.ZipFile(made[0]).namelist() if made[0].suffix == ".zip" else tarfile.open(made[0]).getnames()) if not n.endswith("/")]
     end = ".exe" if os.name == "nt" else ""
-    check({f"Ice-Penguins/Ice-Penguins{end}", "Ice-Penguins/assets/data.pak", "Ice-Penguins/LICENCES.txt", "Ice-Penguins/assets/open/OFL.txt"} <= set(names), "with its program, its files and its notices")
-    check(all(n.startswith("Ice-Penguins/") for n in names) and len(names) < 8, "and nothing else")
-    if os.name != "nt":
+    mac = "Ice-Penguins/Ice-Penguins.app/Contents/"
+    program, rest = (mac + "MacOS/Ice-Penguins", mac + "Resources/") if sys.platform == "darwin" else (f"Ice-Penguins/Ice-Penguins{end}", "Ice-Penguins/")
+    check({program, rest + "assets/data.pak", rest + "LICENCES.txt", rest + "assets/open/OFL.txt"} <= set(names), "with its program, its files and its notices")
+    check(all(n.startswith("Ice-Penguins/") for n in names) and len(names) < 10, "and nothing else")
+    if made[0].suffix == ".gz":
         with tarfile.open(made[0]) as tar:
             one = tar.getmember("Ice-Penguins/Ice-Penguins")
             check(one.mode & 0o111 and not one.uname, "it can be opened, and does not say who has made it")
     shutil.unpack_archive(made[0], t / "seen")
-    notices = (t / "seen/Ice-Penguins/LICENCES.txt").read_text(encoding="utf-8")
+    notices = (t / "seen" / rest / "LICENCES.txt").read_text(encoding="utf-8")
     check(all(w in notices for w in ("Sam Lantinga", "Sean Barrett", "Project Nayuki", "C-Indie Engine authors")), "the notices are those of what goes inside")
     check("opens in a clean folder" in said, "it is opened before giving it")
 

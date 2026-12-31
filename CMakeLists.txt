@@ -37,6 +37,14 @@ if(WIN32)
   engine_shader(draw_pixels ps draw.hlsl)
   engine_shader(screen_pixels ps screen.hlsl)
 endif()
+if(APPLE) # Metal takes them as a text, and compiles them itself: they only have to be all in one
+  foreach(NAME draw screen)
+    add_custom_command(OUTPUT ${GEN}/${NAME}_metal.h
+      COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tools/metal_shaders.py ${NAME}.metal ${NAME}_metal ${GEN}/${NAME}_metal.h
+      DEPENDS ${SHADER_FILES} tools/metal_shaders.py VERBATIM)
+    list(APPEND MADE ${GEN}/${NAME}_metal.h)
+  endforeach()
+endif()
 find_program(GLSLANG NAMES glslang glslangValidator)
 if(GLSLANG)
   add_custom_command(OUTPUT ${GEN}/vulkan.stamp
@@ -71,22 +79,28 @@ function(engine_effects NAME FILE)
   get_filename_component(FILE ${FILE} ABSOLUTE)
   set(OUT ${CMAKE_CURRENT_BINARY_DIR}/${NAME}_effects)
   file(MAKE_DIRECTORY ${OUT})
-  set(WINDOWS "")
+  set(MADE_HERE "")
   if(WIN32)
     add_custom_command(OUTPUT ${OUT}/own_direct3d.h
       COMMAND ${CMAKE_COMMAND} -E copy ${FILE} ${OUT}/own_effects.h
       COMMAND ${FXC} /nologo /O3 /T ps_5_1 /E ps_main /D OWN /I ${OUT} /Vn own_direct3d /Fh ${OUT}/own_direct3d.h ${ENGINE_DIR}/shaders/draw.hlsl
       DEPENDS ${FILE} ${SHADER_FILES} VERBATIM)
-    set(WINDOWS ${OUT}/own_direct3d.h)
+    set(MADE_HERE ${OUT}/own_direct3d.h)
+  endif()
+  if(APPLE)
+    add_custom_command(OUTPUT ${OUT}/own_metal.h
+      COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tools/metal_shaders.py draw.metal own_metal ${OUT}/own_metal.h ${FILE}
+      DEPENDS ${FILE} ${SHADER_FILES} ${ENGINE_DIR}/tools/metal_shaders.py VERBATIM)
+    set(MADE_HERE ${OUT}/own_metal.h)
   endif()
   add_custom_command(OUTPUT ${OUT}/vulkan.stamp BYPRODUCTS ${FILE}.vulkan.h
     COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tools/vulkan_shaders.py own ${FILE}
     COMMAND ${CMAKE_COMMAND} -E touch ${OUT}/vulkan.stamp
     DEPENDS ${FILE} ${SHADER_FILES} ${ENGINE_DIR}/tools/vulkan_shaders.py VERBATIM)
-  file(WRITE ${OUT}/made.c "#include \"graphics/gfx.h\"\n#ifdef _WIN32\ntypedef unsigned char BYTE;\n#include \"own_direct3d.h\"\n#define FOR_DIRECT3D own_direct3d, sizeof own_direct3d\n#else\n#define FOR_DIRECT3D NULL, 0\n#endif\n#include \"${FILE}.vulkan.h\"\nconst GfxEffects own_effects = {FOR_DIRECT3D, sizeof own_vulkan > 4 ? own_vulkan : NULL, sizeof own_vulkan};\n")
-  target_sources(${NAME} PRIVATE ${OUT}/made.c ${WINDOWS} ${OUT}/vulkan.stamp)
+  file(WRITE ${OUT}/made.c "#include \"graphics/gfx.h\"\n#ifdef _WIN32\ntypedef unsigned char BYTE;\n#include \"own_direct3d.h\"\n#define FOR_DIRECT3D own_direct3d, sizeof own_direct3d\n#else\n#define FOR_DIRECT3D NULL, 0\n#endif\n#ifdef __APPLE__\n#include \"own_metal.h\"\n#define FOR_METAL own_metal, sizeof own_metal\n#else\n#define FOR_METAL NULL, 0\n#endif\n#include \"${FILE}.vulkan.h\"\nconst GfxEffects own_effects = {FOR_DIRECT3D, sizeof own_vulkan > 4 ? own_vulkan : NULL, sizeof own_vulkan, FOR_METAL};\n")
+  target_sources(${NAME} PRIVATE ${OUT}/made.c ${MADE_HERE} ${OUT}/vulkan.stamp)
   target_include_directories(${NAME} PRIVATE ${OUT})
-  set_source_files_properties(${OUT}/made.c PROPERTIES OBJECT_DEPENDS "${WINDOWS};${OUT}/vulkan.stamp")
+  set_source_files_properties(${OUT}/made.c PROPERTIES OBJECT_DEPENDS "${MADE_HERE};${OUT}/vulkan.stamp")
 endfunction()
 
 # engine_game(NAME ASSETS folder SOURCES a.c b.c ICON a.ico EFFECTS effects.h MODULES online): a program, with its files closed in assets/data.pak next to it.
@@ -134,7 +148,7 @@ END
   if(G_EFFECTS)
     engine_effects(${NAME} ${G_EFFECTS})
   endif()
-  target_link_options(${NAME} PRIVATE $<$<CONFIG:Release>:-s>) # without what is only for a debugger, it takes less
+  target_link_options(${NAME} PRIVATE $<$<CONFIG:Release>:$<IF:$<BOOL:${APPLE}>,-Wl$<COMMA>-S$<COMMA>-x,-s>>) # without what is only for a debugger, it takes less
   target_compile_options(${NAME} PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers)
   set_target_properties(${NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${OUT})
   if(MINGW)
@@ -221,7 +235,7 @@ if(PROJECT_IS_TOP_LEVEL) # when a game uses the engine, neither the example nor 
   add_test(NAME skills COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/skills_test.py)
   add_test(NAME docs COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/docs_test.py)
   add_test(NAME shaders COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tools/vulkan_shaders.py check)
-  if(WIN32 OR DEFINED ENV{DISPLAY} OR DEFINED ENV{WAYLAND_DISPLAY}) # they open games, and for that there has to be a screen
+  if(WIN32 OR APPLE OR DEFINED ENV{DISPLAY} OR DEFINED ENV{WAYLAND_DISPLAY}) # they open games, and for that there has to be a screen
     add_test(NAME mcp COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/mcp_test.py)
     add_test(NAME tag COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/tag_test.py)
     add_test(NAME review COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/review_test.py)

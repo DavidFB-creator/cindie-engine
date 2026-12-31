@@ -19,7 +19,7 @@ static const Known KNOWN[] = {{"segoeui.ttf", NULL}, {"NotoSans-Regular.", NULL}
     {"NotoSansCJKjp-Regular.", "ja"}, {"NotoSansCJKkr-Regular.", "ko"}, {"NotoSansCJKsc-Regular.", "zh"},
     {"NotoSansCJKtc-Regular.", "zh-TW"}, {"NotoSansCJK-Regular.ttc", NULL}, {"NotoSansJP", "ja"}, {"NotoSansKR", "ko"},
     {"NotoSansSC", "zh"}, {"SourceHanSans", NULL}, {"wqy-microhei", "zh"}, {"DroidSansFallback", NULL},
-    {"unifont", NULL}};
+    {"unifont", NULL}, {"Arial Unicode.ttf", NULL}, {"AppleSDGothicNeo.ttc", "ko"}, {"PingFang.ttc", "zh"}};
 
 /** The most files that are looked at in a folder: more than that is not a folder of typefaces. */
 #define MOST_FILES 20000
@@ -51,6 +51,9 @@ static void folders_of(char out[4][512]) {
 #ifdef SDL_PLATFORM_WINDOWS
     const char *windows = SDL_getenv("SystemRoot");
     SDL_snprintf(out[0], sizeof out[0], "%s/Fonts", windows ? windows : "C:/Windows");
+#elif defined SDL_PLATFORM_APPLE
+    SDL_strlcpy(out[0], "/System/Library/Fonts", sizeof out[0]);
+    SDL_strlcpy(out[1], "/Library/Fonts", sizeof out[1]);
 #else
     const char *home = SDL_getenv("HOME");
     SDL_strlcpy(out[0], "/usr/share/fonts", sizeof out[0]);
