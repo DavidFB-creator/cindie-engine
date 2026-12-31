@@ -44,5 +44,5 @@ jobs:
           for e in hello effects music; do
             xvfb-run -a build/linux/examples/$e/$e/$e --shot "$PWD/seen/$e.png" --sound "$PWD/seen/$e.wav" --at 3 --keys "0.8:ok"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: seen, path: seen }
