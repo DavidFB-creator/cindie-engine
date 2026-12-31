@@ -127,7 +127,7 @@ static void step(void) {
     if ((next_in -= dt) <= 0) {
         drop();
     }
-    for (int i = 0; i < MAX_THINGS; i++) {
+    for (int i = 0; i < MAX_THINGS && stage == ON_PLAY; i++) { // after the last heart, nothing else counts
         Thing *t = &things[i];
         if (!t->here) {
             continue;
