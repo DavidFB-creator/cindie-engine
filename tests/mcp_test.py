@@ -37,13 +37,14 @@ check("instructions" in hello and hello["serverInfo"]["name"] == "cindie-engine"
 names = {t["name"] for t in ask("tools/list")["tools"]}
 check({"new_game", "build", "start", "play", "change", "listen", "save_test", "run_tests", "read_docs"} <= names, "it says what it can do")
 check("draw_rect" in use("read_docs", about="gfx")[1] and "EFFECT_HOLO" in use("read_docs", about="hologram")[1] + use("read_docs", about="HOLO")[1], "the documentation can be read, and searched")
+check("Spelunky" in use("read_docs", about="level-design")[1] and "scripts" in use("read_docs", about="skill pixel-art")[1] and "deck" in use("read_docs", about="genres/cards")[1], "and so can the skills, and their pages")
 check(use("play", do=["ok"])[0], "nothing can be played before opening it")
 wrong, says, kinds = use("start", folder=str(ENGINE), which="hello")
 check(not wrong and "image" in kinds and "Press me" in says, "a game opens, and is seen as text and as a picture")
 wrong, says, _ = use("play", do=["wait 1", "press Press me", "wait 0.5"], see=False)
 check(not wrong and json.loads(says)["values"] == {"count": 1}, "a button is pressed by what it says")
 wrong, says, _ = use("change", values={"count": 41}, see=False)
-wrong, says, _ = use("play", do=["press 1", "until count >= 42 5", "step 1"], see=False)
+wrong, says, _ = use("play", do=["press 1", "until count >= 42 5", "until count == 42 1", "step 1"], see=False)
 check(not wrong and "Presses: 42" in says, "a value is changed, and the game goes on from there")
 check(use("play", do=["until count > 99 1"])[0], "until gives up when time is over")
 check(len(use("play", do=["wait 0.4"], film=4)[2]) == 5, "a film has several pictures")
@@ -64,8 +65,18 @@ def caves(*do):
 use("start", folder=str(ENGINE), which="caves")
 was = caves("wait 0.5")
 check(was["hero.on_floor"] and was["lives"] == 3, "in the caves, the hero stands on the map")
-now = caves("hold 1 0", "wait 0.3", "ok", "wait 0.8", "hold 0 0")
+now = caves("hold right", "wait 0.3", "ok", "wait 0.8", "hold nothing")
 check(now["hero.x"] > was["hero.x"] + 200 and now["coins"] > 0, "runs, jumps and takes coins")
+def highest(*do):
+    use("play", do=["do begin", "wait 0.5", *do], see=False)
+    top = 1e9
+    for _ in range(12):
+        top = min(top, caves("step 3")["hero.y"])
+    return top
+
+
+check(highest("ok", "step 3", "let go") > highest("ok") + 60, "a short touch is a short jump")
+use("play", do=["do begin", "wait 0.5"], see=False)
 use("change", values={"hero.x": 1200, "hero.y": 500}, see=False)
 now = caves("step 1")
 use("change", values={"hero.x": now["hero.x"] + 27 + now["slime_ahead"], "hero.y": 480}, see=False)
@@ -75,7 +86,7 @@ use("change", values={"hero.x": 720, "hero.y": 700}, see=False)
 now = caves("wait 0.3")
 check(now["lives"] == 2 and abs(now["hero.x"] - was["hero.x"]) < 1, "and the spikes send them back to the start")
 use("change", values={"lives": 1, "hero.x": 720, "hero.y": 700}, see=False)
-caves("wait 0.3")
+caves("wait 1.2")
 now = caves("press Again", "wait 0.2")
 check(now.get("lives") == 3 and now["slimes"] == was["slimes"] and now["coins"] == 0, "when all is lost, it starts again")
 check(ask("ping") == {}, "the server is still there")

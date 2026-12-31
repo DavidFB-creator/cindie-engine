@@ -1,0 +1,82 @@
+---
+name: make-game
+description: Makes a whole 2D game with C-Indie Engine, from an idea to something that is fun to play. Use it when somebody asks for a game, a prototype or a big new part of a game that uses this engine, or when you do not know where to start with it. It says how to plan, build, play and show a game with the MCP tools, and which other skill to use for each part.
+license: MIT
+---
+
+# Make a game with C-Indie Engine
+
+You can build it, play it, look at it and listen to it yourself. So the person does not find the bugs: you do. They say whether it is fun.
+
+## The way
+
+1. **One sentence.** Write what the player does over and over, and why it is hard: "a ghost catches coins and runs away from bombs, that come faster and faster". If you cannot, the idea is not ready. Ask one question at most, and only if the answer changes the game.
+   Then read `genres`, and its page: the loop, the first numbers, and what goes wrong nearly always.
+2. **Start from something that works.** `new_game`, with `smooth` or `pixel` letters, then `build` and `start`. The engine has to be beside it, with its submodules; the tool says what to do if it is not.
+3. **Read before writing.** `read_docs` with `guide`, and then a whole game: the one that is most like yours: `ghost` (one screen), `platforms` (a map, a hero, a camera), `neon` (from above, with hordes), `cards` (by turns) or `interface` (menus). They are in `examples`. Most of what you need is already there. Do not guess the name of a function: ask `read_docs` for it, and if it does not exist it says which one does.
+4. **The toy first.** Only the thing that is done over and over, with squares for drawings. Play it. If moving a square is not nice yet, drawings will not save it.
+5. **Then a game around it:** how it starts, how it gets harder, how it is won or lost, and how to play again without waiting.
+6. **Then how it looks, sounds and feels.** Not before, and with a style of its own: `art-direction`.
+7. **Show it**, if there is somebody at the computer who wants to see it, with `start` and `shown: true`. If not, leave a picture and how to open it. Say in one line what you want to know: "is the jump too high?" is better than "do you like it?".
+
+Do 4 to 6 in small steps, and after each one: `build`, `play`, look at the picture. Never write for an hour and then build.
+
+## Which skill for what
+
+| For | Use |
+|---|---|
+| the loop and the first numbers of its kind of game | `genres` |
+| how it looks: colours, shapes, light | `art-direction` |
+| drawings in pixels | `pixel-art` |
+| menus, points, options, transitions, and any screen | `game-ui` |
+| maps, jumps, how hard it is | `level-design` |
+| it works, but it is dull to touch | `game-feel` |
+| effects and music | `sound` |
+| finding what is wrong, bots, tests | `playtest` |
+| it grows, or something is written twice | `clean-code` |
+
+## How the code is put together
+
+Start with one `main.c`. Up to 400 lines, one file is easier to follow than five.
+
+```c
+/** @brief What the game is doing. */
+typedef enum { ON_TITLE, ON_PLAY, ON_OVER } Stage;
+
+static void begin(void); // a new game: puts everything at its start, so that "again" is only calling it
+static void step(float dt); // what happens: no drawing
+static void draw(void); // how it looks: changes nothing
+
+static void frame(void) {
+    float dt = SDL_min(input.dt, 1 / 30.f); // after a pause, nobody jumps through a wall
+    if (stage == ON_PLAY) {
+        step(dt);
+    }
+    draw();
+}
+```
+
+- To move, `input_move()`: it is the arrows, WASD, a finger and any gamepad. `input.ok` is jump, shoot or accept with all of them. With only those two, the game can already be played with anything.
+- Everything that moves is multiplied by `dt`. What gets closer to something, such as a speed, uses `SDL_min(dt * 14, 1)`.
+- Many equal things go in a fixed array with a `here`, not in memory that you ask for and forget.
+- Chance that matters for the rules comes from `rules/chance.h`, with a seed. In a test (`game_testing`) it starts from a `test_seed` that is always the same, and that is shown with `door_whole("test_seed", &test_seed)`, so that a bot can try others.
+- Keep what is tuned at the top, with a name and a unit: `#define RUN 330.f`. You will change it twenty times.
+- Show what matters with `door.h` from the first day: where the hero is, points, lives, and an action to go to each part. Without it, you are playing blind.
+- With `settings.calm`, nothing flashes, shakes or moves on its own.
+- Texts go in `assets/lang`, in the three languages, and the code uses `text_get()`.
+
+## Before saying that it is done
+
+- [ ] You have played it from the start to the end, and lost on purpose.
+- [ ] After losing, one press starts again, but not at once: if jump is also `ok`, the button comes out after half a second, or nobody sees how it ended. `appear(since_end, .5f, .3f)`, with the seconds since the end.
+- [ ] The first ten seconds explain it without a wall of text.
+- [ ] It can be played with the keyboard and with a gamepad, and the menus also with the mouse.
+- [ ] You have looked at it at 1280x720 and in other shapes, such as `size: "1000x700"` and `"2560x1080"`: see `game-ui`.
+- [ ] Nothing behind hides the points or the lives, and what is good and what is bad are told apart at a glance.
+- [ ] It does not look like the examples: its place, its colours and its hero are its own.
+- [ ] There is always something to do: never more than two seconds without having to decide anything.
+- [ ] `listen` says that it is not silent, nor too loud.
+- [ ] There is a test for the most important thing: see `playtest`.
+- [ ] You say what you have not been able to check, such as a real gamepad.
+
+The headers, for what is not in the examples: `gfx` shapes and letters, `images`, `ui` buttons and `input`, `window` for `input_move()`, `text`, `settings`, `audio`, `screen` effects of the whole screen, `chance`, `door`, `engine`; and for worlds, `tiles`, `tile_set`, `camera`, `sprite` and `particles`.

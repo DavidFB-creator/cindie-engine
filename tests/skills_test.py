@@ -1,0 +1,94 @@
+"""Tests of the skills: that agents can find them, that what they name exists, and that their scripts work."""
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+import wave
+
+ENGINE = pathlib.Path(__file__).resolve().parent.parent
+bad = 0
+
+
+def check(ok, what):
+    global bad
+    bad += not ok
+    print("ok  " if ok else "FAIL", what)
+
+
+def runs(*args, cwd=ENGINE):
+    done = subprocess.run([sys.executable, *map(str, args)], cwd=cwd, capture_output=True, text=True, encoding="utf-8")
+    return done.returncode, done.stdout + done.stderr
+
+
+skills = sorted((ENGINE / "skills").glob("*/SKILL.md"))
+names = {p.parent.name for p in skills}
+code = "\n".join(p.read_text(encoding="utf-8") for p in (ENGINE / "src").rglob("*.h"))
+for path in skills:
+    pages = sorted(path.parent.glob("references/*.md"))
+    text, name = path.read_text(encoding="utf-8"), path.parent.name
+    head = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    fields = dict(line.split(": ", 1) for line in head[1].splitlines()) if head else {}
+    says = fields.get("description", "")
+    check(fields.get("name") == name and re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name) is not None, f"{name}: it is called as its folder")
+    check(40 < len(says) <= 1024 and "Use it" in says and "<" not in says and ": " not in says, f"{name}: it says what it does and when to use it")
+    check(len(text.splitlines()) < 300, f"{name}: it is short")
+    told = text
+    text += "".join(p.read_text(encoding="utf-8") for p in pages)
+    lost = [f"references/{p.name} in its own list" for p in pages if f"references/{p.name}" not in told]
+    lost += [s for s in re.findall(r"`(references/[\w.]+)`", told) if not (path.parent / s).exists()]
+    lost += [s for s in re.findall(r"`(?:python )?(scripts/[\w.]+)", text) if not (path.parent / s).exists()]
+    lost += [s for s in re.findall(r"`((?:examples|art|docs)/[\w/.]+\.\w+)`", text) if not s.endswith(("draw.py",)) and not (ENGINE / s).exists()]
+    called = set(re.findall(r"\b((?:draw|text|image|transform|ui|sound|music|settings|tiles|tile_map|tile_set|camera|sprite|particles|door|chance|confetti|note|motion|come|transition|layout|rect|paths|count|color|input|spring|curve|player_file)_[a-z_]+)\(", text))
+    lost += [f + "()" for f in called if not re.search(rf"\b{f}\(", code)]
+    lost += [e for e in re.findall(r"\b(?:EFFECT|COLOR|EASE|COME|TRANSITION|TILE)_[A-Z]+", text) if e not in code]
+    check(not lost, f"{name}: what it names exists" + "".join(f", but not {s}" for s in lost))
+check(all(f"`{n}`" in (ENGINE / "skills/make-game/SKILL.md").read_text(encoding="utf-8") for n in names - {"make-game"}), "make-game speaks of all the others")
+
+sys.path.insert(0, str(ENGINE / "tools"))
+import names as engine_names  # noqa: E402
+
+for wrong, right in {"DrawCircleFilled": "draw_circle", "LoadTexture": "image_load", "play_sound": "sound_play", "draw_rectangle": "draw_rect", "draw_string": "text_draw", "camera_update": "camera_follow", "tilemap_draw": "tile_set_draw", "spawn_particles": "particles_throw", "random_range": "random_between", "draw_sprite": "sprite_draw"}.items():
+    close = engine_names.like(wrong, 5, "function")
+    check(right in close, f"who writes {wrong} is told {right}" + ("" if right in close else f", and not {close}"))
+says = " ".join(
+    engine_names.help_with(
+        """main.c:4:5: error: 'ImageStyle' has no member named 'alpha'
+main.c:5:5: error: too few arguments to function 'text_draw'
+main.c:6:5: error: 'COLOR_RED' undeclared (first use in this function)
+main.c:1:10: fatal error: graphics/camera.h: No such file or directory
+main.c:7:5: error: implicit declaration of function 'tiles_move'
+main.c:8:5: error: unknown type name 'ParticleType'"""
+    )
+)
+check(all(w in says for w in ("float opacity", "Font font, float size", "COLOR_ORANGE", "draw/camera.h", 'needs #include "rules/tiles.h"', "ParticleKind")), "the mistakes of the compiler are explained")
+check(engine_names.like("quantum_flux", 3) == [], "what looks like nothing is not made up")
+
+checker, cave = ENGINE / "skills/level-design/scripts/check_map.py", ENGINE / "examples/caves/assets/maps/cave.txt"
+check(runs(checker, cave)[0] == 0, "the map of the caves can be finished")
+with tempfile.TemporaryDirectory() as t:
+    broken = pathlib.Path(t) / "broken.txt"
+    broken.write_text(cave.read_text(encoding="utf-8").replace("===", "   "), encoding="utf-8")
+    wrong, says = runs(checker, broken)
+    check(wrong == 1 and "nobody can reach the F" in says, "without its ledges it cannot, and it says so")
+    arena = pathlib.Path(t) / "arena.txt"
+    arena.write_text("#        #\n# P  o   #\n##########\n", encoding="utf-8")
+    check(runs(checker, arena)[0] == 0, "a map without a goal is not a mistake")
+    maker = ENGINE / "skills/sound/scripts/effects.py"
+    wrong, says = runs(maker, t)
+    made = sorted(pathlib.Path(t).glob("*.wav"))
+    good = len(made) == 12
+    for one in made:
+        with wave.open(str(one)) as w:
+            data = memoryview(w.readframes(w.getnframes())).cast("h")
+            good = good and w.getframerate() == 48000 and 0.2 < max(map(abs, data)) / 32768 < 0.9 and abs(data[-1]) < 600 and 0.02 < len(data) / 48000 < 1.6
+    check(not wrong and good, "the effects are made: none is silent, too loud or cut")
+    draw = pathlib.Path(t) / "draw.py"
+    block = re.search(r"```python\n(from pixels.*?)```", (ENGINE / "skills/pixel-art/SKILL.md").read_text(encoding="utf-8"), re.S)[1]
+    tiles = re.findall(r"```python\n(.*?)```", (ENGINE / "skills/pixel-art/SKILL.md").read_text(encoding="utf-8"), re.S)[1]
+    (pathlib.Path(t) / "pixels.py").write_bytes((ENGINE / "skills/pixel-art/scripts/pixels.py").read_bytes())
+    draw.write_text(block + tiles, encoding="utf-8")
+    wrong, says = runs(draw, cwd=t)
+    made = [pathlib.Path(t) / f for f in ("look.png", "assets/art/sheet.png", "assets/art/tiles.png")]
+    check(not wrong and all(f.exists() and f.read_bytes().startswith(b"\x89PNG") for f in made), "the examples of pixel-art draw what they say" + ("" if not wrong else says[-300:]))
+sys.exit(bool(bad))

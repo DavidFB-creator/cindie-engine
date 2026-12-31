@@ -24,7 +24,7 @@ typedef struct {
     void (*stop)(void); ///< once, before closing: the place to save
     Color (*background)(void); ///< the colour behind everything; white if it is missing
 
-    // what the player does is already in `in`; these are for whatever is not there
+    // what the player does is already in `input`; these are for whatever is not there
     bool (*on_key)(const SDL_KeyboardEvent *key); ///< a key goes down; true if the game has used it
     bool (*on_pad_button)(int dev, int button); ///< a button of a gamepad goes down; true if the game has used it
     /** Arrows, stick or d-pad; dev is 0 for the keyboard; true if the game has used it. */

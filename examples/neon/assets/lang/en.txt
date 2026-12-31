@@ -1,0 +1,14 @@
+how = Move. It shoots on its own
+choose = Choose
+lost = Lost
+fallen = Fallen
+best = Best
+again = Again
+faster = Faster
+faster_is = It shoots a quarter more often
+more = More
+more_is = One more shot each time
+quicker = Quicker
+quicker_is = The ship moves faster
+heart = Life
+heart_is = One more life

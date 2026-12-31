@@ -2,7 +2,7 @@
 
 How to use each part of the engine. The headers in `src/` say everything else: each function is explained there.
 
-[A game](#a-game) · [Drawing](#drawing) · [Images and layers](#images-and-layers) · [Effects](#effects) · [Worlds](#worlds) · [Buttons and input](#buttons-and-input) · [Sound](#sound) · [Settings and languages](#settings-and-languages) · [Files](#files) · [Testing](#testing) · [What it needs](#what-it-needs)
+[A game](#a-game) · [Any screen](#any-screen) · [Drawing](#drawing) · [Images and layers](#images-and-layers) · [Effects](#effects) · [Worlds](#worlds) · [Interfaces](#interfaces) · [Movement](#movement) · [Input](#input) · [Sound](#sound) · [Settings and languages](#settings-and-languages) · [Files](#files) · [Testing](#testing) · [What it needs](#what-it-needs)
 
 ## A game
 
@@ -19,6 +19,21 @@ Everything is drawn again each time, and what is drawn later goes on top. `input
 
 The screen is always **1280 × 720** units, with `y` downwards. A window with another shape shows more at the sides, or above and below: `view_area` says what can be seen.
 
+## Any screen
+
+[`base/layout.h`](../src/base/layout.h)
+
+A screen with another shape shows more, and `view_area` says what. So that everything has its place in all of them, start from the whole screen and cut pieces from it:
+
+```c
+Rect screen = layout_screen(40);           // without the notch of a phone, and with a margin of 40
+Rect points = rect_top(&screen, 80);       // the 80 from the top
+Rect bag = rect_right(&screen, 300);       // of what is left, the 300 from the right
+Rect board = rect_place(screen, 480, 480, .5f, .5f); // and in the middle of the rest, the board
+```
+
+With `.gfx.tall = true`, on a screen that is higher than wide the space is 720 x 1280, and `layout_tall()` says so: then put one thing over the other instead of side by side. Try it with `--size 540x960`.
+
 ## Drawing
 
 [`graphics/gfx.h`](../src/graphics/gfx.h)
@@ -27,6 +42,7 @@ The screen is always **1280 × 720** units, with `y` downwards. A window with an
 draw_rect(100, 100, 300, 180, 24, COLOR_BLUE); // the 24 rounds its corners
 draw_line(0, 0, 640, 360, 6, COLOR_INK);
 text_draw(FONT_BOLD, 40, 0, 640, 80, ALIGN_CENTER, COLOR_WHITE, "Hello!");
+text_block(FONT_REGULAR, 22, 100, 300, 400, ALIGN_LEFT, COLOR_INK, long_text, -1); // in as many lines as it needs
 
 transform_push(); // from here to transform_pop(), everything is moved and turned
 transform_move(640, 360);
@@ -124,7 +140,7 @@ tile_set_draw(&tiles, &map); // only what is seen, so it can be as big as you wa
 **Bodies** are boxes that move in a map. However fast they go, they do not go through anything:
 
 ```c
-hero.speed_x = input_stick(0).x * 330;
+hero.speed_x = input_move().x * 330;
 hero.speed_y += 2600 * input.dt;
 if (input.ok && hero.on_floor) {
     hero.speed_y = -930;
@@ -133,6 +149,14 @@ tiles_move(&map, &hero, input.dt); // now hero.x, hero.y, hero.on_floor and hero
 ```
 
 `tiles_touch()` says if a body touches a letter, such as a coin or some spikes, and `tiles_next()` finds where the map has put each one.
+
+**The way to a place** ([`rules/paths.h`](../src/rules/paths.h)) is measured once, and then it is good for as many enemies as there are:
+
+```c
+paths_measure(&paths, &map, hero_column, hero_row); // when the hero changes tile
+paths_next(&paths, &column, &row);                  // for each enemy: which tile comes next
+tiles_sees(&map, enemy.x, enemy.y, hero.x, hero.y); // is there no wall between them?
+```
 
 **The camera** ([`draw/camera.h`](../src/draw/camera.h)) goes after somebody, without going out of the map:
 
@@ -164,21 +188,51 @@ static const ParticleKind DUST = {.angle = -PI / 2, .spread = PI, .speed_low = 2
 particles_throw(&DUST, x, y, 8);
 ```
 
-## Buttons and input
+## Interfaces
 
-[`draw/ui.h`](../src/draw/ui.h)
+[`draw/widgets.h`](../src/draw/widgets.h)
+
+Say once how the interface of your game looks, and all of its pieces are dressed with it:
 
 ```c
-if (ui_button(1, (Rect){540, 400, 200, 72}, 18, COLOR_ORANGE, COLOR_WHITE, 24, "Play", 1)) {
-    start_game();
-}
+ui_style = ui_style_from(panel, letters, main, focus); // in start(): four colours, and the rest are mixed from them
+ui_style.radius = 18;
+
+ui_panel(area);
+if (ui_press(1, place, "Play", true)) { ... }           // the main button; the others, with false
+ui_switch(2, row, "Music", &music);
+ui_slider(3, row, "Volume", &volume, 0, 10);
+ui_bar(area, life / 100, &late_life, COLOR_ORANGE);     // what has been lost stays for a moment, so that the blow is seen
+ui_tip(near, "What this is for");
+if (ui_options(40, area)) { ... }                       // the whole screen of options: volumes, full screen, less motion, language
 ```
 
-The first number is its own, and is not repeated on the same screen. It already works with the mouse, the keyboard, a gamepad and a finger. The last one is how far it has come in: with `appear(time, .2f, .4f)` it jumps in after a while. To make anything else a button, `ui_area()` says how it is, and you draw it.
+They work with the mouse, the arrows, a gamepad and a finger. For any other button, `ui_area()` says how it is and you draw it. There are also three that do not follow the style: `ui_button()`, `ui_text_button()` and `ui_pixel_button()`, the one for pixel art.
 
-For pixel art, `ui_pixel_button()` has a dark line, light above and shadow below, and sinks when it is pressed. Its third argument is how big its pixels are.
+The number of each one is its own, and is not repeated on the same screen. What comes out over something else needs `ui_block(true)` before what is under it, and `ui_block(false)` after.
 
-What the player is doing now is in `input`: `input.mouse`, `input.click`, `input.ok`, `input.back`, `input.step_x`... For moving a character, `input_stick(0)`, in [`base/window.h`](../src/base/window.h), gives a direction from the arrows, WASD or a finger; with another number, that of a gamepad.
+## Movement
+
+[`draw/motion.h`](../src/draw/motion.h), [`draw/transition.h`](../src/draw/transition.h)
+
+```c
+float shown = motion(EASE_OUT, since_open, .1f, .25f);  // from 0 to 1: it waits .1 s, and takes .25
+come_begin(COME_UP, area, shown);                       // what is drawn until come_end() comes in all together
+draw_my_panel(area);
+come_end();
+
+transition_start(TRANSITION_IRIS, hero_at, COLOR_INK, go_to_the_map); // from one screen to another
+transition_draw();                                      // the last line of every picture
+
+points_text = count_to(&shown_points, points, input.dt); // a number that runs
+x = follow(x, goal, 8, input.dt);                       // goes after something, softly
+```
+
+`Spring` is for what changes its mind while it moves, such as a card under the mouse. With `settings.calm`, all of these stop moving on their own.
+
+## Input
+
+What the player is doing now is in `input`: `input.mouse`, `input.click`, `input.ok`, `input.back`, `input.step_x`... For moving a character, `input_move()`, in [`base/window.h`](../src/base/window.h), gives a direction from the arrows, WASD, a finger or any gamepad. `input.ok_down` says if the button is still held. For several people on the same computer, `input_stick()` gives that of each one.
 
 ## Sound
 
@@ -246,8 +300,9 @@ Any game understands these, and does not open a window for the first four:
 | `--shot seen.png` | saves what is seen |
 | `--sound heard.wav` | saves what is heard until then |
 | `--at 3` | at which second |
-| `--keys "0.5:right,1:ok"` | plays: `ok`, `back`, `pause`, `left`, `right`, `up`, `down`, `click=640=360`, `move=X=Y`, `stick0=X=Y` |
+| `--keys "0.5:right,1:ok"` | plays: `ok`, `let_go`, `back`, `pause`, `left`, `right`, `up`, `down`, `click=640=360`, `move=X=Y`, `stick0=X=Y` |
 | `--size 1920x1080` | another size |
+| `--safe 0,90,0,60` | as if that many pixels could not be used at the left, the top, the right and the bottom |
 | `--door hidden` | another program gives the orders: see [agents](agents.md) |
 | `--bench 5` | opens the window, measures the pictures per second and writes `bench.txt` |
 

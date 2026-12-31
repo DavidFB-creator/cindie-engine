@@ -1,0 +1,2 @@
+title = Juego nuevo
+how = Muévete con las flechas, WASD o un mando. Pulsa Espacio

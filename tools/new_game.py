@@ -1,6 +1,6 @@
-"""Starts a new game in its own folder, on top of the engine: python tools/new_game.py FOLDER "NAME"
+"""Starts a new game in its own folder, on top of the engine: python tools/new_game.py FOLDER "NAME" [smooth|pixel]
 
-It copies examples/hello and leaves it ready to build. It never writes over anything.
+It copies examples/blank, with a smooth typeface or one in pixels, and leaves it ready to build. It never writes over anything.
 """
 import json
 import os
@@ -11,7 +11,7 @@ import sys
 import unicodedata
 
 ENGINE = pathlib.Path(__file__).resolve().parent.parent
-if len(sys.argv) != 3:
+if len(sys.argv) not in (3, 4) or sys.argv[3:] not in ([], ["smooth"], ["pixel"]):
     sys.exit(__doc__)
 to, name = pathlib.Path(sys.argv[1]).resolve(), sys.argv[2]
 if to.exists() and any(to.iterdir()):
@@ -21,10 +21,20 @@ if '"' in name or "\\" in name:
 plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
 plain = re.sub(r"[^a-z0-9]", "", plain) or "game"
 
-shutil.copytree(ENGINE / "examples/hello", to, dirs_exist_ok=True)
+shutil.copytree(ENGINE / "examples/blank", to, dirs_exist_ok=True)
 main = to / "main.c"
 code = main.read_text(encoding="utf-8")
-code = code.replace('"Hello"', f'"{name}"').replace("dev.cindie.hello", f"dev.example.{plain}").replace("HELLO", "GAME")
+code = code.replace('"Blank"', f'"{name}"').replace("dev.cindie.blank", f"dev.example.{plain}").replace("BLANK", "GAME")
+if sys.argv[3:] == ["pixel"]:
+    code = code.replace("Archivo-SemiBold", "CindiePixel-Regular").replace("Archivo-ExtraBold", "CindiePixel-Bold")
+    for old, new in (("Archivo-SemiBold", "CindiePixel-Regular"), ("Archivo-ExtraBold", "CindiePixel-Bold")):
+        (to / f"assets/fonts/{old}.ttf").unlink()
+        shutil.copy(ENGINE / f"art/fonts/{new}.ttf", to / "assets/fonts")
+    (to / "assets/open/OFL.txt").unlink()
+    credits = to / "assets/open/CREDITS.md"
+    credits.write_text("".join(l for l in credits.read_text(encoding="utf-8").splitlines(True) if "**Letters**" not in l), encoding="utf-8", newline="\n")
+for texts in (to / "assets/lang").glob("*.txt"):
+    texts.write_text(re.sub(r"(?m)^title = .*", f"title = {name}", texts.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
 main.write_text(code, encoding="utf-8", newline="\n")
 
 try:
@@ -45,5 +55,21 @@ presets.pop("testPresets", None)
 (to / "CMakePresets.json").write_text(json.dumps(presets, indent=2) + "\n", encoding="utf-8", newline="\n")
 for f in (".gitignore", ".gitattributes", ".clang-format", ".editorconfig"):
     shutil.copy(ENGINE / f, to / f)
+skills = "\n".join(f"| {p.parent.name} | `{engine}/skills/{p.parent.name}/SKILL.md` |" for p in sorted((ENGINE / "skills").glob("*/SKILL.md")))
+(to / "AGENTS.md").write_text(f"""# {name}
+
+A game made with C-Indie Engine, which is in `{engine}`. The game is in `main.c`, and its files in `assets`.
+
+- How each part of the engine is used: `{engine}/docs/guide.md`. All that there is: the headers in `{engine}/src`.
+- Do not change the engine from here. What only this game needs goes in this folder.
+- To build it, play it and look at it, there is an MCP server: `{engine}/docs/agents.md`.
+
+Before each part of the work, read its skill:
+
+| For | Read |
+|---|---|
+{skills}
+""", encoding="utf-8", newline="\n")
+(to / "CLAUDE.md").write_text("@AGENTS.md\n", encoding="utf-8", newline="\n")
 preset = "default" if os.name == "nt" else "linux"
 print(f"{name} is in {to}. There: cmake --preset {preset}, and cmake --build --preset {preset}")

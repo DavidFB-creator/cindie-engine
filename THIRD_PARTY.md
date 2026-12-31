@@ -5,5 +5,6 @@
 | [SDL](https://github.com/libsdl-org/SDL) 3.4.22 | `third_party/SDL`, a submodule | zlib |
 | [stb](https://github.com/nothings/stb): `stb_image`, `stb_image_write`, `stb_truetype` and `stb_vorbis` | `third_party/stb` | MIT or public domain, as you prefer |
 | Instruments of [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), cut and tuned | `examples/music/assets/instruments`, and the sounds of the examples | CC0 1.0 |
+| [Archivo](https://github.com/Omnibus-Type/Archivo), two weights with fewer letters | `art/fonts`, and `assets/fonts` of some examples and of the games that start with smooth letters | SIL Open Font License 1.1, in the `OFL.txt` that goes with it |
 
 A game that you make with the engine carries SDL and stb inside: keep their notices with it.

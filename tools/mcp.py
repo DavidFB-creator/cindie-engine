@@ -18,9 +18,14 @@ import tempfile
 import threading
 import time
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import names  # noqa: E402
+
 ENGINE = pathlib.Path(__file__).resolve().parent.parent
 PRESET = "default" if os.name == "nt" else "linux"
 LONG = 20000  # letters: the most that is answered at once
+HEARD_S = 10  # how much of what has been heard is sent, from the end
+PATIENCE_S = 45  # the most that a tool takes to answer while something is being built
 HOW = """C-Indie Engine is a small 2D game engine in C. A game is a folder with a main.c, which has a function that is called once per picture.
 
 How to work:
@@ -32,7 +37,9 @@ screen, as text and as a picture. The same steps always give the same result.
 run/door.h: then change moves anything, and you do not have to play for ten minutes to test the end.
 5. When something works, save_test turns what you have just played into a test, and run_tests plays all of them again: do it after each \
 change, and you will know at once if you have broken something.
-6. When you want the opinion of a person, start with shown: true opens a window for them. Tell them what to look at.
+6. There is a skill for each part of the work, with what makes a game good and scripts that help: read_docs with make-game before starting \
+one, and then genres, art-direction, game-ui, level-design, game-feel, sound, playtest or clean-code when you get there.
+7. When you want the opinion of a person, start with shown: true opens a window for them. Tell them what to look at.
 
 The screen is always 1280 x 720, with y downwards. A step is a sixtieth of a second."""
 
@@ -98,6 +105,7 @@ class Game:
 
 
 game = None
+job = None  # what is being built
 
 
 def the_game():
@@ -113,17 +121,63 @@ def folder_of(path):
     return folder
 
 
-def run(args, cwd, seconds):
+def with_compiler():
     env = dict(os.environ)
     if os.name == "nt" and not shutil.which("gcc") and pathlib.Path("C:/msys64/ucrt64/bin").exists():
         env["PATH"] = "C:\\msys64\\ucrt64\\bin;" + env["PATH"]  # where MSYS2 is usually installed
+    return env
+
+
+def run(args, cwd, seconds):
     try:
-        done = subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=seconds, stdin=subprocess.DEVNULL)
+        done = subprocess.run(args, cwd=cwd, env=with_compiler(), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=seconds, stdin=subprocess.DEVNULL)
     except FileNotFoundError:
         raise Wrong(f"{args[0]} is not installed, or it is not in the PATH") from None
     except subprocess.TimeoutExpired:
         raise Wrong(f"it took more than {seconds} seconds, and has been stopped") from None
     return done.returncode, done.stdout + done.stderr
+
+
+class Job:
+    """Some commands, one after the other, that go on while the agent does something else: most agents do not wait for more than a minute."""
+
+    def __init__(self, folder, orders):
+        self.folder, self.orders, self.lines, self.code, self.process, self.stopped = folder, orders, [], None, None, False
+        self.over = threading.Event()
+        threading.Thread(target=self.work, daemon=True).start()
+
+    def work(self):
+        code = 0
+        for args in self.orders:
+            if self.stopped:
+                break
+            self.lines = []
+            try:
+                self.process = subprocess.Popen(
+                    args, cwd=self.folder, env=with_compiler(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace"
+                )
+            except OSError:
+                self.lines, code = [f"{args[0]} is not installed, or it is not in the PATH"], 1
+                break
+            for line in self.process.stdout:
+                self.lines.append(line.rstrip("\n"))
+            code = self.process.wait()
+            if code:
+                break
+        self.code = code
+        self.over.set()
+
+    def far(self):
+        """How much is done, as Ninja says it."""
+        for line in reversed(self.lines[-50:]):
+            if step := re.match(r"\[(\d+)/(\d+)\]", line):
+                return f"{step[1]} of {step[2]} steps are done"
+        return "it is getting ready"
+
+    def stop(self):
+        self.stopped = True
+        if self.process and self.process.poll() is None:
+            self.process.kill()
 
 
 def build_folder(folder, debug):
@@ -151,38 +205,61 @@ def seen(see, before=None):
 # ---------- what an agent can ask for
 
 
-def new_game(folder, name):
-    code, says = run([sys.executable, str(ENGINE / "tools/new_game.py"), folder, name], ENGINE, 60)
+def engine_beside(folder):
+    """The engine that a new game will be built with. When this comes from a plugin, it has no SDL inside, and its folder changes."""
+    beside = pathlib.Path(folder).expanduser().resolve().parent / "cindie-engine"
+    for engine in (ENGINE, beside):
+        if (engine / "third_party/SDL/CMakeLists.txt").exists():
+            return engine
+    raise Wrong(
+        "the engine has to be beside the games, with all of its parts, and it is not there. Ask the person if you may download it, and then: "
+        f'git clone --recurse-submodules --shallow-submodules https://github.com/DavidFB-creator/cindie-engine "{beside}"'
+    )
+
+
+def new_game(folder, name, letters):
+    folder = str(pathlib.Path(folder).expanduser().resolve())  # from where the agent is, as in the other tools, and not from the engine
+    engine = engine_beside(folder)
+    if letters not in ("smooth", "pixel"):
+        raise Wrong("letters is smooth, for anything drawn with soft edges, or pixel, for pixel art")
+    code, says = run([sys.executable, str(engine / "tools/new_game.py"), folder, name, letters], engine, 60)
     if code:
         raise Wrong(says.strip())
-    return [says.strip() + "\nIts code is in main.c, and its files in assets. Next: build."]
+    return [says.strip() + "\nIts code is in main.c, and its files in assets. It is only a circle that moves: what kind of game it is, and how it looks, is up to you. Next: build."]
 
 
 def build(folder, debug=False):
-    global game
+    global game, job
     folder = folder_of(folder)
-    if game and game.process.poll() is None:
-        game.close()  # Windows does not let a program be written while it is open
-        game = None
     out = build_folder(folder, debug)
-    if not (out / "build.ninja").exists():
-        args = ["cmake", "-S", ".", "-B", str(out), "-G", "Ninja", f"-DCMAKE_BUILD_TYPE={'Debug' if debug else 'Release'}"]
-        code, says = run(args, folder, 600)
-        if code:
-            raise Wrong(says[-4000:])
-    code, says = run(["cmake", "--build", str(out)], folder, 1200)
-    lines = says.splitlines()
+    if job and job.name != out:
+        raise Wrong(f"{job.folder} is still being built: {job.far()}. Call build for it until it ends")
+    if not job:
+        if game and game.process.poll() is None:
+            game.close()  # Windows does not let a program be written while it is open
+            game = None
+        orders = [["cmake", "--build", str(out)]]
+        if not (out / "build.ninja").exists():
+            orders.insert(0, ["cmake", "-S", ".", "-B", str(out), "-G", "Ninja", f"-DCMAKE_BUILD_TYPE={'Debug' if debug else 'Release'}"])
+        job = Job(folder, orders)
+        job.name = out
+    if not job.over.wait(PATIENCE_S):
+        return [f"It is still being built, and that is fine: {job.far()}. Call build again to go on waiting."]
+    code, lines, job = job.code, job.lines, None
     told = [i for i, l in enumerate(lines) if re.search(r"\b(error|warning|undefined reference)\b", l) and "header save" not in l]
     kept = sorted({k for i in told for k in range(i, min(i + 3, len(lines)))})
     says = "\n".join(lines[k] for k in kept)[:8000]
     if code:
-        raise Wrong(says or "\n".join(lines[-30:]))
+        said = names.help_with(says)
+        raise Wrong((says or "\n".join(lines[-30:])) + ("\n\nWhat the engine has:\n  - " + "\n  - ".join(said) if said else ""))
     return ["It is built." + (f" But look at this:\n{says}" if says else " Next: start.")]
 
 
 def start(folder, shown=False, debug=False, size="1280x720", which=None):
     global game
     folder = folder_of(folder)
+    if job and job.name == build_folder(folder, debug):
+        raise Wrong(f"it is still being built: {job.far()}. Call build until it ends")
     if not re.fullmatch(r"\d{3,4}x\d{3,4}", size):
         raise Wrong("size is like 1280x720")
     end = ".exe" if os.name == "nt" else ""
@@ -198,6 +275,9 @@ def start(folder, shown=False, debug=False, size="1280x720", which=None):
     return seen(True)
 
 
+WAYS = {"right": "1=0", "left": "-1=0", "up": "0=-1", "down": "0=1", "nothing": "0=0"}
+
+
 def order_of(one):
     """What the door understands, from what an agent writes."""
     word, _, rest = one.partition(" ")
@@ -207,9 +287,13 @@ def order_of(one):
         return f"step {max(1, int(rest or 1))}"
     if word in ("press", "do") and rest:
         return one
+    if one == "let go":
+        return "act let_go"
     if word in ("ok", "back", "pause", "left", "right", "up", "down"):
         return f"act {word}"
     two = re.fullmatch(r"(-?[\d.]+) (-?[\d.]+)", rest)
+    if word == "hold" and rest in WAYS:
+        return f"act stick0={WAYS[rest]}"
     if word == "hold" and two:
         return f"act stick0={two[1]}={two[2]}"
     if word in ("click", "move") and two:
@@ -219,12 +303,12 @@ def order_of(one):
 
 def until(what):
     """Goes on until a value of the game is what is asked for, or time is over."""
-    asked = re.fullmatch(r"(.+?) (<=|>=|!=|=|<|>) (-?[\d.]+|true|false)(?: (\d+))?", what)
+    asked = re.fullmatch(r"(.+?) (<=|>=|!=|==|=|<|>) (-?[\d.]+|true|false)(?: (\d+))?", what)
     if not asked:
         raise Wrong('until is like "until hero.x > 500 20": a value of the game, what it has to be, and how many seconds at most')
     name, how, value, seconds = asked[1], asked[2], asked[3], int(asked[4] or 20)
     value = float({"true": 1, "false": 0}.get(value, value))
-    good = {"<": float.__lt__, ">": float.__gt__, "<=": float.__le__, ">=": float.__ge__, "=": float.__eq__, "!=": float.__ne__}[how]
+    good = {"<": float.__lt__, ">": float.__gt__, "<=": float.__le__, ">=": float.__ge__, "=": float.__eq__, "==": float.__eq__, "!=": float.__ne__}[how]
     notes = []
     for _ in range(seconds * 15):
         now = the_game().order("look")
@@ -260,7 +344,8 @@ def do_all(do, film=0):
         else:
             notes += the_game().order(order, 300)["notes"]
             if order.startswith(("act", "press")) and not one.startswith("hold") and not game.shown:
-                notes += game.order("step 1")["notes"]  # what has been pressed is noticed in the next picture
+                # what has been pressed is noticed in the next picture; what a button does is only seen in the one after
+                notes += game.order("step 2" if order.startswith("press") else "step 1")["notes"]
         game.done.append(one)
     return notes, seen_on_the_way
 
@@ -361,8 +446,10 @@ def listen():
         "something_starts_at": starts[:60],
     }
     out = [json.dumps(says)]
-    if len(data) < 4_000_000:
-        out.append({"type": "audio", "data": base64.b64encode(data).decode(), "mimeType": "audio/wav"})
+    if samples:  # only the last seconds: all of it would not fit in the answer of many agents
+        last = samples[-HEARD_S * 2 * 48000 :].tobytes()
+        head = data[:4] + (36 + len(last)).to_bytes(4, "little") + data[8:40] + len(last).to_bytes(4, "little")
+        out.append({"type": "audio", "data": base64.b64encode(head + last).decode(), "mimeType": "audio/wav"})
     return out
 
 
@@ -374,32 +461,43 @@ def stop():
 
 
 def read_docs(about="guide"):
-    pages = {"guide": "docs/guide.md", "rules": "AGENTS.md", "readme": "README.md", "example": "examples/hello/main.c"}
-    headers = {p.stem: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "src").rglob("*.h")) if p.name != "inside.h"}
+    about = re.sub(r"^(the )?(skill|header|page)s? +|\.h$", "", about.strip())
+    pages = {"guide": "docs/guide.md", "rules": "AGENTS.md", "readme": "README.md", "blank": "examples/blank/main.c", "example": "examples/hello/main.c", "ghost": "examples/ghost/main.c", "platforms": "examples/caves/main.c", "neon": "examples/neon/main.c", "cards": "examples/cards/main.c", "interface": "examples/interface/main.c", "input": "src/draw/ui.h"}
+    skills = {p.parent.name: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "skills").glob("*/SKILL.md"))}
+    if about in skills:
+        path = ENGINE / skills[about]
+        return [f"This skill is in {path.parent}, and its scripts are there too.\n\n" + path.read_text(encoding="utf-8")]
+    pages |= {f"{p.parent.parent.name}/{p.stem}": p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "skills").glob("*/references/*.md"))}
+    headers = {p.stem: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "src").rglob("*.h")) if p.relative_to(ENGINE / "src").as_posix() not in names.ONLY_ENGINE}
     if about in pages or about in headers:
         return [(ENGINE / (pages.get(about) or headers[about])).read_text(encoding="utf-8")]
+    if whole := names.about(about):
+        return [whole]
     found = []
-    for path in sorted({*pages.values(), *headers.values()}):
+    for path in sorted({*pages.values(), *skills.values(), *headers.values()}):
         lines = (ENGINE / path).read_text(encoding="utf-8").splitlines()
         found += [f"{path}:{i + 1}: {l.strip()}" for i, l in enumerate(lines) if about.lower() in l.lower()]
     if found:
         return ["\n".join(found[:80])]
-    raise Wrong(f"nothing speaks of {about}. There is: {', '.join([*pages, *headers])}; or any word, to look for it")
+    if close := names.like(about, 5):
+        return [f"{about} is not there. What looks the most like it:\n  " + "\n  ".join(map(names.short, close))]
+    raise Wrong(f"nothing speaks of {about}. There is: {', '.join([*pages, *skills, *headers])}; or any word, to look for it")
 
 
 TEXT, YES_NO = {"type": "string"}, {"type": "boolean"}
+FOLDER = {**TEXT, "description": "Its whole path is the safest; if not, from the folder where the agent was started"}
 SEE = {**YES_NO, "description": "Send also the picture. Usually yes; no when the texts and the values are enough"}
 TOOLS = {
-    "new_game": (new_game, "Starts a new game in a folder that does not exist or is empty. It already builds and works: change it from there.", {"folder": TEXT, "name": TEXT}, ["folder", "name"]),
-    "build": (build, "Builds a game, and says what is wrong with its file and its line. The first time it takes a few minutes, because it also builds SDL.", {"folder": TEXT, "debug": {**YES_NO, "description": "With what a debugger needs"}}, ["folder"]),
-    "start": (start, "Opens a game that is built, and answers with what is seen. Without a window, time only goes by with play. With shown, a window opens for a person and time goes by on its own.", {"folder": TEXT, "shown": YES_NO, "debug": YES_NO, "size": {**TEXT, "description": "1280x720 if it is not said"}, "which": {**TEXT, "description": "Its name, if the folder makes several programs"}}, ["folder"]),
-    "play": (play, 'Does things, one after the other, and answers with what is seen after them: the buttons, the texts, the values that the game shows, and the picture. Each one is a text: "wait 1.5" (seconds), "step 1" (a sixtieth of a second), "press Play" (a button, by what it says or by its id), "click 640 360", "move 640 360" (the mouse), "ok", "back", "pause", "left", "right", "up", "down", "hold 1 0" (the stick or the arrows, until "hold 0 0"), "do next_level" (an action of the game), and "until hero.x > 500 20" (goes on until a value is like that, 20 seconds at most). To see how something moves, film gives some pictures of the way there.', {"do": {"type": "array", "items": TEXT}, "see": SEE, "film": {"type": "integer", "minimum": 0, "maximum": 8}}, ["do"]),
+    "new_game": (new_game, "Starts a new game in a folder that does not exist or is empty. It already builds and works, and has no style on purpose: decide yours first, with the skill art-direction. letters is smooth or pixel, to go with it.", {"folder": FOLDER, "name": TEXT, "letters": {**TEXT, "enum": ["smooth", "pixel"]}}, ["folder", "name", "letters"]),
+    "build": (build, "Builds a game, and says what is wrong with its file and its line. The first time it takes a few minutes, because it also builds SDL: if it has not ended, it says how it goes, and you call it again.", {"folder": FOLDER, "debug": {**YES_NO, "description": "With what a debugger needs"}}, ["folder"]),
+    "start": (start, "Opens a game that is built, and answers with what is seen. Without a window, time only goes by with play. With shown, a window opens for a person and time goes by on its own.", {"folder": FOLDER, "shown": YES_NO, "debug": YES_NO, "size": {**TEXT, "description": "1280x720 if it is not said"}, "which": {**TEXT, "description": "Its name, if the folder makes several programs"}}, ["folder"]),
+    "play": (play, 'Does things, one after the other, and answers with what is seen after them: the buttons, the texts, the values that the game shows, and the picture. Each one is a text: "wait 1.5" (seconds), "step 1" (a sixtieth of a second), "press Play" (a button, by what it says or by its id), "click 640 360", "move 640 360" (the mouse), "ok" (as if it were held, until "let go"), "back", "pause", "left", "right", "up", "down" (one step, for menus), "hold right" or "hold 1 0" (the stick or the arrows, for moving somebody, until "hold nothing"), "do next_level" (an action of the game), and "until hero.x > 500 20" (goes on until a value is like that, 20 seconds at most). To see how something moves, film gives some pictures of the way there, in order; the last one is always how it is now.', {"do": {"type": "array", "items": TEXT}, "see": SEE, "film": {"type": "integer", "minimum": 0, "maximum": 8}}, ["do"]),
     "change": (change, "Changes values that the game shows with door_number(), door_whole() or door_flag(): put anybody anywhere, give lives, open doors. play and start say which ones there are.", {"values": {"type": "object", "additionalProperties": {"type": ["number", "boolean"]}}, "see": SEE}, ["values"]),
-    "listen": (listen, "What has been heard since the last time, up to two minutes: how loud it is, when things start, and the sound itself. Only without a window.", {}, []),
+    "listen": (listen, "What has been heard since the last time, up to two minutes: how loud it is, when things start, and the sound of the last 10 seconds. Only without a window.", {}, []),
     "save_test": (save_test, "Turns all that has been done since start into a test, with the texts, the buttons and the values that there are now. It goes in the folder tests of the game.", {"name": TEXT}, ["name"]),
-    "run_tests": (run_tests, "Plays all the tests of a game again, and says what is not as it was. Do it after each change.", {"folder": TEXT}, ["folder"]),
+    "run_tests": (run_tests, "Plays all the tests of a game again, and says what is not as it was. Do it after each change.", {"folder": FOLDER}, ["folder"]),
     "stop": (stop, "Closes the game.", {}, []),
-    "read_docs": (read_docs, "The documentation: guide, rules, readme, example, the name of a header, such as gfx, images, audio, ui or door, or any word to look for it.", {"about": TEXT}, []),
+    "read_docs": (read_docs, "The documentation: guide, rules, readme, example (the smallest game), whole games to learn from (ghost, platforms, neon, cards, interface), a skill (make-game, genres, art-direction, pixel-art, game-ui, level-design, game-feel, sound, playtest, clean-code), a page of a skill (genres/cards), the name of a header, such as gfx, images, audio, ui or door, the name of a function or a type, such as draw_rect or ImageStyle, or any word to look for it.", {"about": TEXT}, []),
 }  # fmt: skip
 ONLY_READS = {"listen", "read_docs"}
 
@@ -459,6 +557,8 @@ def main():
         print(json.dumps(out, ensure_ascii=False), flush=True)
     if game and game.process.poll() is None:
         game.close()
+    if job:
+        job.stop()
 
 
 if __name__ == "__main__":

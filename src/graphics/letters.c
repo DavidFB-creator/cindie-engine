@@ -251,3 +251,72 @@ void letters_send(SDL_GPUCopyPass *copy) {
     dirty_top = ATLAS_H;
     dirty_bottom = 0;
 }
+
+/** How far one line is from the next, for each unit of the size of the letters. */
+#define LINE_HIGH 1.35f
+/** The longest line of a block, in bytes. */
+#define LINE_LONG 512
+
+/** @brief How many letters a text has. In UTF-8, the bytes that go on with a letter start by 10. */
+int text_letters(const char *text) {
+    int count = 0;
+    for (; *text; text++) {
+        count += ((unsigned char)*text & 0xC0) != 0x80;
+    }
+    return count;
+}
+
+/** @brief How many bytes of a text go in a line: as many whole words as fit, but one at least. */
+static size_t line_fits(Font font, float size, float width, const char *text) {
+    char line[LINE_LONG];
+    size_t good = 0;
+    for (size_t n = 0; n < LINE_LONG - 1; n++) {
+        bool ends = !text[n] || text[n] == '\n';
+        if (ends || text[n] == ' ') {
+            line[n] = 0;
+            if (good && text_width(font, size, 0, line) > width) {
+                return good;
+            }
+            good = n;
+            if (ends) {
+                return n;
+            }
+        }
+        line[n] = text[n];
+    }
+    return good ? good : LINE_LONG - 4;
+}
+
+/** @brief Writes a text in as many lines as it needs. */
+float text_block(
+    Font font, float size, float x, float y, float width, Align align, Color color, const char *text, int letters) {
+    float high = 0;
+    while (*text) {
+        char line[LINE_LONG];
+        size_t n = line_fits(font, size, width, text);
+        SDL_utf8strlcpy(line, text, n + 1);
+        if (letters && line[0]) {
+            float at = x;
+            if (letters > 0 && align != ALIGN_LEFT) { // what comes out little by little does not move while it does
+                at -= text_width(font, size, 0, line) * (align == ALIGN_CENTER ? .5f : 1);
+            }
+            char *end = line;
+            for (int left = letters; letters > 0 && *end && left > 0; left--) {
+                do {
+                    end++;
+                } while (((unsigned char)*end & 0xC0) == 0x80);
+            }
+            int seen = letters > 0 ? (int)SDL_min(letters, text_letters(line)) : 0;
+            if (letters > 0) {
+                *end = 0;
+            }
+            text_draw(
+                font, size, 0, at, y + high + size * LINE_HIGH / 2, letters > 0 ? ALIGN_LEFT : align, color, line);
+            letters -= seen;
+        }
+        high += size * LINE_HIGH;
+        text += n;
+        text += *text == ' ' || *text == '\n'; // the space where it is cut is not drawn
+    }
+    return high;
+}

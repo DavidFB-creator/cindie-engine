@@ -1,0 +1,120 @@
+/**
+ * @file kit_test.c
+ * @brief Tests of what every interface is made with: where things go, how they move, and whether they can be read.
+ */
+#include "base/layout.h"
+#include "base/settings.h"
+#include "check.h"
+#include "draw/motion.h"
+#include "draw/transition.h"
+#include "draw/widgets.h"
+
+/** @brief Are they almost the same? */
+static bool near(float a, float b) {
+    return SDL_fabsf(a - b) < .01f;
+}
+
+/** @brief Cutting a screen into pieces. */
+static void test_layout(void) {
+    safe_area = view_area = (Rect){0, 0, 1280, 720};
+    Rect screen = layout_screen(40), whole = screen;
+    Rect top = rect_top(&screen, 90), left = rect_left(&screen, 280), right = rect_right(&screen, 200),
+         low = rect_bottom(&screen, 100);
+    check(near(top.w, whole.w) && near(left.y, 130) && near(right.x + right.w, 1240) && near(low.y + low.h, 680),
+        "each piece is where it was cut from");
+    check(near(screen.x, 320) && near(screen.w, 720) && near(screen.h, 450), "and what is left is the rest");
+    Rect all = rect_left(&screen, 5000);
+    check(near(all.w, 720) && near(screen.w, 0) && rect_top(&screen, -5).h == 0, "no more is cut than there is");
+    Rect first = rect_cell(whole, 4, 3, 12, 0), last = rect_cell(whole, 4, 3, 12, 11);
+    check(
+        near(first.x, whole.x) && near(last.x + last.w, whole.x + whole.w) && near(last.y + last.h, whole.y + whole.h),
+        "a grid fills its place exactly");
+    Rect middle = rect_place(whole, 100, 50, .5f, .5f);
+    check(near(rect_middle(middle).x, 640) && near(rect_middle(middle).y, 360),
+        "and what is put in the middle is in the middle");
+    design_size = (Vec2){720, 1280};
+    check(layout_tall(), "a phone is tall");
+    design_size = (Vec2){1280, 720};
+    pixels_per_unit = .5f;
+    check(layout_finger() > 90, "on a small screen, what is touched has to be bigger");
+    pixels_per_unit = 1;
+}
+
+/** @brief The curves. */
+static void test_motion(void) {
+    bool ends = true, inside = true;
+    for (int e = EASE_NONE; e <= EASE_SPRING; e++) {
+        ends = ends && near(ease((Ease)e, 0), 0) && near(ease((Ease)e, 1), 1) && near(ease((Ease)e, -3), 0) &&
+               near(ease((Ease)e, 7), 1);
+        for (int i = 0; i <= 100; i++) {
+            float v = ease((Ease)e, (float)i / 100);
+            inside = inside && v > -.6f && v < 1.6f;
+        }
+    }
+    check(ends, "all the curves start at 0 and end at 1");
+    check(inside, "and none of them goes mad in the middle");
+    check(
+        near(motion(EASE_NONE, 1.5f, 1, 1), .5f) && motion(EASE_OUT, .5f, 1, 1) == 0 && motion(EASE_OUT, 9, 1, 0) == 1,
+        "with a clock, it waits, goes and stays");
+    check(near(motion_turn(2, 3), .1f) && motion_turn(99, 100) < .31f,
+        "of a hundred things, the last one does not wait for long");
+    float fast = 0, slow = 0;
+    for (int i = 0; i < 240; i++) {
+        fast = follow(fast, 100, 8, 1 / 240.f);
+    }
+    for (int i = 0; i < 30; i++) {
+        slow = follow(slow, 100, 8, 1 / 30.f);
+    }
+    check(near(fast, slow), "following is the same on a slow computer and on a fast one");
+    float shown = 0;
+    int last = 0, steps = 0;
+    while (last != 1234 && steps++ < 600) {
+        int now = count_to(&shown, 1234, 1 / 60.f);
+        steps = now < last ? 1000 : steps;
+        last = now;
+    }
+    check(last == 1234 && steps < 120, "a number that runs always gets there, and in less than two seconds");
+}
+
+/** @brief Whether it can be read. */
+static void test_colors(void) {
+    check(near(color_contrast(COLOR_WHITE, color_hex(0x000000)), 21) && near(color_contrast(COLOR_BLUE, COLOR_BLUE), 1),
+        "white on black is told apart the most, and a colour from itself, nothing");
+    static const Uint32 PANELS[4] = {0xFFFBF4, 0x1A2338, 0x07180F, 0x10132B},
+                        LETTERS[4] = {0x3B2F2A, 0xE8EEFF, 0x7DFFB0, 0xE6F4FF},
+                        MAINS[4] = {0xC2452D, 0x5B8CFF, 0x2FE07F, 0x35E0FF};
+    bool read = true;
+    for (int i = 0; i < 4; i++) {
+        UiStyle s = ui_style_from(color_hex(PANELS[i]), color_hex(LETTERS[i]), color_hex(MAINS[i]), COLOR_WHITE);
+        read = read && color_contrast(s.letters, s.panel) >= 4.5f && color_contrast(s.quiet, s.panel) >= 4.5f &&
+               color_contrast(s.on_main, s.main) >= 4.5f && color_contrast(s.letters, s.button) >= 4.5f;
+    }
+    check(read, "a style from four colours can be read, all of it");
+    check(ui_style_from(COLOR_WHITE, COLOR_INK, color_hex(0xFFE066), COLOR_INK).on_main.r < 60,
+        "over something light, the letters are dark");
+}
+
+static int changes; ///< how many times the screen has changed
+
+/** @brief The other screen. */
+static void change(void) {
+    changes++;
+}
+
+/** @brief From one screen to another, without drawing it. */
+static void test_transition(void) {
+    transition_start(TRANSITION_FADE, (Vec2){0, 0}, COLOR_INK, change);
+    check(transition_busy() && !changes, "while it is covered, the old screen is still there");
+    transition_start(TRANSITION_FADE, (Vec2){0, 0}, COLOR_INK, change);
+    check(changes == 1 && transition_busy(), "if another one is asked for, none of them is lost");
+}
+
+/** @brief All the tests of the kit. */
+int main(int argc, char **argv) {
+    (void)argc, (void)argv;
+    test_layout();
+    test_motion();
+    test_colors();
+    test_transition();
+    return bad != 0;
+}
