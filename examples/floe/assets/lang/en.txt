@@ -1,0 +1,13 @@
+title = Floe
+open = Point your phone at it, or open
+same = On the same Wi-Fi as this computer
+start = Start
+more = One more is needed
+dash = Dash
+ready = Everybody ready? Press Start here or on a phone
+push = Push the others into the water!
+out = You are in the water
+won = You won!
+wins = %s wins
+again = Another round in %d
+player = Player %d

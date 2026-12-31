@@ -1,0 +1,13 @@
+title = Panna de glaç
+open = Apunta-hi amb el mòbil, o obre
+same = A la mateixa wifi que aquest ordinador
+start = Començar
+more = En falta un més
+dash = Envestir
+ready = A punt? Toqueu Començar aquí o en un mòbil
+push = Tira els altres a l'aigua!
+out = Ets a l'aigua
+won = Has guanyat!
+wins = Guanya %s
+again = Una altra ronda en %d
+player = Jugador %d

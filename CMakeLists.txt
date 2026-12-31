@@ -64,6 +64,7 @@ endif()
 
 # What only some games need: see each one. A game that does not ask for it does not have it.
 add_subdirectory(modules/online)
+add_subdirectory(modules/phones)
 
 # engine_game(NAME ASSETS folder SOURCES a.c b.c ICON a.ico MODULES online): a program, with its files closed in assets/data.pak next to it.
 # What is in open/ inside that folder is copied as it is, for what a licence asks to leave readable.
@@ -120,6 +121,7 @@ if(PROJECT_IS_TOP_LEVEL) # when a game uses the engine, neither the example nor 
   add_subdirectory(examples/neon)
   add_subdirectory(examples/tag)
   add_subdirectory(examples/menus)
+  add_subdirectory(examples/floe)
   enable_testing()
   foreach(T chance touch pack score tiles link secret together)
     add_executable(${T}_test tests/${T}_test.c)
@@ -169,6 +171,7 @@ if(PROJECT_IS_TOP_LEVEL) # when a game uses the engine, neither the example nor 
     add_test(NAME mcp COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/mcp_test.py)
     add_test(NAME tag COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/tag_test.py)
     add_test(NAME review COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/review_test.py)
-    set_tests_properties(mcp tag review PROPERTIES ENVIRONMENT CINDIE_BUILD=${CMAKE_CURRENT_BINARY_DIR})
+    add_test(NAME phones COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/phones_test.py)
+    set_tests_properties(mcp tag review phones PROPERTIES ENVIRONMENT CINDIE_BUILD=${CMAKE_CURRENT_BINARY_DIR})
   endif()
 endif()

@@ -11,6 +11,7 @@ VAGUE = r"\b(good|nice|fun|great|polished|smooth|satisfying|engaging|intuitive|j
 # numbers and endings, also in Spanish and in Catalan: a plan is written in the language of whoever makes the game
 NUMBER = r"\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|una?|uno|dos|dues|tres|cuatro|quatre|cinco|cinc|seis|sis|siete|set|ocho|vuit|nueve|nou|diez|deu)\b"
 ENDING = r"\b(again|lose|losing|lost|ends?|over|dies?|dead|win|won|perd\w+|pierd\w+|termin\w+|acab\w+|gan\w+|guany\w+|otra vez|reinici\w+|empezar|un altre cop)\b"
+NOT_YET = r"\b(not (yet|played|tried|done)|yet to|todo|to do|pending|later|a[uú]n no|todav[ií]a no|pendiente|sin probar|encara no)\b"
 LONGEST = 150  # lines
 # what comes out when nobody thinks twice: the three games that a small model made for us without being given an idea were about these
 FIRST = r"\b(stars?|constellations?|moon\w*|lanterns?|lamps?|lighthouse\w*|firefl\w+|shadows?|dark\w*|light|dawn|night|guardians?|keepers?|shepherds?|spirits?|crystals?|last)\b"
@@ -55,10 +56,13 @@ def look(text):
     if len(common) > 1:
         better.append(f"{', '.join(common)}: this is the first idea that comes out to any agent. Another place and another verb would be told apart: see references/ideas.md")
     left = re.search(r"(?mi)^[-*] *left out: *(.+)$", parts.get("why this one", ""))
+    if parts.get("why this one") and not re.search(r"(?mi)^[-*] *the first idea[^:]*: *\S", parts["why this one"]):
+        wrong.append('"Why this one" does not say which was the first idea that came out, before thinking: write it, so as not to make it without noticing')
     if parts.get("why this one") and not left:
         wrong.append('"Why this one" does not say which other two ideas were left out, and why')
     doubt = parts.get("the biggest doubt", "")
-    if doubt and not re.search(r"(?mi)^[-*] *what came out: *\S", doubt):
+    came = re.search(r"(?mi)^[-*] *what came out: *(\S.*)$", doubt)
+    if doubt and (not came or re.search(NOT_YET, came[1], re.I)):
         wrong.append('"The biggest doubt" does not say what came out: make the toy, and play it')
     there = lists_of(parts.get("what there is", ""))
     if parts.get("what there is"):

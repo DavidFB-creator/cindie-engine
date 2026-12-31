@@ -9,6 +9,7 @@
 - Headline: <what a newspaper would say about it>
 - Known: <what the hands already know how to do>
 - New: <what no other one has>
+- The first idea that came out: <before thinking; and what this one has that it did not>
 - Left out: <the other two ideas, and why>
 
 ## The loop

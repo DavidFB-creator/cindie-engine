@@ -4,7 +4,7 @@
 
 ## Made with
 
-- `on_step` and `on_pad_button`, in `Game`, say which gamepad it was; `input_stick(dev)` is where each one points. 0 is the keyboard.
+- Gamepads: `on_step` and `on_pad_button`, in `Game`, say which gamepad it was; `input_stick(dev)` is where each one points. 0 is the keyboard.
 - Whoever presses comes in, and whoever unplugs does not stop the rest: `on_pad_removed`.
 - For each one a colour **and** a shape, and their place on the screen always the same.
 
@@ -27,6 +27,8 @@ They are where to start: change them while you play.
 ## The smallest one that is already fun
 
 Two people, one button each, 20 seconds.
+
+**With phones instead of gamepads:** `phones/phones.h`, a module, and `examples/floe`. What everybody looks at goes on the big screen; `phones_draw_code()` is what they point their camera at, big, and with the address under it for whoever cannot. A phone only has what that person needs now, with few and big buttons, because nobody looks at it. A sentence, a stick, a choice or a place to write: one thing at a time. What is secret, such as a word or some cards, is what phones do best.
 
 From another computer, instead of beside you: `online`.
 

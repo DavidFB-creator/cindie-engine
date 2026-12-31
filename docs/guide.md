@@ -340,6 +340,27 @@ while ((size = online_receive(online, &from, &move, sizeof move)) > 0) { ... }
 
 [`tag`](../examples/tag) is a whole game for eight, in one file. To try it alone, open it twice, with `--another yes`.
 
+## Phones as gamepads
+
+[`phones/phones.h`](../modules/phones/phones.h), another module that a game has only if it asks for it, with `MODULES phones`. It is for playing together in front of a television, when there are not enough gamepads.
+
+```c
+phones = phones_new(&(PhonesSetup){.title = "My game", .most = 8}); // from here on, whoever has its address comes in
+phones_draw_code(phones, (Rect){480, 170, 320, 320}); // for their cameras
+text_draw(..., phones_address(phones));          // and for those who write it: http://192.168.1.20:27480/K7MPQ
+
+phones_update(phones, input.dt);                 // in every picture
+const Phone *who = phones_player(phones, 0);     // who->here, who->name, who->stick, who->pressed[0], who->chosen, who->wrote
+phones_show(phones, 0, &(PhoneScreen){.stick = true, .buttons = {"Jump"}}); // what is seen on their phone now
+phones_buzz(phones, 0, 80);
+```
+
+Nothing is installed, and there is no server of anybody: the game itself gives the page. A phone can show a stick and buttons, things to choose from, a place to write in, or only a sentence. If it sleeps, it comes back to its place.
+
+**The phones have to be on the same network** as the computer, and Windows asks once if the game can use it. Only whoever has the address gets in, but what is said is not encrypted: do not ask for anything secret. A phone cannot be tilted to play, nor kept awake, because browsers only let pages with a certificate do that. It has been tried with a browser of the size of a phone, and not yet with real ones.
+
+[`floe`](../examples/floe) is a whole game made like this. Without a phone, open its address in several tabs.
+
 ## Files
 
 What is in `assets/` is closed in a single file, `data.pak`, when the game is built. It keeps out who is only curious, not who takes the program apart. What has to stay readable, such as a licence, goes in `assets/open/`.

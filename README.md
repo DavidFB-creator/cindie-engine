@@ -105,6 +105,8 @@ The [guide](docs/guide.md) has the rest: buttons that are drawn like those of th
 
 | <img src="docs/tag.png" alt="Five round players with eyes run round a court"> | <img src="docs/menus.webp" alt="Six menus: a cable car, a poster, a board of trains, a hand of cards, the dial of a safe and one in pixels"> |
 | [**tag**](examples/tag), online, for eight | [**menus**](examples/menus), six first screens |
+| <img src="docs/floe.png" alt="Penguins with scarves push each other on a piece of ice"> | |
+| [**floe**](examples/floe), each one with their phone | |
 
 Also [effects](examples/effects), [hello](examples/hello) and [blank](examples/blank), where new games start.
 
@@ -135,7 +137,6 @@ The same example can change by a fifth from one time to the next.
 
 ## What comes next
 
-- [ ] Phones as gamepads, with a QR code
 - [ ] Physics
 - [ ] 3D
 - [ ] macOS, Android and iOS

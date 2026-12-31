@@ -2,45 +2,17 @@
  * @file udp.c
  * @brief Datagrams, on Windows and on Linux.
  */
-#ifdef _WIN32
-#define _CRT_RAND_S // for rand_s()
-#else
-#define _DEFAULT_SOURCE
-#endif
+#include "../net.h"
 #include "udp.h"
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#ifdef _WIN32
-#include <winsock2.h>
-#include <ws2tcpip.h>
-typedef int socklen_t; ///< what Linux calls it
-#else
-#include <arpa/inet.h>
-#include <fcntl.h>
-#include <netdb.h>
-#include <netinet/in.h>
-#include <sys/select.h>
-#include <sys/socket.h>
-#include <unistd.h>
-#define closesocket close
-#endif
 
 /** @brief Before anything else. */
 bool udp_start(void) {
-#ifdef _WIN32
-    WSADATA data;
-    return WSAStartup(MAKEWORD(2, 2), &data) == 0;
-#else
-    return true;
-#endif
+    return net_start();
 }
 
 /** @brief At the end. */
 void udp_stop(void) {
-#ifdef _WIN32
-    WSACleanup();
-#endif
+    net_stop();
 }
 
 /** @brief An address, as the system wants it. */
@@ -64,16 +36,12 @@ int64_t udp_open(uint16_t port, bool only_here) {
     int yes = 1;
     setsockopt(door, SOL_SOCKET, SO_BROADCAST, (const char *)&yes, sizeof yes);
     struct sockaddr_in here = to_system((UdpAddress){only_here ? 0x7F000001 : 0, port});
-    bool ok = bind(door, (struct sockaddr *)&here, sizeof here) == 0;
+    bool ok = bind(door, (struct sockaddr *)&here, sizeof here) == 0 && net_never_waits(door);
 #ifdef _WIN32
-    u_long now = 1;
-    ok = ok && ioctlsocket(door, FIONBIO, &now) == 0;
     // without this, Windows closes the door when one of those we write to is not there
     DWORD out = 0;
     BOOL no = FALSE;
     WSAIoctl(door, _WSAIOW(IOC_VENDOR, 12), &no, sizeof no, NULL, 0, &out, NULL, NULL);
-#else
-    ok = ok && fcntl((int)door, F_SETFL, O_NONBLOCK) == 0;
 #endif
     if (!ok) {
         closesocket(door);
@@ -137,35 +105,12 @@ bool udp_wait(int64_t door, int ms) {
 
 /** @brief Which address of this computer is used to get to another one. Nothing is sent: the system only looks at which way it would go. */
 UdpAddress udp_here(UdpAddress to) {
-    UdpAddress here = {0, 0};
-    int64_t door = (int64_t)socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-    struct sockaddr_in there = to_system(to), s;
-    socklen_t size = sizeof s;
-    if (door >= 0 && connect(door, (struct sockaddr *)&there, sizeof there) == 0 &&
-        getsockname(door, (struct sockaddr *)&s, &size) == 0) {
-        here = from_system(&s);
-    }
-    udp_close(door);
-    return here;
+    return (UdpAddress){net_here(to.ip), 0};
 }
 
 /** @brief A number that nobody can guess. */
 bool udp_secret(uint64_t *out) {
-#ifdef _WIN32
-    unsigned int high, low;
-    if (rand_s(&high) || rand_s(&low)) {
-        return false;
-    }
-    *out = (uint64_t)high << 32 | low;
-    return true;
-#else
-    FILE *f = fopen("/dev/urandom", "rb");
-    bool ok = f && fread(out, sizeof *out, 1, f) == 1;
-    if (f) {
-        fclose(f);
-    }
-    return ok;
-#endif
+    return net_secret(out);
 }
 
 /** @brief Are they the same? */

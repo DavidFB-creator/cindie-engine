@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14161d">
+<title>…</title>
+<style>
+:root{--mine:#3d8bff;--on:#fff;--back:#14161d;--box:#262a36;--soft:#a9b0c3}
+*{box-sizing:border-box;margin:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--back);color:#fff;font:600 18px/1.3 system-ui,sans-serif}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--mine);color:var(--on)}
+header b{flex:1;font-size:20px;font-weight:800;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+header button{background:none;border:2px solid;border-radius:10px;color:inherit;font:inherit;font-size:15px;padding:6px 12px;min-height:40px}
+#says{padding:14px 16px 0;text-align:center;font-size:22px}
+#says:empty{display:none}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+#play{flex:1;min-height:0;display:flex;touch-action:none}
+#left{flex:1;position:relative}
+#ring,#cap{position:absolute;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+#ring{width:150px;height:150px;border:4px solid var(--box);background:#1b1e28}
+#cap{width:72px;height:72px;background:var(--mine);transition:none}
+#right{flex:1;display:grid;gap:14px;padding:14px;align-content:center;grid-auto-rows:minmax(64px,min(46vh,230px))}
+@media (orientation:portrait){#right{align-content:end;padding-bottom:12vh}}
+#right:empty{display:none}
+#right button,#choices button,form button{border:0;border-radius:20px;background:var(--mine);color:var(--on);font:inherit;font-size:24px;font-weight:800;min-height:64px;padding:8px;touch-action:none}
+#right button:nth-child(n+2){background:var(--box);color:#fff}
+button.down{filter:brightness(1.35);transform:scale(.97)}
+#choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;padding:16px;flex:1;align-content:center}
+#choices button{min-height:84px;font-size:22px;touch-action:manipulation;background:var(--box);color:#fff;border:3px solid var(--mine)}
+#choices button.chosen{background:var(--mine);color:var(--on)}
+form{display:flex;flex-direction:column;gap:12px;padding:20px;width:100%;max-width:460px;margin:auto}
+label{font-size:20px}
+input{font:inherit;font-size:22px;padding:14px;border-radius:14px;border:3px solid var(--mine);background:#fff;color:#14161d;width:100%;-webkit-user-select:text;user-select:text}
+#cover{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;background:#14161df2;font-size:24px}
+[hidden]{display:none!important}
+</style>
+<header><b id="who"></b><button id="full" hidden></button></header>
+<main>
+<p id="says" aria-live="polite"></p>
+<div id="play" hidden><div id="left"><i id="ring"></i><i id="cap"></i></div><div id="right"></div></div>
+<div id="choices" hidden></div>
+<form id="write" hidden><input id="text" maxlength="120" autocomplete="off" enterkeyhint="send"><button></button></form>
+<form id="hello" hidden><label for="name"></label><input id="name" maxlength="24" autocomplete="nickname" enterkeyhint="go"><button></button></form>
+</main>
+<div id="cover" hidden></div>
+<script>
+"use strict";
+const T = {
+  en: {name: "What are you called?", go: "Play", send: "Send", lost: "The connection has been lost. Coming back…", full: "There is no room for anybody else", over: "The game has closed", wait: "Look at the big screen", big: "Full screen"},
+  es: {name: "¿Cómo te llamas?", go: "Jugar", send: "Enviar", lost: "Se ha perdido la conexión. Volviendo…", full: "Ya no cabe nadie más", over: "El juego se ha cerrado", wait: "Mira la pantalla grande", big: "Pantalla completa"},
+  ca: {name: "Com et dius?", go: "Jugar", send: "Enviar", lost: "S'ha perdut la connexió. Tornant…", full: "Ja no hi cap ningú més", over: "El joc s'ha tancat", wait: "Mira la pantalla gran", big: "Pantalla completa"}
+};
+const t = T[(navigator.language || "en").slice(0, 2)] || T.en, $ = id => document.getElementById(id);
+const keep = {get: k => { try { return localStorage.getItem(k) || "" } catch { return "" } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch { } }};
+let id = keep.get("id");
+if (!/^[a-z0-9]{16}$/.test(id)) {
+  id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => "abcdefghijklmnopqrstuvwxyz012345"[b & 31]).join("");
+  keep.set("id", id);
+}
+let line = null, name = null, ended = false, tries = 0, screen = {}, beat = 0;
+
+const say = text => { if (line && line.readyState === 1) line.send(text) };
+const cover = text => { $("cover").textContent = text || ""; $("cover").hidden = !text };
+
+function connect() {
+  line = new WebSocket(`ws://${location.host}${location.pathname.replace(/\/$/, "")}/talk`);
+  line.onopen = () => { say(`i ${id} ${name}`); clearInterval(beat); beat = setInterval(() => say("p"), 1000) };
+  line.onmessage = e => { tries = 0; hear(JSON.parse(e.data)) };
+  line.onclose = () => {
+    clearInterval(beat);
+    letGo();
+    if (!ended) { cover(t.lost); setTimeout(connect, Math.min(300 * 2 ** tries++, 4000)) }
+  };
+}
+
+function hear(m) {
+  if (m.full || m.over) { ended = true; cover(m.full ? t.full : t.over); return }
+  cover("");
+  if (m.buzz) { if (navigator.vibrate) navigator.vibrate(m.buzz); return }
+  if (m.title !== undefined) {
+    document.title = m.title;
+    $("who").textContent = m.name || m.title;
+    const c = [1, 3, 5].map(i => parseInt(m.color.substr(i, 2), 16) / 255), light = .2126 * c[0] ** 2.2 + .7152 * c[1] ** 2.2 + .0722 * c[2] ** 2.2;
+    document.documentElement.style.setProperty("--mine", m.color);
+    document.documentElement.style.setProperty("--on", light > .3 ? "#14161d" : "#fff");
+    return;
+  }
+  show(m);
+}
+
+function button(says, into, down, up) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = says;
+  b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add("down"); down(b) };
+  b.onpointerup = b.onpointercancel = () => { b.classList.remove("down"); up && up(b) };
+  b.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); down(b) } };
+  b.onkeyup = e => { if (e.key === "Enter" || e.key === " ") up && up(b) };
+  into.append(b);
+}
+
+function show(m) {
+  letGo();
+  screen = m;
+  const nothing = !m.stick && !m.buttons.length && !m.choices.length && !m.writes;
+  $("says").textContent = m.says || (nothing ? t.wait : "");
+  $("play").hidden = !m.stick && !m.buttons.length;
+  $("left").hidden = !m.stick;
+  $("right").replaceChildren();
+  m.buttons.forEach((says, i) => button(says, $("right"), () => say("d " + i), () => say("u " + i)));
+  $("choices").hidden = !m.choices.length;
+  $("choices").replaceChildren();
+  m.choices.forEach((says, i) => button(says, $("choices"), b => {
+    for (const other of $("choices").children) other.classList.toggle("chosen", other === b);
+    say("c " + i);
+  }));
+  $("write").hidden = !m.writes;
+  $("text").value = "";
+  rest();
+}
+
+// ---- the stick: its middle is wherever the thumb is put
+let finger = null, from = [0, 0], sent = "", next = 0;
+const REACH = 62;
+function place(x, y, dx, dy) {
+  $("ring").style.left = $("cap").style.left = x + "px";
+  $("ring").style.top = $("cap").style.top = y + "px";
+  $("cap").style.marginLeft = dx + "px";
+  $("cap").style.marginTop = dy + "px";
+}
+function rest() {
+  const r = $("left").getBoundingClientRect();
+  place(r.width / 2, r.height * .55, 0, 0);
+}
+function push(x, y, now) {
+  const text = `s ${Math.round(x * 100)} ${Math.round(y * 100)}`;
+  if (text === sent || (!now && performance.now() < next)) return;
+  sent = text;
+  next = performance.now() + 16;
+  say(text);
+}
+function letGo() {
+  if (finger !== null) { finger = null; push(0, 0, true); rest() }
+}
+$("left").onpointerdown = e => {
+  if (finger !== null) return;
+  const r = $("left").getBoundingClientRect();
+  finger = e.pointerId;
+  from = [e.clientX - r.left, e.clientY - r.top];
+  $("left").setPointerCapture(finger);
+  place(from[0], from[1], 0, 0);
+};
+$("left").onpointermove = e => {
+  if (e.pointerId !== finger) return;
+  const r = $("left").getBoundingClientRect();
+  let x = e.clientX - r.left - from[0], y = e.clientY - r.top - from[1];
+  const far = Math.hypot(x, y), most = Math.min(1, REACH / (far || 1));
+  if (far > REACH) { // the middle goes after the thumb, so that turning back answers at once
+    from = [from[0] + x * (1 - most), from[1] + y * (1 - most)];
+    x *= most;
+    y *= most;
+  }
+  place(from[0], from[1], x, y);
+  const quiet = Math.hypot(x, y) < 8;
+  push(quiet ? 0 : x / REACH, quiet ? 0 : y / REACH);
+};
+$("left").onpointerup = $("left").onpointercancel = e => { if (e.pointerId === finger) letGo() };
+
+// ---- the rest
+$("write").onsubmit = e => { e.preventDefault(); if ($("text").value.trim()) { say("w " + $("text").value.trim()); $("text").value = ""; $("text").blur() } };
+$("hello").onsubmit = e => {
+  e.preventDefault();
+  name = $("name").value.trim();
+  keep.set("name", name);
+  $("hello").hidden = true;
+  $("name").blur();
+  connect();
+};
+$("write").querySelector("button").textContent = t.send;
+$("hello").querySelector("button").textContent = t.go;
+$("hello").querySelector("label").textContent = t.name;
+$("name").value = keep.get("name");
+$("hello").hidden = false;
+if (document.documentElement.requestFullscreen) { // an iPhone does not have it
+  $("full").hidden = false;
+  $("full").textContent = t.big;
+  $("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => { });
+  document.onfullscreenchange = () => { $("full").hidden = !!document.fullscreenElement };
+}
+addEventListener("resize", rest);
+addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("visibilitychange", () => { // when it wakes up, it does not wait to be told that nobody was there
+  if (document.hidden) letGo();
+  else if (name !== null && !ended && line && line.readyState > 1) { tries = 0 }
+});
+</script>
+</html>
