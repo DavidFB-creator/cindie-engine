@@ -1,0 +1,9 @@
+title = De mudança
+load = Amuntega-ho tot a la furgoneta
+go = Marxem
+left = A la furgoneta
+all = Ni una esgarrapada!
+some = han arribat a la casa nova
+none = Bé, la casa és bonica
+again = Una altra mudança
+keys = {across}

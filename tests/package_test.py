@@ -50,6 +50,10 @@ with tempfile.TemporaryDirectory() as t:
     check(all(w in notices for w in ("Sam Lantinga", "Sean Barrett", "Project Nayuki", "C-Indie Engine authors")), "the notices are those of what goes inside")
     check("opens in a clean folder" in said, "it is opened before giving it")
 
+    code, said = run(ENGINE, "--built", mcp.build_folder(ENGINE, False) / "examples/moving/moving", "--to", t / "dist4")
+    shutil.unpack_archive(next((t / "dist4").iterdir()), t / "seen4")
+    check(code == 0 and "Erin Catto" in next((t / "seen4").rglob("LICENCES.txt")).read_text(encoding="utf-8"), "one with physics says who has made them")
+
     other = t / "other"
     shutil.copytree(built, other)
     (other / "assets/open/note.txt").write_text(f"made in {pathlib.Path.home()}/games", encoding="utf-8")
