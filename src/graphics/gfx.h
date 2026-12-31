@@ -111,6 +111,8 @@ void transform_mirror(float mirror_x); ///< turns it over left to right, with th
 void clip_begin(float x, float y, float width, float height);
 void clip_end(void); ///< everything is seen again
 Vec2 transform_point(Vec2 point); ///< where a point ends up in the window, in pixels
+Rect transform_seen(
+    void); ///< what can be seen now, in the units of the transform in use: what is out of it does not have to be drawn
 
 // ---------- shapes, with soft edges
 

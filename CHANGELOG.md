@@ -3,6 +3,8 @@
 ## Next
 
 - An MCP server, `tools/mcp.py`, with which an AI agent makes, plays, looks at, listens to and tests games. See `docs/agents.md`.
+- Worlds: maps made of tiles that are written as a text, bodies that do not go through them, a camera, animations and particles.
+- A new example, `caves`: a game of platforms.
 - A look of its own, in pixel art: logo, typefaces, colours, buttons and examples. `art/` draws all of it.
 - A new example, `ghost`: a small but whole game.
 - `draw_pixel_rect()`, `ui_pixel_button()`, `chance_yes()`, and an icon for the window and the program.

@@ -5,7 +5,7 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 ## What must not break
 
 1. **The engine knows no game.** No names, addresses or lists of screens and sounds. What changes from one game to another goes in its `Game` (`src/run/engine.h`), or is added with a function, such as `settings_add()`.
-2. **A folder only uses the ones under it:** `run` → `draw` → `base` → `graphics`, `audio` → `platform`. `rules` uses nothing, not even SDL. `inside.h` is only for its own folder. `tools/layers.py` checks it.
+2. **A folder only uses the ones under it:** `run` → `draw` → `base` → `graphics`, `audio` → `platform`. `rules` uses nothing, not even SDL, so that it can be tested on its own; `draw` and `run` can use it. `inside.h` is only for its own folder. `tools/layers.py` checks it.
 3. **Nothing comes in just in case.** A piece gets into the engine when a game needs it and another one would use it too. What only some games need is a module.
 4. **Nothing waits.** What can take time goes in its own thread.
 5. **What is read from a file is not believed:** it is kept within what is possible.
@@ -47,6 +47,8 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | To… | Look at |
 |---|---|
 | draw a new shape | `src/graphics/shapes.c`: it all ends in `add_triangle()` |
+| change how maps stop whoever moves | `src/rules/tiles.c`; its test is `tests/tiles_test.c` |
+| change how maps, animations, the camera or particles look | `src/draw/tile_set.c`, `sprite.c`, `camera.c` and `particles.c` |
 | add an effect to images | `Effect` in `src/graphics/images.h`, and `shaders/draw.h` |
 | add an effect to the screen | `ScreenEffects` in `src/graphics/screen.h`, `screen.c` and `shaders/screen.h` |
 | change how a picture is sent | `src/graphics/batches.c` and `gfx.c` |

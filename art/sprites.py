@@ -249,6 +249,97 @@ def stamp():
     return a
 
 
+def hero(pose):
+    """Whoever explores the caves, looking to the right: a blue one with a light on its head."""
+    a = Art(16, 16)
+    # how high the body is, and where each foot is: from the left, and up
+    up, left, right = {"idle0": (0, (4, 0), (9, 0)), "idle1": (1, (4, 0), (9, 0)), "run0": (0, (2, 1), (11, 0)), "run1": (1, (5, 0), (8, 2)), "run2": (0, (10, 0), (3, 1)), "run3": (1, (8, 0), (5, 2)), "jump": (1, (3, 1), (10, 2)), "fall": (1, (2, 2), (11, 1))}[pose]
+    for x, high in (left, right):
+        a.shade(["###"], x, 14 - high, RED)
+    a.shade(plate(10, 9, 2), 3, 5 - up, BLUE)
+    a.rows(["#.#", "#.#", "#.#"], 8, 7 - up, {"#": INK})
+    a.rows(["#...#"], 7, 10 - up, {"#": PINK[1]})
+    a.shade(["###", "###"], 6, 2 - up, YELLOW)
+    a.put(6, 2 - up, WHITE[0])
+    return a
+
+
+def slime(step):
+    a = Art(16, 16)
+    a.shade(["...######...", ".##########.", "############", "############", "############", "############"] if step else ["....####....", "..########..", ".##########.", ".##########.", "############", "############", "############"], 2, 9 if step else 8, GREEN)
+    a.rows(["#...#", "#...#"], 5, 11, {"#": INK})
+    return a
+
+
+def flag(step):
+    a = Art(16, 16)
+    a.box(3, 1, 2, 15, INK), a.box(3, 1, 1, 14, WHITE[1])
+    a.shade(["######...", "#########", "#########", "#########", "...######"] if step else ["...######", "#########", "#########", "#########", "######..."], 6, 2, RED)
+    return a
+
+
+def ground(across, down):
+    """Earth with grass over it. The first number says at which sides it ends: 0 at both, 1 on the left, 2 at none, 3 on the right."""
+    a = Art(16, 16)
+    left, right, top, bottom = across in (0, 1), across in (0, 3), down in (0, 1), down in (0, 3)
+    a.box(0, 0, 16, 16, DARK[2])
+    for x, y, w in ((3, 6, 3), (10, 4, 2), (12, 10, 3), (6, 12, 2), (2, 11, 1), (8, 8, 1)):
+        a.box(x, y, w, 1, DARK[1]), a.box(x, y + 1, w, 1, DARK[3])
+    if bottom:
+        a.box(0, 13, 16, 2, DARK[3]), a.box(0, 15, 16, 1, INK)
+    if left:
+        a.box(1, 0, 1, 16, DARK[1]), a.box(0, 0, 1, 16, INK)
+    if right:
+        a.box(14, 0, 1, 16, DARK[3]), a.box(15, 0, 1, 16, INK)
+    if top:
+        for x in range(16):
+            deep = (4, 5, 5, 4, 3, 4, 6, 5, 4, 3, 4, 5, 4, 3, 3, 4)[x]
+            a.box(x, 1, 1, deep, GREEN[1]), a.box(x, deep, 1, 2, GREEN[2])
+        a.box(0, 1, 16, 1, GREEN[0]), a.box(0, 0, 16, 1, INK)
+    for x, y, ends in ((0, 0, left and top), (15, 0, right and top), (0, 15, left and bottom), (15, 15, right and bottom)):
+        if ends:
+            a.pixels[y * 16 + x] = CLEAR
+    return a
+
+
+def plank():
+    a = Art(16, 16)
+    a.box(0, 0, 16, 7, INK), a.box(0, 1, 16, 5, YELLOW[2]), a.box(0, 1, 16, 1, YELLOW[1]), a.box(0, 5, 16, 1, YELLOW[3])
+    a.box(7, 2, 1, 4, YELLOW[3]), a.put(3, 3, INK), a.put(12, 3, INK)
+    return a
+
+
+def spikes():
+    a = Art(16, 16)
+    for x in (1, 6, 11):
+        a.shade([".#.", ".#.", "###", "###", "###"], x, 9, WHITE)
+        a.box(x, 14, 3, 2, WHITE[3])
+    return a
+
+
+def grass():
+    a = Art(16, 16)
+    a.rows(["....#.......#...", ".#..#..#...#..#.", ".##.#.#..#.#.#..", "..#####..####..."], 0, 12, {"#": GREEN[1]})
+    return a
+
+
+def flower():
+    a = Art(16, 16)
+    a.box(8, 10, 1, 6, GREEN[2]), a.box(6, 13, 2, 1, GREEN[1])
+    a.shade([".#.", "###", ".#."], 7, 7, PINK)
+    a.put(8, 8, YELLOW[0])
+    return a
+
+
+def beside(pictures):
+    """Rows of drawings of 16 x 16, in a sheet."""
+    out = Art(16 * max(map(len, pictures)), 16 * len(pictures))
+    for y, row in enumerate(pictures):
+        for x, one in enumerate(row):
+            out.paste(one.on(16, 16), x * 16, y * 16)
+    return out
+
+
 LETTERS = {
     "I": "### ### .#. .#. .#. ### ###".split(),
     "N": "#...# ##..# ###.# ##### #.### #..## #...#".split(),
@@ -313,16 +404,27 @@ banner(160, 80, 6, 14).bigger(8).save("docs/social.png")  # for when somebody sh
 logo().bigger(32).on(512, 512).save("docs/logo.png")
 logo().save("art/logo.png")
 (ROOT / "art/icon.ico").write_bytes(icon())
-logo().on(16, 16).save(*(f"examples/{e}/assets/art/icon.png" for e in ("hello", "effects", "music", "ghost")))
+logo().on(16, 16).save(*(f"examples/{e}/assets/art/icon.png" for e in ("hello", "effects", "music", "ghost", "caves")))
 joystick().save("art/joystick.png"), gamepad().save("art/gamepad.png")
 stamp().save("examples/effects/assets/art/stamp.png")
 ghost().save("examples/effects/assets/art/ghost.png")
 for name, tones in (("harp", YELLOW), ("bass", RED), ("marimba", PINK), ("strings", WHITE), ("flute", BLUE), ("drums", GREEN)):
     face(tones).save(f"examples/music/assets/art/{name}.png")
-cloud().save("examples/hello/assets/art/cloud.png", "examples/ghost/assets/art/cloud.png")
+cloud().save("examples/hello/assets/art/cloud.png", "examples/ghost/assets/art/cloud.png", "examples/caves/assets/art/cloud.png")
 sheet = Art(64, 32)  # what moves in the game of the ghost
 sheet.paste(ghost(0), 1, 0), sheet.paste(ghost(1), 17, 0), sheet.paste(bomb(), 33, 0), sheet.paste(heart(), 50, 3)
 for k in range(4):
     sheet.paste(coin(k), 2 + 16 * k, 18)
 sheet.save("examples/ghost/assets/art/sheet.png")
+beside(
+    [
+        [hero(p) for p in ("idle0", "idle1", "run0", "run1", "run2", "run3", "jump", "fall")],
+        [slime(0), slime(1), coin(0), coin(1), coin(2), coin(3), flag(0), flag(1)],
+    ]
+).save("examples/caves/assets/art/sheet.png")
+rows = [[ground(x, y) for x in range(4)] for y in range(4)]
+rows[0] += [plank(), spikes()]
+rows[1] += [grass(), flower()]
+beside(rows).save("examples/caves/assets/art/tiles.png")
+heart().save("examples/caves/assets/art/heart.png")
 print("drawn")

@@ -196,7 +196,7 @@ def draw(name, weight, bold):
     font.setupOS2(sTypoAscender=1000, sTypoDescender=-200, usWinAscent=1000, usWinDescent=200, usWeightClass=700 if bold else 400)
     font.setupPost()
     font.font["head"].created = font.font["head"].modified = 0  # the same letters give the same file
-    for folder in ("hello", "effects", "music", "ghost"):
+    for folder in ("hello", "effects", "music", "ghost", "caves"):
         out = ROOT / "examples" / folder / "assets/fonts" / f"{name}.ttf"
         out.parent.mkdir(parents=True, exist_ok=True)
         font.save(out)

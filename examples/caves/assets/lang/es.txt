@@ -1,0 +1,5 @@
+how = Flechas para moverte, Espacio para saltar
+won = ¡Conseguido!
+lost = ¡Oh, no!
+again = Otra vez
+coins = Monedas

@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/effects.png" alt="Ten stamps with effects: shine, hologram, metal, burn, glow, outline, flash, gray and flag" width="90%">
+  <img src="docs/caves.png" alt="A blue explorer jumps between ledges at dusk, over slimes and coins, in pixel art" width="90%">
 </p>
 
 > [!NOTE]
@@ -33,6 +33,7 @@
 
 - **You write a function, and it is a game.** It is called once per picture: what happens and what is drawn, together. There are no objects to create, no scenes to register and nothing to free.
 - **Sharp at any size.** Shapes and letters are drawn as geometry, always in a space of 1280 × 720, whatever the window is.
+- **Worlds bigger than the screen.** Maps that you write as a text, bodies that never go through a wall, a camera, animations and particles.
 - **Images that feel like objects.** Tilt them in 3D, and make them shine, burn, glow or turn into a hologram. With a *layer*, so can anything that you draw.
 - **Effects for the whole screen.** Bloom, an old television, blur, grain, screen shake. When they are off, they cost nothing.
 - **Three kinds of sound, together.** WAV for effects, Ogg for songs, and scores played live with instruments, that can speed up, change key or lose their drums while you play.
@@ -101,6 +102,8 @@ Names say what they are about from the first word: `draw_`, `text_`, `image_`, `
 
 ## Examples
 
+**[caves](examples/caves)**, the one above, is a game of platforms: a map, a hero, slimes, coins and a camera, in one file.
+
 | | |
 |---|---|
 | <img src="docs/ghost.png" alt="A ghost that catches coins between bombs, in pixel art"> | <img src="docs/hello.png" alt="A window with a title, four buttons and confetti in front of a sunset"> |
@@ -114,12 +117,14 @@ To build them, use the same two commands in the folder of the engine; they come 
 
 Measured with the examples at 1280 × 720, without a limit of pictures per second.
 
-| | hello | ghost | music | effects | effects, with an old TV and bloom |
-|---|---|---|---|---|---|
-| Windows, RTX 4060 Ti, Direct3D 12 | 1,628 fps | 1,536 fps | 1,610 fps | 1,561 fps | |
-| Linux, **without a graphics card**: everything on an i7-12700K | 239 fps | 353 fps | 201 fps | 218 fps | 91 fps |
+| | hello | ghost | caves | music | effects | effects, with an old TV and bloom |
+|---|---|---|---|---|---|---|
+| Windows, RTX 4060 Ti, Direct3D 12 | 1,628 fps | 1,536 fps | 1,725 fps | 1,610 fps | 1,561 fps | |
+| Linux, **without a graphics card**: everything on an i7-12700K | 239 fps | 353 fps | 213 fps | 201 fps | 218 fps | 91 fps |
 
-A game is one program of 4.4 MB, plus its own files, and takes about 160 MB of memory. An older computer will give less, so run `--bench` on the slowest one that you have.
+The same example can change by a fifth from one time to the next.
+
+A game is one program of 4.5 MB, plus its own files, and takes about 160 MB of memory. An older computer will give less, so run `--bench` on the slowest one that you have.
 
 ## Made for people, and for AI agents
 
@@ -144,7 +149,7 @@ The core stays small. What only some games need will be a module that each game 
 - [x] Effects, recorded songs, and scores with instruments
 - [x] Windows and Linux
 - [x] An MCP server, so that an AI agent can make, play and test games
-- [ ] Sprites with animation, particles, tile maps and a camera
+- [x] Animations, particles, tile maps and a camera
 - [ ] Module: physics
 - [ ] Module: phones as gamepads, with a QR code
 - [ ] Module: playing online
