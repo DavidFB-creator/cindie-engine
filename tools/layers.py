@@ -17,7 +17,7 @@ CAN = {
     "run": {"rules", "platform", "graphics", "audio", "base", "draw", "run"},
 }
 bad = []
-for path in sorted(SRC.rglob("*.[ch]")) + sorted(MODULES.rglob("*.[ch]")):
+for path in sorted(SRC.rglob("*.[ch]")) + sorted(p for p in MODULES.rglob("*.[ch]") if "shaders" not in p.parts):
     module = MODULES in path.parents
     name, text = path.relative_to(MODULES if module else SRC).as_posix(), path.read_text(encoding="utf-8")
     for other in re.findall(r'^#include "([^"]+)"', text, re.M):

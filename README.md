@@ -36,7 +36,7 @@ In Claude Code:
 /plugin install cindie --marketplace DavidFB-creator/cindie-engine
 ```
 
-[For any other agent](docs/agents.md). It brings a server with which it builds and plays, and [twelve skills](skills) with what we have learnt about making games: from planning one before writing a line, to finding out why it is not fun yet.
+[For any other agent](docs/agents.md). It brings a server with which it builds and plays, and [fourteen skills](skills) with what we have learnt about making games: from planning one before writing a line, to finding out why it is not fun yet.
 
 ## Start
 
@@ -107,14 +107,14 @@ Save a drawing, a map or a sound, and it changes with the game open. The [guide]
 | [**tag**](examples/tag), online, for eight | [**menus**](examples/menus), six first screens |
 | <img src="docs/floe.png" alt="Penguins with scarves push each other on a piece of ice"> | <img src="docs/museum.png" alt="A guard with a torch in a museum at night, with the red light of an alarm"> |
 | [**floe**](examples/floe), each one with their phone | [**museum**](examples/museum), lights and shadows |
-| <img src="docs/moving.png" alt="A red van that carries a piano and a wardrobe, stuck on the fridge that has just fallen"> | |
-| [**moving**](examples/moving), furniture on a van, with physics | |
+| <img src="docs/moving.png" alt="A red van that carries a piano and a wardrobe, stuck on the fridge that has just fallen"> | <img src="docs/bay.png" alt="Somebody rows at sunset among buoys, in front of an island with a lighthouse"> |
+| [**moving**](examples/moving), furniture on a van, with physics | [**bay**](examples/bay), a sunset in 3D |
 
 Also [effects](examples/effects), [hello](examples/hello) and [blank](examples/blank), where new games start.
 
 ## Is it for you?
 
-It is version 0.1, and nobody has sold a game made with it yet. There is no editor: you write code and look at the result. It does not do 3D for now. It runs on Windows, Linux and Mac, and on Android and iPhone. Nobody has played on a Mac or on a phone yet: they have been tried in the Macs of GitHub, in an emulator of Android and in a simulator of iPhone.
+It is version 0.1, and nobody has sold a game made with it yet. There is no editor: you write code and look at the result. It is made for 2D. For 3D there is a module, good for small worlds of few faces, without animated people or physics in 3D. It runs on Windows, Linux and Mac, and on Android and iPhone. Nobody has played on a Mac or on a phone yet: they have been tried in the Macs of GitHub, in an emulator of Android and in a simulator of iPhone.
 
 If you want to place things with the mouse, [Godot](https://godotengine.org) is great. If you prefer Lua, [LÖVE](https://love2d.org). If what you like is C and starting from nearly nothing, [raylib](https://www.raylib.com). This one is for whoever likes C, and wants the menus, the sound and the tests already done.
 
@@ -139,7 +139,6 @@ The same example can change by a fifth from one time to the next.
 
 ## What comes next
 
-- [ ] 3D, as a module that a game turns on only if it needs it
 - [ ] Alphabets whose letters join, or that go from right to left: Arabic, Hebrew, Hindi and Thai
 - [ ] Trying it on real phones, on a Mac with somebody in front of it, and on old computers
 

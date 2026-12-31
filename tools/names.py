@@ -11,7 +11,7 @@ import sys
 SRC = pathlib.Path(__file__).resolve().parent.parent / "src"
 MODULES = SRC.parent / "modules"
 # these are not for games
-ONLY_ENGINE = {"audio/inside.h", "graphics/inside.h", "run/inside.h", "run/input.h", "audio/score.h", "platform/pack.h", "platform/single_copy.h", "run/live.h", "platform/arguments.h", "platform/system_fonts.h", "graphics/borrowed.h", "online/link.h", "online/meet.h", "online/secret.h", "phones/web.h", "net.h"}
+ONLY_ENGINE = {"audio/inside.h", "graphics/inside.h", "run/inside.h", "run/input.h", "audio/score.h", "platform/pack.h", "platform/single_copy.h", "run/live.h", "platform/arguments.h", "platform/system_fonts.h", "graphics/borrowed.h", "online/link.h", "online/meet.h", "online/secret.h", "phones/web.h", "net.h", "space/inside.h"}
 # how other engines call what is here in another way
 SAME = {"rectangle": "rect", "sprite": "image", "texture": "image", "picture": "image", "load": "load", "colour": "color", "print": "text", "string": "text", "write": "text", "sfx": "sound", "volume": "volume", "tilemap": "tile", "map": "tile", "emit": "throw", "spawn": "throw", "emitter": "particles", "particle": "particles", "translate": "move", "outline": "ring", "key": "input", "keyboard": "input", "joystick": "stick", "axis": "stick", "rand": "chance", "random": "chance", "centre": "center"}
 
@@ -26,7 +26,7 @@ def words(name):
 def names():
     """Every name of the headers: where it is, and what is written there about it."""
     out, members = {}, {}
-    for path in sorted(SRC.rglob("*.h")) + sorted(MODULES.rglob("*.h")):
+    for path in sorted(SRC.rglob("*.h")) + sorted(p for p in MODULES.rglob("*.h") if "shaders" not in p.parts):
         where = path.relative_to(SRC if SRC in path.parents else MODULES).as_posix()  # as it is written in an #include
         if where in ONLY_ENGINE:
             continue

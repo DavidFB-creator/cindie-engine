@@ -16,14 +16,14 @@ def whole(path, own):
         name = match[1]
         if name == "own_effects.h":
             return whole(own, own) if own else ""
-        return whole(SHADERS / name, own)
+        return whole((path.parent / name).resolve(), own)
 
     return re.sub(r'(?m)^#include "([^"]+)"$', inside, path.read_text(encoding="utf-8"))
 
 
 source, name, out = sys.argv[1:4]
 own = pathlib.Path(sys.argv[4]) if len(sys.argv) > 4 else None
-text = ("#define OWN\n" if own else "") + whole(SHADERS / source, own)
+text = ("#define OWN\n" if own else "") + whole(SHADERS / source, own)  # one of a module comes with all its path
 data = [str(b) for b in text.encode()] + ["0"]
 rows = [", ".join(data[i : i + 32]) + "," for i in range(0, len(data), 32)]
 pathlib.Path(out).write_text(f"static const unsigned char {name}[] = {{\n" + "\n".join(rows) + "\n};\n", encoding="utf-8")

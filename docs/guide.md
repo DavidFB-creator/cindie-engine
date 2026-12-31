@@ -2,7 +2,7 @@
 
 How to use each part of the engine. The headers in `src/` say everything else: each function is explained there.
 
-[A game](#a-game) · [Any screen](#any-screen) · [Drawing](#drawing) · [Images and layers](#images-and-layers) · [Effects](#effects) · [Lights](#lights) · [Worlds](#worlds) · [Interfaces](#interfaces) · [Movement](#movement) · [Input](#input) · [Sound](#sound) · [Settings and languages](#settings-and-languages) · [Physics](#physics) · [Files](#files) · [Testing](#testing) · [Giving it to people](#giving-it-to-people) · [What it needs](#what-it-needs)
+[A game](#a-game) · [Any screen](#any-screen) · [Drawing](#drawing) · [Images and layers](#images-and-layers) · [Effects](#effects) · [Lights](#lights) · [Worlds](#worlds) · [Interfaces](#interfaces) · [Movement](#movement) · [Input](#input) · [Sound](#sound) · [Settings and languages](#settings-and-languages) · [Physics](#physics) · [3D](#3d) · [Files](#files) · [Testing](#testing) · [Giving it to people](#giving-it-to-people) · [What it needs](#what-it-needs)
 
 ## A game
 
@@ -494,6 +494,28 @@ Vec2 at = physics_at(world, box);                // its middle, and physics_angl
 - With 60 things, it takes a hundredth of what a picture lasts.
 
 [`moving`](../examples/moving) is a whole game: all the furniture is piled up on a van, and then somebody has to drive it.
+
+## 3D
+
+[`space/space.h`](../modules/space/space.h), another module, with `MODULES space`. What it draws is an image, as that of a layer: under it goes any sky, and over it the same menus, texts and effects as in any other game.
+
+```c
+tree = mesh_cone(.8f, 1.6f, 7);                  // in start(): shapes are made only once
+
+space_begin(&view, &light, view_area.w, view_area.h);
+space_draw(tree, (SpacePlace){.at = {2, 0, -1}}, (SpaceLook){.color = COLOR_GREEN});
+image_draw(space_end(), view_area);
+```
+
+![Somebody rows at sunset among buoys, in front of an island with a lighthouse](bay.png)
+
+- **Shapes:** boxes, balls, columns, cones, a line that is turned around, a drawing with some height, hills from a function of yours, and any model in `.obj`, with its colours.
+- **Light:** a sun with its shadows, the sky, what comes back from the ground, up to eight lamps, what shines on its own, and fog.
+- **The mouse:** `space_towards()` says where it points, `space_on_ground()` where that gets to the ground, and `space_seen()`, the other way round, where to write a name over somebody.
+- **It is for small worlds, of few faces.** There are no animated people, nor physics in 3D. Lamps give no shadow.
+- Without any image, only with colours and light, it already looks like something: that is what [the skill](../skills/space/SKILL.md) is about.
+
+[`bay`](../examples/bay) is a whole game: all of it is made with code, except for the gulls.
 
 ## Files
 
