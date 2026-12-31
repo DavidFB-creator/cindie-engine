@@ -80,4 +80,4 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | change what is given to people | `tools/package.py`, and `tools/release.yml` for GitHub; its test is `tests/package_test.py` |
 | see how files are packed | `src/platform/pack.h`, and `engine_game()` in `CMakeLists.txt` |
 
-Shaders are written once, in `shaders/*.h`, for Direct3D and for Vulkan: `shaders/both.h` has the rules. After changing them, run `python tools/vulkan_shaders.py` where there is `glslang`; what it makes goes in Git.
+Shaders are written once, in `shaders/*.h`, for Direct3D, for Vulkan and for Metal: `shaders/both.h` has the rules. After changing them, run `python tools/vulkan_shaders.py` where there is `glslang`; what it makes goes in Git.

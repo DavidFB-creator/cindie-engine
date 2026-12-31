@@ -407,7 +407,7 @@ There are 16 places, and [`ui_saves()`](../src/draw/widgets.h) is the whole scre
 - **It is not believed:** what is read never goes out of the limits of the list.
 - In a test nothing is written: the saved games are only in memory, and yours are not touched.
 
-They go next to the program on Windows or, if nothing can be written there, in the folder of the player; on Linux, in `~/.local/share/ID/`. For any other file, `player_file_write()`.
+They go next to the program on Windows or, if nothing can be written there, in the folder of the player; on Linux, in `~/.local/share/ID/`, and on a Mac, in `~/Library/Application Support/ID/`. For any other file, `player_file_write()`.
 
 ### Languages
 
@@ -526,18 +526,18 @@ Time goes by in steps of a sixtieth of a second and chance is always the same, s
 python engine/tools/package.py mygame
 ```
 
-It builds the game, and leaves in `mygame/dist` a `.zip` on Windows or a `.tar.gz` on Linux, with only what is needed to play and the notices that the licences ask for. Then it opens it in a clean folder, as whoever downloads it will, and looks at whether something is seen. It also checks that it does not need anything that is only in your computer, and that no folder of yours goes inside.
+It builds the game, and leaves in `mygame/dist` a `.zip` on Windows, a `.tar.gz` on Linux, or a `.zip` with its `.app` on a Mac, with only what is needed to play and the notices that the licences ask for. Then it opens it in a clean folder, as whoever downloads it will, and looks at whether something is seen. It also checks that it does not need anything that is only in your computer, and that no folder of yours goes inside.
 
 The name comes from `.name` in your `Game`, and the version, from `project(mygame VERSION 1.0.0)`. Before the first one, change `.id`: on Linux, the saved games are in a folder with that name.
 
-**For both systems at once**, `--github` writes the instructions for GitHub: each time that you tag a version, it builds it on Windows and on an old Ubuntu, so that it opens in nearly all of them, and leaves both in a release that only you see until you publish it.
+**For the three systems at once**, `--github` writes the instructions for GitHub: each time that you tag a version, it builds it on Windows, on a Mac and on an old Ubuntu, so that it opens in nearly all of them, and leaves all of it in a release that only you see until you publish it. So you do not need to have the three.
 
-- On [itch.io](https://itch.io/docs/butler/pushing), each file goes in its own channel, `windows` and `linux`.
-- Windows says that it does not know who has made a program that is not signed. It is so with nearly all small games: "More info", and "Run anyway". Signing costs money.
+- On [itch.io](https://itch.io/docs/butler/pushing), each file goes in its own channel, `windows`, `linux` and `mac`.
+- Windows says that it does not know who has made a program that is not signed. It is so with nearly all small games: "More info", and "Run anyway". Signing costs money. A Mac says the same, and then it is opened from its settings, in Privacy and Security.
 
 ## What it needs
 
-**To play:** Windows 10 or later, with a card that has Direct3D 12 (Intel, from 2013) or Vulkan; or Linux with Vulkan, also the one that works without a graphics card (`lavapipe`).
+**To play:** Windows 10 or later, with a card that has Direct3D 12 (Intel, from 2013) or Vulkan; or Linux with Vulkan, also the one that works without a graphics card (`lavapipe`); or a Mac with macOS 11 or later.
 
 **To build, on Windows.** In PowerShell, once:
 
@@ -567,3 +567,5 @@ sudo apt install build-essential git cmake python3 ninja-build glslang-tools mes
 ```
 
 The compiler of shaders for Vulkan, `glslang`, is only needed to change them.
+
+**To build, on a Mac.** The tools of Apple, with `xcode-select --install`, and `brew install cmake ninja python`. The preset is `mac`.

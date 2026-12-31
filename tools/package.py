@@ -4,7 +4,7 @@ It builds it, puts in a file only what is needed to play, with the notices that 
 whoever downloads it will, to see that it works. It is left in FOLDER/dist: a .zip on Windows and on a Mac, and a .tar.gz on Linux, because each
 one is built on its own system.
 
-  --github        does not build anything: writes .github/workflows/release.yml, with which GitHub builds both each time that a version is
+  --github        does not build anything: writes .github/workflows/release.yml, with which GitHub builds all of them each time that a version is
                   tagged, and leaves them in its page of releases
   --built FOLDER  with one that is already built, such as build/examples/caves/caves; then --name and --version say what it is called
 """
@@ -200,7 +200,7 @@ def try_it(package, program):
 
 
 def github(folder, project):
-    """The instructions for GitHub to build it on the two systems."""
+    """The instructions for GitHub to build it on the three systems."""
     remote = subprocess.run(["git", "-C", str(ENGINE), "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
     where = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?$", remote)
     which = subprocess.run(["git", "-C", str(ENGINE), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
@@ -211,7 +211,7 @@ def github(folder, project):
     to = folder / ".github/workflows/release.yml"
     to.parent.mkdir(parents=True, exist_ok=True)
     to.write_text(text, encoding="utf-8", newline="\n")
-    print(f"It is in {to}. Upload it, and from then on: git tag v0.1.0, and git push --tags. In some minutes, {project} for Windows and for Linux is in the page of releases, as a draft: look at it before publishing it.")
+    print(f"It is in {to}. Upload it, and from then on: git tag v0.1.0, and git push --tags. In some minutes, {project} for Windows, Linux and Mac is in the page of releases, as a draft: look at it before publishing it.")
 
 
 def main():

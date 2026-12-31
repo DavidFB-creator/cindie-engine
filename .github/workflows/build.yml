@@ -57,7 +57,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { submodules: true }
-      - run: brew install ninja || true
+      - run: which ninja || brew install ninja
       - run: cmake --preset mac
       - run: cmake --build --preset mac
       - run: ctest --preset mac
@@ -66,7 +66,7 @@ jobs:
         run: |
           mkdir -p seen
           for e in hello effects museum caves interface; do
-            build/mac/examples/$e/$e/$e --shot "$PWD/seen/$e.png" --at 3 || true
+            build/mac/examples/$e/$e/$e --shot "$PWD/seen/$e.png" --at 3
           done
       - uses: actions/upload-artifact@v7
         if: always()
