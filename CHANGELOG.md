@@ -3,6 +3,12 @@
 ## Next
 
 - An MCP server, `tools/mcp.py`, with which an AI agent makes, plays, looks at, listens to and tests games. See `docs/agents.md`.
+- Interfaces: `draw/widgets.h`, with a style that each game chooses, and a whole screen of options.
+- Movement: `draw/motion.h`, with curves, and things that come in and go out; and `draw/transition.h`, from one screen to another.
+- Any screen: `base/layout.h`, screens higher than wide, and the parts that cannot be used.
+- `text_block()`, for texts of several lines; `rules/paths.h`, for finding the way; and `tiles_sees()`.
+- New games start from `blank`, without a style, and choose between smooth letters and pixels.
+- New examples: `cards`, `neon` and `interface`.
 - `input_move()`, for moving with anything, also a gamepad: before, the examples only heard the keyboard. `input.ok_down`, for jumps that are shorter if they are let go.
 - When something does not exist, building says what does; and it does not make an agent wait.
 - Skills for AI agents: `make-game`, `pixel-art`, `level-design`, `game-feel`, `sound` and `playtest`, and a plugin for Claude Code that brings them with the server.

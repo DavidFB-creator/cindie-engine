@@ -5,9 +5,9 @@
 #include "draw/camera.h"
 
 /** The middle of the screen. */
-#define MIDDLE_X 640.f
+#define MIDDLE_X (design_size.x / 2)
 /** The same, downwards. */
-#define MIDDLE_Y 360.f
+#define MIDDLE_Y (design_size.y / 2)
 
 /** @brief How much bigger it is seen. */
 static float zoom_of(const Camera *camera) {

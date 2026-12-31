@@ -30,45 +30,6 @@ static bool mouse_only_buttons; ///< see ui_mouse_only()
 static Rect cover_area; ///< where the button that is over everything is
 static Uint64 frame_number; ///< pictures since the start: to know which buttons are no longer there
 
-/** @brief Moves a spring towards its place. */
-void spring_move(Spring *spring, float goal, float strength, float damping, float dt) {
-    int steps = (int)SDL_ceilf(dt / .004f);
-    steps = SDL_clamp(steps, 1, 12);
-    dt /= steps;
-    while (steps--) {
-        spring->speed += (-strength * (spring->value - goal) - damping * spring->speed) * dt;
-        spring->value += spring->speed * dt;
-    }
-}
-
-/** @brief A curve that slows down at the end. */
-float ease_out(float t) {
-    t = SDL_clamp(t, 0.f, 1.f);
-    t = 1 - t;
-    return 1 - t * t * t;
-}
-
-/** @brief A curve that goes slightly too far and comes back. */
-float ease_back(float t) {
-    t = SDL_clamp(t, 0.f, 1.f);
-    float c = 1.9f, u = t - 1;
-    return 1 + (c + 1) * u * u * u + c * u * u;
-}
-
-/** @brief How far something that comes in late has appeared. */
-float appear(float time, float delay, float length) {
-    return time <= delay ? 0 : ease_back((time - delay) / length);
-}
-
-/**
- * @brief The same for something wide: when it bounces it does not go more than a few pixels further, so that it
- *   does not step on what is
- * next to it.
- */
-float appear_wide(float shown, float width) {
-    return SDL_min(shown, 1 + 12 / width);
-}
-
 /**
  * @brief The springs of a button, created the first time.
  * @param id identifier
@@ -229,7 +190,7 @@ void ui_end(void) {
 }
 
 /** @brief Notes what the last button says: for whoever cannot see it. */
-static void name_button(int id, const char *text) {
+void ui_name(int id, const char *text) {
     if (item_count && items[item_count - 1].id == id) {
         SDL_strlcpy(items[item_count - 1].says, text, sizeof items[0].says);
     }
@@ -246,7 +207,7 @@ int ui_buttons(UiButton *out, int most) {
 bool ui_button(int id, Rect area, float radius, Color back, Color letters, float size, const char *text, float shown) {
     float hot, press;
     bool hit = ui_area(id, area, &hot, &press);
-    name_button(id, text);
+    ui_name(id, text);
     if (shown <= 0) {
         return false;
     }
@@ -270,7 +231,7 @@ bool ui_pixel_button(
     int id, Rect area, float step, Color back, Color letters, float size, const char *text, float shown) {
     float hot, press;
     bool hit = ui_area(id, area, &hot, &press);
-    name_button(id, text);
+    ui_name(id, text);
     if (shown <= 0) {
         return false;
     }
@@ -291,7 +252,7 @@ bool ui_text_button(int id, float x, float center_y, float size, const char *tex
     float width = text_width(FONT_BOLD, size, 0, text), hot, press;
     Rect area = {x - 14, center_y - size * 1.1f, width + 28, size * 2.2f};
     bool hit = ui_area(id, area, &hot, &press);
-    name_button(id, text);
+    ui_name(id, text);
     if (shown <= 0) {
         return false;
     }

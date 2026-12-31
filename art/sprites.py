@@ -292,7 +292,7 @@ banner(160, 80, 6, 14).bigger(8).save("docs/social.png")  # for when somebody sh
 logo().bigger(32).on(512, 512).save("docs/logo.png", ".claude-plugin/icon.png")
 logo().save("art/logo.png")
 pathlib.Path("art/icon.ico").write_bytes(icon())
-logo().on(16, 16).save(*(f"examples/{e}/assets/art/icon.png" for e in ("hello", "effects", "music", "ghost", "caves")))
+logo().on(16, 16).save(*(f"examples/{e}/assets/art/icon.png" for e in ("hello", "effects", "music", "ghost", "caves", "blank")))
 joystick().save("art/joystick.png"), gamepad().save("art/gamepad.png")
 stamp().save("examples/effects/assets/art/stamp.png")
 ghost().save("examples/effects/assets/art/ghost.png")

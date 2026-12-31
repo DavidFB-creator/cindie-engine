@@ -76,6 +76,9 @@ bool tiles_next(const TileMap *map, char letter, int *column, int *row);
  */
 bool tiles_touch(const TileMap *map, const TileBody *body, char letter, int *column, int *row);
 
+bool tiles_sees(
+    const TileMap *map, float x0, float y0, float x1, float y1); ///< is there nothing solid between two places?
+
 /**
  * @brief Moves a body with its speed, first to the sides and then up or down. What it hits stops it, however fast it goes.
  * @param map the map

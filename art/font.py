@@ -200,6 +200,7 @@ def draw(name, weight, bold):
         out = ROOT / "examples" / folder / "assets/fonts" / f"{name}.ttf"
         out.parent.mkdir(parents=True, exist_ok=True)
         font.save(out)
+    font.save(ROOT / "art/fonts" / f"{name}.ttf")
     print(name, len(names) - 1, "letters,", out.stat().st_size, "bytes")
 
 

@@ -20,6 +20,7 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 - Comments inside say **why**, not what. If a line needs to be explained, change the line.
 - Short functions, one subject for each file, and whole names that are understood without looking them up. Of one letter, only `x`, `y`, `w`, `h` and the `i` of a loop.
 - Numbers that mean something have a name and a unit, such as `TOO_SOON_S`, in seconds.
+- **Nothing twice.** Look for it before writing it. If there is something nearly the same, that one is changed so that it is good for both.
 - Always braces. `tools/format.sh` does the rest.
 
 ## Units
@@ -53,6 +54,9 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | add an effect to the screen | `ScreenEffects` in `src/graphics/screen.h`, `screen.c` and `shaders/screen.h` |
 | change how a picture is sent | `src/graphics/batches.c` and `gfx.c` |
 | change how it is mixed | `src/audio/audio.c`; songs in `songs.c`, instruments in `instruments.c` |
+| change how pieces of a menu look or work | `src/draw/widgets.c`; the buttons under them, in `ui.c` |
+| change how things move, or go from one screen to another | `src/draw/motion.c` and `transition.c` |
+| change how it fits in each screen | `src/base/layout.c`, and `gfx_frame_begin()` in `src/graphics/gfx.c`; the tests of these three are in `tests/kit_test.c` |
 | change how input arrives | `src/run/input.c`, which fills in `input` |
 | change what an agent can do | `src/run/door.c`, and `tools/mcp.py`; its test is `tests/mcp_test.py` |
 | change how a mistake in a name is explained | `tools/names.py`, which reads the headers |

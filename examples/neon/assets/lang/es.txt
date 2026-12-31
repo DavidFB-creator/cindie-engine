@@ -1,0 +1,14 @@
+how = Muévete. Dispara sola
+choose = Elige
+lost = Se acabó
+fallen = Derribados
+best = Récord
+again = Otra vez
+faster = Ráfaga
+faster_is = Dispara un cuarto más a menudo
+more = Más
+more_is = Un disparo más cada vez
+quicker = Ligera
+quicker_is = La nave va más deprisa
+heart = Vida
+heart_is = Una vida más

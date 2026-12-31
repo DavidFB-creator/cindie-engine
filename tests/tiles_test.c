@@ -4,6 +4,7 @@
  */
 #include "rules/tiles.h"
 #include "check.h"
+#include "rules/paths.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -113,6 +114,54 @@ static void test_move(void) {
     tiles_free(&map);
 }
 
+/** @brief The way to a place, and what is seen from it. */
+static void test_paths(void) {
+    TileMap map = {.kinds['#'] = TILE_SOLID};
+    tiles_read(&map,
+        "      #  \n"
+        " #### #  \n"
+        " #  # #  \n"
+        " #  #    \n"
+        "    #####\n",
+        10);
+    PathMap paths = {0};
+    check(paths_measure(&paths, &map, 2, 2) && paths_steps(&paths, 2, 2) == 0 && paths_steps(&paths, 3, 3) == 2,
+        "it is known how far each tile is");
+    int column = 7, row = 0, steps = 0;
+    while (paths_next(&paths, &column, &row) && steps < 100) {
+        steps++;
+        if (tiles_kind(&map, column, row) == TILE_SOLID) {
+            steps = 1000;
+        }
+    }
+    check(
+        column == 2 && row == 2 && steps > 10 && steps < 25, "and whoever follows the way gets there, round the walls");
+    column = row = 0;
+    tiles_set(&map, 0, 1, '#');
+    tiles_set(&map, 0, 2, '#');
+    tiles_set(&map, 5, 0, '#');
+    paths_measure(&paths, &map, 7, 0);
+    check(paths_steps(&paths, 0, 0) == -1 && !paths_next(&paths, &column, &row), "if there is no way, it is said");
+    check(!paths_measure(&paths, &map, 6, 0) && !paths_measure(&paths, &map, -1, 0) && paths_steps(&paths, 7, 0) == -1,
+        "nobody goes inside of a wall, nor out of the map");
+    column = 1;
+    row = 0;
+    TileMap corner = {.kinds['#'] = TILE_SOLID};
+    tiles_read(&corner, "  #\n#  ", 10);
+    paths_measure(&paths, &corner, 2, 1);
+    check(paths_next(&paths, &column, &row) && column == 1 && row == 1, "corners are not cut");
+    TileMap view = room();
+    check(
+        tiles_sees(&view, 15, 15, 85, 35) && !tiles_sees(&view, 15, 45, 95, 45) && !tiles_sees(&view, 15, 15, 15, 200),
+        "a wall hides what is behind");
+    check(tiles_sees(&view, 85, 35, 15, 15) && tiles_sees(&view, 15, 15, 15, 15) && !tiles_sees(&view, 95, 45, 15, 45),
+        "and from the other side, the same");
+    paths_free(&paths);
+    tiles_free(&map);
+    tiles_free(&corner);
+    tiles_free(&view);
+}
+
 /** @brief Many bodies by chance: none of them ends inside of a wall. */
 static void test_many(void) {
     TileMap map = room();
@@ -137,6 +186,7 @@ static void test_many(void) {
 int main(void) {
     test_map();
     test_move();
+    test_paths();
     test_many();
     return bad != 0;
 }

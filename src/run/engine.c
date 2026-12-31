@@ -19,6 +19,7 @@
 typedef struct {
     bool door; ///< somebody from outside gives the orders: see door.h
     bool shown; ///< and with a window
+    int unsafe[4]; ///< what cannot be used of the screen: see gfx_safe()
     const char *shot; ///< saves a picture to this file, without opening a window
     const char *sound; ///< saves what is heard to this file, without opening a window
     const char *keys; ///< what to press; see input_script()
@@ -36,6 +37,9 @@ static double frame_clock; ///< seconds since the start: with more decimals than
 static bool dragging; ///< Windows has taken over the loop, because the window is being moved
 static float bench_ms[100000]; ///< how long each picture of the measurement took
 static int bench_count; ///< how many there are
+
+/** The least that a window measures, in pixels. */
+#define LEAST_SIDE 360
 
 /** @brief Compares two numbers, for sorting. */
 static int by_size(const void *a, const void *b) {
@@ -61,12 +65,14 @@ static Options read_options(int argc, char **argv) {
             o.at = SDL_clamp(strtof(value, NULL), 0, 3600);
         } else if (!strcmp(name, "--bench")) {
             o.bench = SDL_clamp(strtof(value, NULL), 0, 600);
+        } else if (!strcmp(name, "--safe")) { // as if the screen had a notch
+            sscanf(value, "%d,%d,%d,%d", &o.unsafe[0], &o.unsafe[1], &o.unsafe[2], &o.unsafe[3]);
         } else if (!strcmp(name, "--size")) {
             sscanf(value, "%dx%d", &o.w, &o.h);
         }
     }
-    o.w = SDL_clamp(o.w, 640, 7680);
-    o.h = SDL_clamp(o.h, 360, 4320);
+    o.w = SDL_clamp(o.w, LEAST_SIDE, 7680);
+    o.h = SDL_clamp(o.h, LEAST_SIDE, 7680);
     return o;
 }
 
@@ -112,6 +118,18 @@ static void draw_fps(float dt) {
     }
 }
 
+/** @brief What the system says that cannot be used of the window, such as where the notch of a phone is. */
+static void keep_safe(int w, int h) {
+    SDL_Rect safe;
+    int wide, high;
+    if (SDL_GetWindowSafeArea(main_window, &safe) && SDL_GetWindowSize(main_window, &wide, &high) && wide > 0 &&
+        high > 0) {
+        float x = (float)w / (float)wide, y = (float)h / (float)high;
+        gfx_safe((int)((float)safe.x * x), (int)((float)safe.y * y), w - (int)((float)(safe.x + safe.w) * x),
+            h - (int)((float)(safe.y + safe.h) * y));
+    }
+}
+
 /**
  * @brief One picture: how much time has gone by, what happens, and drawing it.
  * @param o options
@@ -130,8 +148,9 @@ static float run_frame(const Options *o) {
     }
     int w, h;
     SDL_GetWindowSizeInPixels(main_window, &w, &h);
+    keep_safe(w, h);
     gfx_moment(input.time, settings.calm);
-    if (!gfx_frame_begin(SDL_max(w, 640), SDL_max(h, 360))) {
+    if (!gfx_frame_begin(SDL_max(w, LEAST_SIDE), SDL_max(h, LEAST_SIDE))) {
         SDL_Delay(15);
         return dt;
     }
@@ -257,7 +276,7 @@ static bool fixed_step(void) {
     if (options->shown) {
         SDL_GetWindowSizeInPixels(main_window, &w, &h);
     }
-    if (!gfx_frame_begin(SDL_max(w, 640), SDL_max(h, 360))) {
+    if (!gfx_frame_begin(SDL_max(w, LEAST_SIDE), SDL_max(h, LEAST_SIDE))) {
         return false;
     }
     play();
@@ -393,7 +412,7 @@ static bool open_all(const Options *o) {
         warn(SDL_MESSAGEBOX_ERROR, why, why, why);
         return false;
     }
-    SDL_SetWindowMinimumSize(main_window, 640, 360);
+    SDL_SetWindowMinimumSize(main_window, game->gfx.tall ? LEAST_SIDE : 640, LEAST_SIDE);
     if (game->icon) {
         image_icon(main_window, game->icon);
     }
@@ -404,6 +423,7 @@ int engine_run(const Game *g, int argc, char **argv) {
     Options o = read_options(argc, argv);
     game = g;
     options = &o;
+    gfx_safe(o.unsafe[0], o.unsafe[1], o.unsafe[2], o.unsafe[3]);
     input_game(g);
     game_testing = o.shot || o.sound || o.bench > 0 || o.door;
     SDL_SetAppMetadata(g->name, g->version, g->id);

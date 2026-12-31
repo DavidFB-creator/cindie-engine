@@ -37,7 +37,7 @@ run/door.h: then change moves anything, and you do not have to play for ten minu
 5. When something works, save_test turns what you have just played into a test, and run_tests plays all of them again: do it after each \
 change, and you will know at once if you have broken something.
 6. There is a skill for each part of the work, with what makes a game good and scripts that help: read_docs with make-game before starting \
-one, and pixel-art, level-design, game-feel, sound or playtest when you get there.
+one, and then genres, art-direction, game-ui, level-design, game-feel, sound, playtest or clean-code when you get there.
 7. When you want the opinion of a person, start with shown: true opens a window for them. Tell them what to look at.
 
 The screen is always 1280 x 720, with y downwards. A step is a sixtieth of a second."""
@@ -216,12 +216,15 @@ def engine_beside(folder):
     )
 
 
-def new_game(folder, name):
+def new_game(folder, name, letters):
+    folder = str(pathlib.Path(folder).expanduser().resolve())  # from where the agent is, as in the other tools, and not from the engine
     engine = engine_beside(folder)
-    code, says = run([sys.executable, str(engine / "tools/new_game.py"), folder, name], engine, 60)
+    if letters not in ("smooth", "pixel"):
+        raise Wrong("letters is smooth, for anything drawn with soft edges, or pixel, for pixel art")
+    code, says = run([sys.executable, str(engine / "tools/new_game.py"), folder, name, letters], engine, 60)
     if code:
         raise Wrong(says.strip())
-    return [says.strip() + "\nIts code is in main.c, and its files in assets. Next: build."]
+    return [says.strip() + "\nIts code is in main.c, and its files in assets. It is only a circle that moves: what kind of game it is, and how it looks, is up to you. Next: build."]
 
 
 def build(folder, debug=False):
@@ -335,7 +338,8 @@ def do_all(do, film=0):
         else:
             notes += the_game().order(order, 300)["notes"]
             if order.startswith(("act", "press")) and not one.startswith("hold") and not game.shown:
-                notes += game.order("step 1")["notes"]  # what has been pressed is noticed in the next picture
+                # what has been pressed is noticed in the next picture; what a button does is only seen in the one after
+                notes += game.order("step 2" if order.startswith("press") else "step 1")["notes"]
         game.done.append(one)
     return notes, seen_on_the_way
 
@@ -449,11 +453,12 @@ def stop():
 
 
 def read_docs(about="guide"):
-    pages = {"guide": "docs/guide.md", "rules": "AGENTS.md", "readme": "README.md", "example": "examples/hello/main.c", "ghost": "examples/ghost/main.c", "platforms": "examples/caves/main.c", "input": "src/draw/ui.h"}
+    pages = {"guide": "docs/guide.md", "rules": "AGENTS.md", "readme": "README.md", "blank": "examples/blank/main.c", "example": "examples/hello/main.c", "ghost": "examples/ghost/main.c", "platforms": "examples/caves/main.c", "neon": "examples/neon/main.c", "cards": "examples/cards/main.c", "interface": "examples/interface/main.c", "input": "src/draw/ui.h"}
     skills = {p.parent.name: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "skills").glob("*/SKILL.md"))}
     if about in skills:
         path = ENGINE / skills[about]
         return [f"This skill is in {path.parent}, and its scripts are there too.\n\n" + path.read_text(encoding="utf-8")]
+    pages |= {f"{p.parent.parent.name}/{p.stem}": p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "skills").glob("*/references/*.md"))}
     headers = {p.stem: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "src").rglob("*.h")) if p.relative_to(ENGINE / "src").as_posix() not in names.ONLY_ENGINE}
     if about in pages or about in headers:
         return [(ENGINE / (pages.get(about) or headers[about])).read_text(encoding="utf-8")]
@@ -471,18 +476,19 @@ def read_docs(about="guide"):
 
 
 TEXT, YES_NO = {"type": "string"}, {"type": "boolean"}
+FOLDER = {**TEXT, "description": "Its whole path is the safest; if not, from the folder where the agent was started"}
 SEE = {**YES_NO, "description": "Send also the picture. Usually yes; no when the texts and the values are enough"}
 TOOLS = {
-    "new_game": (new_game, "Starts a new game in a folder that does not exist or is empty. It already builds and works: change it from there.", {"folder": TEXT, "name": TEXT}, ["folder", "name"]),
-    "build": (build, "Builds a game, and says what is wrong with its file and its line. The first time it takes a few minutes, because it also builds SDL: if it has not ended, it says how it goes, and you call it again.", {"folder": TEXT, "debug": {**YES_NO, "description": "With what a debugger needs"}}, ["folder"]),
-    "start": (start, "Opens a game that is built, and answers with what is seen. Without a window, time only goes by with play. With shown, a window opens for a person and time goes by on its own.", {"folder": TEXT, "shown": YES_NO, "debug": YES_NO, "size": {**TEXT, "description": "1280x720 if it is not said"}, "which": {**TEXT, "description": "Its name, if the folder makes several programs"}}, ["folder"]),
+    "new_game": (new_game, "Starts a new game in a folder that does not exist or is empty. It already builds and works, and has no style on purpose: decide yours first, with the skill art-direction. letters is smooth or pixel, to go with it.", {"folder": FOLDER, "name": TEXT, "letters": {**TEXT, "enum": ["smooth", "pixel"]}}, ["folder", "name", "letters"]),
+    "build": (build, "Builds a game, and says what is wrong with its file and its line. The first time it takes a few minutes, because it also builds SDL: if it has not ended, it says how it goes, and you call it again.", {"folder": FOLDER, "debug": {**YES_NO, "description": "With what a debugger needs"}}, ["folder"]),
+    "start": (start, "Opens a game that is built, and answers with what is seen. Without a window, time only goes by with play. With shown, a window opens for a person and time goes by on its own.", {"folder": FOLDER, "shown": YES_NO, "debug": YES_NO, "size": {**TEXT, "description": "1280x720 if it is not said"}, "which": {**TEXT, "description": "Its name, if the folder makes several programs"}}, ["folder"]),
     "play": (play, 'Does things, one after the other, and answers with what is seen after them: the buttons, the texts, the values that the game shows, and the picture. Each one is a text: "wait 1.5" (seconds), "step 1" (a sixtieth of a second), "press Play" (a button, by what it says or by its id), "click 640 360", "move 640 360" (the mouse), "ok" (as if it were held, until "let go"), "back", "pause", "left", "right", "up", "down", "hold 1 0" (the stick or the arrows, until "hold 0 0"), "do next_level" (an action of the game), and "until hero.x > 500 20" (goes on until a value is like that, 20 seconds at most). To see how something moves, film gives some pictures of the way there.', {"do": {"type": "array", "items": TEXT}, "see": SEE, "film": {"type": "integer", "minimum": 0, "maximum": 8}}, ["do"]),
     "change": (change, "Changes values that the game shows with door_number(), door_whole() or door_flag(): put anybody anywhere, give lives, open doors. play and start say which ones there are.", {"values": {"type": "object", "additionalProperties": {"type": ["number", "boolean"]}}, "see": SEE}, ["values"]),
     "listen": (listen, "What has been heard since the last time, up to two minutes: how loud it is, when things start, and the sound itself. Only without a window.", {}, []),
     "save_test": (save_test, "Turns all that has been done since start into a test, with the texts, the buttons and the values that there are now. It goes in the folder tests of the game.", {"name": TEXT}, ["name"]),
-    "run_tests": (run_tests, "Plays all the tests of a game again, and says what is not as it was. Do it after each change.", {"folder": TEXT}, ["folder"]),
+    "run_tests": (run_tests, "Plays all the tests of a game again, and says what is not as it was. Do it after each change.", {"folder": FOLDER}, ["folder"]),
     "stop": (stop, "Closes the game.", {}, []),
-    "read_docs": (read_docs, "The documentation: guide, rules, readme, example (the smallest game), ghost (a whole game in one screen), platforms (one with a map), a skill (make-game, pixel-art, level-design, game-feel, sound, playtest), the name of a header, such as gfx, images, audio, ui or door, the name of a function or a type, such as draw_rect or ImageStyle, or any word to look for it.", {"about": TEXT}, []),
+    "read_docs": (read_docs, "The documentation: guide, rules, readme, example (the smallest game), whole games to learn from (ghost, platforms, neon, cards, interface), a skill (make-game, genres, art-direction, pixel-art, game-ui, level-design, game-feel, sound, playtest, clean-code), a page of a skill (genres/cards), the name of a header, such as gfx, images, audio, ui or door, the name of a function or a type, such as draw_rect or ImageStyle, or any word to look for it.", {"about": TEXT}, []),
 }  # fmt: skip
 ONLY_READS = {"listen", "read_docs"}
 

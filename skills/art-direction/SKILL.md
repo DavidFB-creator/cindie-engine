@@ -1,0 +1,70 @@
+---
+name: art-direction
+description: Chooses how a game made with C-Indie Engine looks, and keeps it that way - flat shapes, paper, cartoon, neon, minimal, silhouettes, pixel art, painted images - with its colours, letters, light and what to draw each thing with. Use it before drawing anything in a new game, when a game looks like the examples, plain, messy or as if each part were from another place, or when somebody asks for a style that is not pixel art.
+license: MIT
+---
+
+# How a game looks
+
+The engine has no style. It draws sharp shapes at any size, images, light and effects, so nearly any look can be made with code alone. The examples have five different ones: look at their pictures, and **do not copy any of them**.
+
+## Decide this first, in five lines
+
+Write it in the `AGENTS.md` of the game, and follow it to the end:
+
+1. **What it feels like**, in three words: "warm, clumsy, handmade".
+2. **What everything is made of**: only one of the ways of the table below.
+3. **Five colours**: what is behind, the player, what is good, what is bad, and one to be used only for what matters the most.
+4. **Letters**: smooth or pixel. Another typeface can be put in `assets/fonts`, if its licence lets you.
+5. **What it will never have.** "No lines", "nothing straight", "nothing that shines". This is what makes a style, more than all the rest.
+
+## Ways of drawing
+
+| | With what | Goes well with |
+|---|---|---|
+| **Flat** | `draw_round_polygon`, `draw_circle`, `draw_ellipse`; two tones of each colour, no lines. See `examples/cards` | nearly everything; the best one to start |
+| **Paper** | the same, with a shadow under each piece: draw it in black at `.2f`, 4 to 8 units lower. Rough edges and slow movements | stories, puzzles, children |
+| **Cartoon** | the shape in dark, 5 bigger, and over it in colour; big eyes; everything stretches when it moves | platforms, fights, jokes |
+| **Neon** | black behind, only lines with `draw_stroke`, and `screen_effects.bloom` at .75. See `examples/neon` | shooters, rhythm, racing |
+| **Minimal** | two or three colours, a lot of air, and one shape for each idea | puzzles, mobile |
+| **Silhouettes** | everything in front in nearly black, and light only behind, in three layers | sad, scary or quiet adventures |
+| **Pixels** | the skill `pixel-art`. See `examples/caves` | all the classics |
+| **Images** | PNG from an artist, with `image_load(name, false)`. Layers, tilts and effects make them alive | cards, adventures |
+
+A drawing in code is a function that draws around 0, 0. Then it can be moved, turned, made bigger and flipped with `transform_`, and it moves on its own if it takes the time.
+
+```c
+static void frog(float squash) { // squash: from -1, stretched, to 1, flat
+    transform_push();
+    transform_scale(1 + .25f * squash, 1 - .25f * squash);
+    draw_ellipse(0, -18, 26, 20, color_hex(0x5FA84E));
+    for (int k = -1; k <= 1; k += 2) {
+        draw_circle(13 * (float)k, -36, 9, color_hex(0x5FA84E));
+        draw_circle(13 * (float)k, -37, 5, COLOR_WHITE);
+        draw_circle(13 * (float)k + 1, -37, 2.5f, COLOR_INK);
+    }
+    transform_pop();
+}
+```
+
+When a drawing takes many shapes, `layer_begin()` turns it into an image, which can shine, flash, burn or have a shadow of its own shape.
+
+## Colours
+
+- Start from what is behind. Dark behind and light in front, or the other way round, but **the same in the whole game**.
+- What is played has more colour than what is behind. If everything shouts, nothing is heard.
+- Shadows are not grey: they are the same colour, darker and a bit bluer. `color_mix(color, night, .35f)`.
+- Good and bad are not told apart only by red and green: one man in twelve does not see it. They also have another shape.
+- `color_contrast(letters, behind)` has to be 4.5 at least.
+
+## So that it does not look poor
+
+- The same thickness of line, the same roundness and the same light in everything.
+- Nothing is completely still: what is alive breathes, what is light sways, what is magic floats. A couple of units are enough.
+- Every thing that touches the floor has a shadow.
+- Behind there are at least two layers, and one of them moves a little with the camera.
+- Leave air. An empty place beside what matters is not wasted.
+
+## Look at it
+
+Put a picture of your game beside those of the examples. If somebody could think that they are the same game with another skin, change point 2 or 5. Then look at it very small: what is seen first has to be the player.

@@ -1,26 +1,19 @@
 /**
- * @file wipe.c
- * @brief The ways of going from one screen to another.
+ * @file transition.c
+ * @brief From one screen to another.
  */
-#include "draw/wipe.h"
+#include "draw/transition.h"
 #include "base/settings.h"
-#include "base/random.h"
-#include <SDL3/SDL.h>
+#include "draw/motion.h"
+#include "draw/ui.h"
+
+/** Seconds that it takes to cover the old screen. */
+#define COVER_S .3f
+/** Seconds that it takes to leave the new one. */
+#define OPEN_S .35f
 
 /** The colours of the stripes, the columns and the stars. */
 static const Uint32 COLOURS[6] = {0xFF6F9C, 0xFFC93C, 0x4B8BF5, 0x5FD068, 0xFF5A4D, 0x131A3A};
-
-/** @brief Quick at the start, soft at the end, and it goes a little too far before it stops. */
-static float spring_to(float u) {
-    u = SDL_clamp(u, 0, 1) - 1;
-    return 1 + 2.3f * u * u * u + 1.3f * u * u;
-}
-
-/** @brief Slow at both ends. */
-static float smooth(float u) {
-    u = SDL_clamp(u, 0, 1);
-    return u * u * (3 - 2 * u);
-}
 
 /** @brief A slanted stripe that goes from one place to another, across. */
 static void stripe(float x0, float x1, Color c) {
@@ -40,8 +33,8 @@ static void bands(float covered, float out, bool back, Color c) {
         transform_scale(-1, 1);
     }
     for (int k = 0; k < 4; k++) { // the first one goes ahead when it covers, and stays behind when it opens
-        float head = left + far * smooth(covered * 1.36f - .12f * (float)k),
-              tail = left + far * smooth(out * 1.36f - .12f * (float)(3 - k));
+        float head = left + far * ease(EASE_BOTH, covered * 1.36f - .12f * (float)k),
+              tail = left + far * ease(EASE_BOTH, out * 1.36f - .12f * (float)(3 - k));
         stripe(out > 0 ? tail : left - 400, covered < 1 ? head : left + far + 400, col[k]);
     }
     transform_pop();
@@ -53,9 +46,9 @@ static void bars(float covered, float out, Color c) {
     float w = view_area.w / (float)n, high = view_area.h + 260;
     for (int k = 0; k < n; k++) {
         float wait = .055f * (float)(k < n / 2 ? n / 2 - k : k - n / 2),
-              a = covered >= 1 ? 1 : spring_to(covered * 1.28f - wait), b = smooth(out * 1.28f - (.22f - wait)),
-              top = view_area.y + view_area.h + 60 - high * a, low = view_area.y + view_area.h + 130 - high * b,
-              x = view_area.x + w * (float)k;
+              a = covered >= 1 ? 1 : ease(EASE_BACK, covered * 1.28f - wait),
+              b = ease(EASE_BOTH, out * 1.28f - (.22f - wait)), top = view_area.y + view_area.h + 60 - high * a,
+              low = view_area.y + view_area.h + 130 - high * b, x = view_area.x + w * (float)k;
         Color mine = k == n / 2 ? c : color_mix(color_hex(COLOURS[(k * 5 + 1) % 6]), c, .25f);
         if (low <= top) {
             continue;
@@ -76,6 +69,7 @@ static Vec2 star_corner(int k, float x, float y, float r, float turn) {
 /** @brief A star that grows from a place until it covers everything, and another one that opens in the middle. */
 static void star(float covered, float out, Vec2 from, Color c) {
     const float all = 3700;
+    const Vec2 middle = {design_size.x / 2, design_size.y / 2};
     if (covered < 1) {
         for (int pass = 0; pass < 3; pass++) {
             float u = SDL_clamp(covered * 1.24f - .12f * (float)pass, 0, 1), r = all * u * u * u, turn = (1 - u) * 1.6f;
@@ -95,10 +89,10 @@ static void star(float covered, float out, Vec2 from, Color c) {
             continue;
         }
         for (int k = 0; k < 10; k++) {
-            Vec2 a = star_corner(k, 640, 360, r, turn), b = star_corner(k + 1, 640, 360, r, turn);
+            Vec2 a = star_corner(k, middle.x, middle.y, r, turn), b = star_corner(k + 1, middle.x, middle.y, r, turn);
             float m = -PI / 2 + (float)k * PI / 5 + turn;
-            Vec2 A = {640 + 9000 * SDL_cosf(m), 360 + 9000 * SDL_sinf(m)},
-                 B = {640 + 9000 * SDL_cosf(m + PI / 5), 360 + 9000 * SDL_sinf(m + PI / 5)};
+            Vec2 A = {middle.x + 9000 * SDL_cosf(m), middle.y + 9000 * SDL_sinf(m)},
+                 B = {middle.x + 9000 * SDL_cosf(m + PI / 5), middle.y + 9000 * SDL_sinf(m + PI / 5)};
             draw_polygon((Vec2[]){a, b, B}, 3, col);
             draw_polygon((Vec2[]){a, B, A}, 3, col);
         }
@@ -118,7 +112,8 @@ static void dots(float covered, float out, Vec2 from, Color c) {
             float px = x + (row % 2 ? gap / 2 : 0), dx = px - from.x, dy = y - from.y,
                   wait = SDL_min(SDL_sqrtf(dx * dx + dy * dy) / 1500, 1) * .55f,
                   r = gap * .82f *
-                      (covered < 1 ? smooth((covered * 1.55f - wait) / 1.0f) : 1 - smooth((out * 1.55f - wait) / 1.0f));
+                      (covered < 1 ? ease(EASE_BOTH, (covered * 1.55f - wait) / 1.0f)
+                                   : 1 - ease(EASE_BOTH, (out * 1.55f - wait) / 1.0f));
             if (r > .5f) {
                 draw_circle(px, y, r, c);
             }
@@ -126,28 +121,100 @@ static void dots(float covered, float out, Vec2 from, Color c) {
     }
 }
 
-/** @brief Draws one of them at a moment. */
-void wipe_draw(Wipe how, float covered, float opened, Vec2 from, Color color) {
-    if (settings.calm) { // it only fades
-        draw_sharp_rect(
-            view_area.x, view_area.y, view_area.w, view_area.h, color_fade(color, covered < 1 ? covered : 1 - opened));
+/** @brief A circle that closes on a place, and opens again from there. */
+static void iris(float covered, float out, Vec2 from, Color c) {
+    float all = SDL_sqrtf(view_area.w * view_area.w + view_area.h * view_area.h),
+          open = covered < 1 ? 1 - covered : out;
+    float r = all * open * open;
+    if (r < 1) {
+        draw_sharp_rect(view_area.x, view_area.y, view_area.w, view_area.h, c);
+    } else {
+        draw_hole(from.x, from.y, r, c);
+    }
+}
+
+/** @brief Squares that come by chance, always in the same order, and leave in the same way. */
+static void blocks(float covered, float out, Color c) {
+    const float size = 80;
+    int across = (int)(view_area.w / size) + 1, down = (int)(view_area.h / size) + 1;
+    for (int j = 0; j < down; j++) {
+        for (int i = 0; i < across; i++) {
+            float wait = (float)((i * 7919 + j * 104729 + i * j * 31) % 97) / 97;
+            bool there = covered < 1 ? wait < covered * 1.02f : wait >= out;
+            if (there) {
+                draw_sharp_rect(view_area.x + (float)i * size, view_area.y + (float)j * size, size + 1, size + 1, c);
+            }
+        }
+    }
+}
+
+static Transition way; ///< which one is on its way
+static Vec2 comes_from; ///< see transition_start()
+static Color its_color; ///< the same
+static void (*to_change)(void); ///< the same; NULL when it has already changed
+static float since = -1; ///< seconds since it started, or -1 if there is none
+
+/** @brief The screen changes, once. */
+static void change_now(void) {
+    void (*change)(void) = to_change;
+    to_change = NULL;
+    if (change) {
+        change();
+    }
+}
+
+/** @brief Starts going to another screen. */
+void transition_start(Transition how, Vec2 from, Color color, void (*change)(void)) {
+    change_now();
+    way = settings.calm ? TRANSITION_FADE : how;
+    comes_from = from;
+    its_color = color;
+    to_change = change;
+    since = 0;
+}
+
+/** @brief Is the old screen still being covered? */
+bool transition_busy(void) {
+    return since >= 0 && since < COVER_S;
+}
+
+/** @brief Draws it, and time goes by. */
+void transition_draw(void) {
+    if (since < 0) {
         return;
     }
-    if (how != WIPE_BARS && opened > 0) {
-        opened = .14f + .86f * opened; // it does not stay still
+    since += input.dt;
+    if (since >= COVER_S) {
+        change_now();
     }
-    switch (how) {
-        case WIPE_BARS:
-            bars(covered, opened, color);
+    if (since >= COVER_S + OPEN_S) {
+        since = -1;
+        return;
+    }
+    float covered = SDL_min(since / COVER_S, 1), out = SDL_max((since - COVER_S) / OPEN_S, 0);
+    switch (way) {
+        case TRANSITION_BANDS:
+        case TRANSITION_BACK:
+            bands(covered, out, way == TRANSITION_BACK, its_color);
             break;
-        case WIPE_STAR:
-            star(covered, opened, from, color);
+        case TRANSITION_BARS:
+            bars(covered, out, its_color);
             break;
-        case WIPE_DOTS:
-            dots(covered, opened, from, color);
+        case TRANSITION_STAR:
+            star(covered, out, comes_from, its_color);
+            break;
+        case TRANSITION_DOTS:
+            dots(covered, out, comes_from, its_color);
+            break;
+        case TRANSITION_IRIS:
+            iris(covered, out, comes_from, its_color);
+            break;
+        case TRANSITION_BLOCKS:
+            blocks(covered, out, its_color);
             break;
         default:
-            bands(covered, opened, how == WIPE_BACK, color);
+            draw_sharp_rect(view_area.x, view_area.y, view_area.w, view_area.h,
+                color_fade(its_color, covered < 1 ? covered : 1 - out));
             break;
     }
 }

@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "audio/audio.h"
+#include "draw/motion.h"
 #include "graphics/gfx.h"
 #include <stdbool.h>
 
@@ -13,12 +14,6 @@ typedef struct {
     char says[48]; ///< its text, or nothing if it is a drawing
     Rect area; ///< where it is
 } UiButton;
-
-/** @brief A spring: a number that goes to its place with a slight bounce. */
-typedef struct {
-    float value; ///< where it is
-    float speed; ///< how fast it is moving
-} Spring;
 
 /** @brief What the player did in this frame. */
 typedef struct {
@@ -87,6 +82,8 @@ bool ui_text_button(int id, float x, float center_y, float size, const char *tex
  * @return true if it has just been pressed
  */
 bool ui_area(int id, Rect area, float *hot, float *press);
+/** What a button of ui_area() says, for agents and for whoever cannot see it: right after it. The others already do it. */
+void ui_name(int id, const char *text);
 void ui_select(int id); ///< selects a button, such as the first one when a screen is opened
 int ui_focus(void); ///< the button that is selected
 Vec2 ui_gaze(void); ///< where the attention is: the mouse, or whatever is selected
@@ -96,16 +93,6 @@ void ui_mouse_only(bool on); ///< the arrows do not stop at the buttons that com
 void ui_cover(Rect area);
 bool ui_covered(void); ///< is the mouse on what ui_cover() said?
 void ui_release(void); ///< whatever is held down will not be pressed: the player was dragging
-
-// ---------- movement
-
-/** Takes a spring towards its goal; a strength of 420 and a damping of 24 bounce a little. */
-void spring_move(Spring *spring, float goal, float strength, float damping, float dt);
-float ease_out(float t); ///< from 0 to 1, slowing down at the end
-float ease_back(float t); ///< from 0 to 1, going a little too far and coming back
-/** For something that comes in after a delay and takes a while: 0 if not yet, 1 when it is there. */
-float appear(float time, float delay, float length);
-float appear_wide(float shown, float width); ///< the same for something wide: it bounces a few pixels at most
 
 // ---------- only for src/run
 

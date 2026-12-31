@@ -1,0 +1,97 @@
+---
+name: game-ui
+description: Designs and builds the interface of a game made with C-Indie Engine so that it looks and works as in a professional one - menus, points and lives, bags, shops, dialogues, options, transitions and animations, for the mouse, the keyboard, gamepads and touch, and for any screen, from a phone to a television. Use it for any menu or screen, when an interface looks plain, cannot be used with a gamepad, breaks on another screen, or moves badly.
+license: MIT
+---
+
+# The interface
+
+It is not beside the game: it is the first thing that is seen, and what is touched between one game and the next. A good one is not noticed.
+
+## The pieces
+
+| For | Use |
+|---|---|
+| how it all looks | `ui_style`, once, in `start()`. `ui_style_from(panel, letters, main, focus)` makes a whole one from four colours |
+| buttons, switches, sliders, choices, bars, tips | `draw/widgets.h` |
+| anything else that is pressed | `ui_area()`, and you draw it. Then `ui_name()`, so that agents and tests know what it is |
+| the screen of options | `ui_options()`: volumes, full screen, less motion and language, already done |
+| where things go | `base/layout.h`: cut pieces from the screen |
+| how they come in | `come_begin()`, `motion()` |
+| from one screen to another | `transition_start()` and `transition_draw()` |
+
+`examples/interface/main.c` has all of it, in four styles, and also on a phone. Start by reading it.
+
+## Before drawing
+
+1. Write **what the player wants to do** on this screen. One thing. That is the big button, with `main` as true; there is only one.
+2. Write what they need to know in order to do it, from the most to the least. The first is seen without looking for it; the third is asked for.
+3. Take away the rest.
+
+## While playing
+
+- Only what changes what you do now. The points in small, the life where one looks when hurt.
+- Always in the same corner. Never under where the hands go on a phone.
+- When something changes, **it is noticed there**: the number runs with `count_to()`, the bar leaves a trace, the icon jumps.
+- Better in the world than on top of it: a character that limps says more than a bar.
+
+## Menus
+
+- From opening the game to playing, two presses at most.
+- The same button always does the same. `input.back` always goes back, from everywhere.
+- What is selected is seen from the sofa: another colour is not enough. `ui_style.focus` does it.
+- When a screen opens, something is already selected: `ui_select()`. When it closes, it goes back to where it was.
+- What cannot be done is seen, and says why. It does not disappear.
+- What cannot be undone is asked about, and the answer that is selected is "no".
+- The names of the buttons are what will happen: "Delete the game", and not "OK".
+
+## How it moves
+
+| | Seconds | Curve |
+|---|---|---|
+| a button answers | less than 0.1 | it already does |
+| something comes in | 0.2 to 0.3 | `EASE_OUT` |
+| something goes out | 0.12 to 0.2, faster than it came in | `EASE_IN` |
+| several things come in | each one some 0.05 after the last: `motion_turn()` | |
+| from one screen to another | 0.65 in all, and nothing can be pressed while it covers: `transition_busy()` | |
+| a prize | up to 1, and it can be skipped | `EASE_BACK`, `EASE_SPRING` |
+
+```c
+since_open += input.dt;
+for (int i = 0; i < 3; i++) {
+    Rect place = rect_top(&menu, 74);
+    come_begin(COME_LEFT, place, motion(EASE_OUT, since_open, motion_turn(i, 3), .25f));
+    if (ui_press(B_FIRST + i, rect_inset(place, 6), text_get(NAMES[i]), i == 0)) {
+        transition_start(TRANSITION_BANDS, rect_middle(place), ui_style.main, SCREENS[i]);
+    }
+    come_end();
+}
+```
+
+- What comes from a place goes back to it. Onwards from the right, backwards from the left: `TRANSITION_BANDS` and `TRANSITION_BACK`.
+- **One** movement for each thing. If it slides, turns and shines, it only bothers.
+- Whoever plays never waits for an animation the second time that they see it.
+- `settings.calm` already takes the big movements away, if you use these pieces.
+
+## It can be read
+
+- `ui_style.size` of 22 is good; 18 is the least on a computer, and 26 on a television or a phone. Titles, twice as big as the rest.
+- `color_contrast()` of 4.5 at least between letters and what is behind them, and 3 if they are big.
+- Two sizes of letters and two weights on each screen. Not five.
+- Texts in another language are a third longer: leave them room, and try them all.
+- Everything is lined up with something, and the gaps are always 8, 16, 24 or 40.
+
+## Any screen
+
+Read `references/screens.md` before deciding where things go. The short version: cut everything from `layout_screen()`, never write 1280 or 720, and look at it in these five:
+
+`1280x720`, `1280x800` (handheld consoles), `1000x700`, `2560x1080` and, if `.tall` is true, `540x960`.
+
+## Check it
+
+- [ ] With the arrows alone, all of it can be reached, and never does what is selected get lost: `play` with `down` ten times, and look at `selected`.
+- [ ] With the mouse alone too, and with a finger: nothing smaller than `layout_finger()`.
+- [ ] The five sizes. Nothing cut, nothing over something else.
+- [ ] The three languages.
+- [ ] A picture with `film` in the middle of a transition: it is understood.
+- [ ] Somebody who has never seen it starts a game without asking.

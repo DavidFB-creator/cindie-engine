@@ -60,4 +60,4 @@ As a start: the first time, somebody who does not know the game should last more
 
 ## What you cannot know
 
-Whether it is fun, whether a joke is good, and how it feels in the hand. Say it, and ask a person with `start` and `shown: true`. What you have not tried is not "done": say which it is.
+Whether it is fun, whether a joke is good, and how it feels in the hand. Say it, and ask a person, if there is one there: `start` with `shown: true` opens a window for them. What you have not tried is not "done": say which it is.

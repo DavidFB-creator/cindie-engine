@@ -92,10 +92,17 @@ typedef enum { FONT_REGULAR, FONT_BOLD } Font;
 typedef enum { ALIGN_LEFT, ALIGN_CENTER, ALIGN_RIGHT } Align;
 
 /**
- * What can be seen, in design units. 1280 x 720 always fits, centred; a window with another shape shows more at the
- * sides, or above and below, so x can start below 0.
+ * What can be seen, in design units. The space of the game, 1280 x 720, always fits, centred; a window with another shape shows more at
+ * the sides, or above and below, so x can start below 0.
  */
 extern Rect view_area;
+/**
+ * The part of view_area where nothing gets in the way: without the notch of a phone, its round corners or the edges of a television.
+ * What is behind goes everywhere; what is read or touched, only here.
+ */
+extern Rect safe_area;
+/** The size that always fits: 1280 x 720 or, on a tall screen and only if GfxSetup.tall is true, 720 x 1280. */
+extern Vec2 design_size;
 /** Pixels in a design unit. */
 extern float pixels_per_unit;
 
@@ -157,6 +164,22 @@ int curve_arc(Vec2 *out, float x, float y, float radius_x, float radius_y, float
 void text_draw(
     Font font, float size, float spacing, float x, float center_y, Align align, Color color, const char *text);
 float text_width(Font font, float size, float spacing, const char *text); ///< how wide text_draw() would write it
+/**
+ * @brief Writes a text in as many lines as it needs, without cutting the words. A line can also be ended with a \n.
+ * @param font typeface
+ * @param size size of the letters
+ * @param x its left side, its middle or its right side, depending on align
+ * @param y its top
+ * @param width how wide it can be
+ * @param align which part of each line is at x
+ * @param color colour
+ * @param text the text, in UTF-8
+ * @param letters how many of its letters are seen, for texts that come out little by little; -1 for all of them
+ * @return how high all of it is, also what is not seen yet: with letters at 0, it is only measured
+ */
+float text_block(
+    Font font, float size, float x, float y, float width, Align align, Color color, const char *text, int letters);
+int text_letters(const char *text); ///< how many letters a text has: for text_block()
 /** Can the typeface draw this letter? It says no to emoji and to alphabets that it does not have. */
 bool text_has_letter(Uint32 letter);
 
@@ -169,6 +192,8 @@ bool text_has_letter(Uint32 letter);
 typedef struct {
     const char *font[2]; ///< the files of FONT_REGULAR and FONT_BOLD, inside assets
     int triangles; ///< the most in a picture, or 0 for DEFAULT_TRIANGLES
+    bool
+        tall; ///< the game also knows how to be seen on a screen higher than wide, such as a phone: then it has 720 x 1280
 } GfxSetup;
 
 /** Gets the graphics card and the letters ready; if not, SDL_GetError() says why. */
@@ -185,6 +210,8 @@ extern void (*text_drawn)(const char *text, Rect area);
 void gfx_moment(float time, bool calm);
 /** Where a point of the window, in pixels, is in design units: also with screen_effects.curve. */
 Vec2 gfx_from_window(float x, float y);
+/** How much of the window cannot be used, in pixels: left, top, right and bottom. */
+void gfx_safe(int left, int top, int right, int bottom);
 /** Starts a picture of this many pixels; false if nothing can be drawn now. */
 bool gfx_frame_begin(int width, int height);
 /** Shows it over this colour or, if png is not NULL, saves it there as a PNG. */

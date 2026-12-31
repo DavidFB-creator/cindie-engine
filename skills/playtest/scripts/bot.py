@@ -13,7 +13,7 @@
 Without a game yet, it can also make it and build it:
 
     game = Player("/path/to/cindie-engine")
-    game.use("new_game", folder="/path/to/my-game", name="My game")
+    game.use("new_game", folder="/path/to/my-game", name="My game", letters="smooth")
     game.build("/path/to/my-game")                   # what is wrong comes as a RuntimeError
     game.start("/path/to/my-game")
 
@@ -58,7 +58,8 @@ class Player:
         pictures = [base64.b64decode(c["data"]) for c in content["content"] if c["type"] == "image"]
         try:
             says = json.loads(says)
-            says.setdefault("notes", [])
+            for kind, nothing in (("notes", []), ("buttons", []), ("texts", []), ("values", {})):  # what there is none of is not said
+                says.setdefault(kind, nothing)
         except (ValueError, AttributeError):
             pass
         return says, pictures

@@ -29,6 +29,10 @@ typedef unsigned char BYTE;
 #include "stb_image_write.h"
 
 Rect view_area;
+Rect safe_area;
+Vec2 design_size = {1280, 720};
+static bool can_be_tall; ///< see GfxSetup.tall
+static int unsafe[4]; ///< see gfx_safe()
 float pixels_per_unit = 1;
 static SDL_Window *window; ///< where it is shown
 static SDL_GPUGraphicsPipeline *draw_pipelines[ON_COUNT][2]; ///< to draw; the second ones give light
@@ -183,6 +187,7 @@ static SDL_GPUDevice *open_card(void) {
 
 /** @brief Gets the graphics card and everything else ready. */
 bool gfx_init(SDL_Window *main, const GfxSetup *setup) {
+    can_be_tall = setup->tall;
     window = main;
     inside.device = open_card();
     if (!inside.device || !SDL_ClaimWindowForGPUDevice(inside.device, main)) {
@@ -261,16 +266,28 @@ void gfx_moment(float time, bool calm) {
     inside.calm = calm;
 }
 
-/** @brief Starts a picture, and works out the scale so that 1280 x 720 fits. */
+/** @brief How much of the window cannot be used. */
+void gfx_safe(int left, int top, int right, int bottom) {
+    unsafe[0] = left;
+    unsafe[1] = top;
+    unsafe[2] = right;
+    unsafe[3] = bottom;
+}
+
+/** @brief Starts a picture, and works out the scale so that the space of the game fits. */
 bool gfx_frame_begin(int width, int height) {
     if (width < 8 || height < 8 || !answers()) {
         return false;
     }
-    pixels_per_unit = SDL_min((float)width / 1280, (float)height / 720);
+    design_size = can_be_tall && height > width ? (Vec2){720, 1280} : (Vec2){1280, 720};
+    pixels_per_unit = SDL_min((float)width / design_size.x, (float)height / design_size.y);
     view_area.w = (float)width / pixels_per_unit;
     view_area.h = (float)height / pixels_per_unit;
-    view_area.x = (1280 - view_area.w) * .5f;
-    view_area.y = (720 - view_area.h) * .5f;
+    view_area.x = (design_size.x - view_area.w) * .5f;
+    view_area.y = (design_size.y - view_area.h) * .5f;
+    float left = (float)unsafe[0] / pixels_per_unit, top = (float)unsafe[1] / pixels_per_unit;
+    safe_area = (Rect){view_area.x + left, view_area.y + top, view_area.w - left - (float)unsafe[2] / pixels_per_unit,
+        view_area.h - top - (float)unsafe[3] / pixels_per_unit};
     letters_begin();
     layers_begin();
     batches_begin(width, height);

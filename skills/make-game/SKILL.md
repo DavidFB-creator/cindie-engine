@@ -11,12 +11,13 @@ You can build it, play it, look at it and listen to it yourself. So the person d
 ## The way
 
 1. **One sentence.** Write what the player does over and over, and why it is hard: "a ghost catches coins and runs away from bombs, that come faster and faster". If you cannot, the idea is not ready. Ask one question at most, and only if the answer changes the game.
-2. **Start from something that works.** `new_game`, then `build` and `start`. The engine has to be beside it, with its submodules; the tool says what to do if it is not.
-3. **Read before writing.** `read_docs` with `guide`, and then a whole game: `platforms` if it has a map or somebody that jumps, and `ghost` if not (`examples/caves/main.c` and `examples/ghost/main.c`). Most of what you need is already there. Do not guess the name of a function: ask `read_docs` for it, and if it does not exist it says which one does.
+   Then read `genres`, and its page: the loop, the first numbers, and what goes wrong nearly always.
+2. **Start from something that works.** `new_game`, with `smooth` or `pixel` letters, then `build` and `start`. The engine has to be beside it, with its submodules; the tool says what to do if it is not.
+3. **Read before writing.** `read_docs` with `guide`, and then a whole game: the one that is most like yours: `ghost` (one screen), `platforms` (a map, a hero, a camera), `neon` (from above, with hordes), `cards` (by turns) or `interface` (menus). They are in `examples`. Most of what you need is already there. Do not guess the name of a function: ask `read_docs` for it, and if it does not exist it says which one does.
 4. **The toy first.** Only the thing that is done over and over, with squares for drawings. Play it. If moving a square is not nice yet, drawings will not save it.
 5. **Then a game around it:** how it starts, how it gets harder, how it is won or lost, and how to play again without waiting.
-6. **Then how it looks, sounds and feels.** Not before.
-7. **Show it** with `start` and `shown: true`, and say in one line what you want to know: "is the jump too high?" is better than "do you like it?".
+6. **Then how it looks, sounds and feels.** Not before, and with a style of its own: `art-direction`.
+7. **Show it**, if there is somebody at the computer who wants to see it, with `start` and `shown: true`. If not, leave a picture and how to open it. Say in one line what you want to know: "is the jump too high?" is better than "do you like it?".
 
 Do 4 to 6 in small steps, and after each one: `build`, `play`, look at the picture. Never write for an hour and then build.
 
@@ -24,11 +25,15 @@ Do 4 to 6 in small steps, and after each one: `build`, `play`, look at the pictu
 
 | For | Use |
 |---|---|
-| drawings, sheets, icons | `pixel-art` |
+| the loop and the first numbers of its kind of game | `genres` |
+| how it looks: colours, shapes, light | `art-direction` |
+| drawings in pixels | `pixel-art` |
+| menus, points, options, transitions, and any screen | `game-ui` |
 | maps, jumps, how hard it is | `level-design` |
 | it works, but it is dull to touch | `game-feel` |
 | effects and music | `sound` |
 | finding what is wrong, bots, tests | `playtest` |
+| it grows, or something is written twice | `clean-code` |
 
 ## How the code is put together
 
@@ -66,7 +71,7 @@ static void frame(void) {
 - [ ] After losing, one press starts again, but not at once: if jump is also `ok`, the button comes out after half a second, or nobody sees how it ended. `appear(since_end, .5f, .3f)`, with the seconds since the end.
 - [ ] The first ten seconds explain it without a wall of text.
 - [ ] It can be played with the keyboard and with a gamepad, and the menus also with the mouse.
-- [ ] You have looked at it at 1280x720 and in another shape, such as `size: "1000x700"`.
+- [ ] You have looked at it at 1280x720 and in other shapes, such as `size: "1000x700"` and `"2560x1080"`: see `game-ui`.
 - [ ] Nothing behind hides the points or the lives, and what is good and what is bad are told apart at a glance.
 - [ ] It does not look like the examples: its place, its colours and its hero are its own.
 - [ ] There is always something to do: never more than two seconds without having to decide anything.

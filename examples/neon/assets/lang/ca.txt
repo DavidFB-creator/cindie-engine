@@ -1,0 +1,14 @@
+how = Mou-te. Dispara sola
+choose = Tria
+lost = S'ha acabat
+fallen = Abatuts
+best = Rècord
+again = Un altre cop
+faster = Ràfega
+faster_is = Dispara un quart més sovint
+more = Més
+more_is = Un tret més cada vegada
+quicker = Lleugera
+quicker_is = La nau va més de pressa
+heart = Vida
+heart_is = Una vida més

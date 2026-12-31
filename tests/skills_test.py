@@ -25,6 +25,7 @@ skills = sorted((ENGINE / "skills").glob("*/SKILL.md"))
 names = {p.parent.name for p in skills}
 code = "\n".join(p.read_text(encoding="utf-8") for p in (ENGINE / "src").rglob("*.h"))
 for path in skills:
+    pages = sorted(path.parent.glob("references/*.md"))
     text, name = path.read_text(encoding="utf-8"), path.parent.name
     head = re.match(r"---\n(.*?)\n---\n", text, re.S)
     fields = dict(line.split(": ", 1) for line in head[1].splitlines()) if head else {}
@@ -32,11 +33,15 @@ for path in skills:
     check(fields.get("name") == name and re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name) is not None, f"{name}: it is called as its folder")
     check(40 < len(says) <= 1024 and "Use it" in says and "<" not in says and ": " not in says, f"{name}: it says what it does and when to use it")
     check(len(text.splitlines()) < 300, f"{name}: it is short")
-    lost = [s for s in re.findall(r"`(?:python )?(scripts/[\w.]+)", text) if not (path.parent / s).exists()]
+    told = text
+    text += "".join(p.read_text(encoding="utf-8") for p in pages)
+    lost = [f"references/{p.name} in its own list" for p in pages if f"references/{p.name}" not in told]
+    lost += [s for s in re.findall(r"`(references/[\w.]+)`", told) if not (path.parent / s).exists()]
+    lost += [s for s in re.findall(r"`(?:python )?(scripts/[\w.]+)", text) if not (path.parent / s).exists()]
     lost += [s for s in re.findall(r"`((?:examples|art|docs)/[\w/.]+\.\w+)`", text) if not s.endswith(("draw.py",)) and not (ENGINE / s).exists()]
-    called = set(re.findall(r"\b((?:draw|text|image|transform|ui|sound|music|settings|tiles|tile_map|tile_set|camera|sprite|particles|door|chance|confetti|note)_[a-z_]+)\(", text))
+    called = set(re.findall(r"\b((?:draw|text|image|transform|ui|sound|music|settings|tiles|tile_map|tile_set|camera|sprite|particles|door|chance|confetti|note|motion|come|transition|layout|rect|paths|count|color|input|spring|curve|player_file)_[a-z_]+)\(", text))
     lost += [f + "()" for f in called if not re.search(rf"\b{f}\(", code)]
-    lost += [e for e in re.findall(r"\bEFFECT_[A-Z]+|\bCOLOR_[A-Z]+", text) if e not in code]
+    lost += [e for e in re.findall(r"\b(?:EFFECT|COLOR|EASE|COME|TRANSITION|TILE)_[A-Z]+", text) if e not in code]
     check(not lost, f"{name}: what it names exists" + "".join(f", but not {s}" for s in lost))
 check(all(f"`{n}`" in (ENGINE / "skills/make-game/SKILL.md").read_text(encoding="utf-8") for n in names - {"make-game"}), "make-game speaks of all the others")
 

@@ -196,3 +196,28 @@ void tiles_move(const TileMap *map, TileBody *body, float dt) {
     }
     move_down(map, body, body->speed_y * dt);
 }
+
+/** @brief Is there nothing solid between two places? It goes from tile to tile along the line, without missing any. */
+bool tiles_sees(const TileMap *map, float x0, float y0, float x1, float y1) {
+    int column = tiles_index(map, x0), row = tiles_index(map, y0), last_column = tiles_index(map, x1),
+        last_row = tiles_index(map, y1);
+    float far_x = fabsf(x1 - x0), far_y = fabsf(y1 - y0);
+    int way_x = x1 > x0 ? 1 : -1, way_y = y1 > y0 ? 1 : -1;
+    // how much of the line is left until the next column and the next row
+    float next_x = far_x > 0 ? ((float)(column + (way_x > 0)) * map->size - x0) * (float)way_x / far_x : 2;
+    float next_y = far_y > 0 ? ((float)(row + (way_y > 0)) * map->size - y0) * (float)way_y / far_y : 2;
+    int most = abs(last_column - column) + abs(last_row - row);
+    for (int i = 0; i <= most && i < 2 * MAX_TILES; i++) {
+        if (tiles_kind(map, column, row) == TILE_SOLID) {
+            return false;
+        }
+        if (next_x < next_y) {
+            column += way_x;
+            next_x += map->size / far_x;
+        } else {
+            row += way_y;
+            next_y += far_y > 0 ? map->size / far_y : 2;
+        }
+    }
+    return true;
+}

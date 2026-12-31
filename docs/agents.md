@@ -32,7 +32,7 @@ Then ask for a game: *"Make a game in ../moon where a ghost jumps between planet
 
 | Tool | What it does |
 |---|---|
-| `new_game` | starts a game that already works |
+| `new_game` | makes a game that is ready to be built, and has no style yet |
 | `read_docs` | gives the guide, the rules, any header, or looks for a word in all of them |
 | `build` | builds it, and says what is wrong with its file and its line. The first time takes minutes, so it says how it goes instead of making the agent wait |
 | `start` | opens it: without a window for the agent, or with one for you |
@@ -60,11 +60,15 @@ Tools say what can be done. Skills say how to do it well. They are texts that an
 | Skill | For | Script |
 |---|---|---|
 | [`make-game`](../skills/make-game/SKILL.md) | going from an idea to a whole game | |
+| [`genres`](../skills/genres/SKILL.md) | the loop, the first numbers and the usual mistakes of eleven kinds of games | |
+| [`art-direction`](../skills/art-direction/SKILL.md) | choosing a look that is only of that game | |
+| [`game-ui`](../skills/game-ui/SKILL.md) | menus, points, options, transitions, and any screen | |
 | [`pixel-art`](../skills/pixel-art/SKILL.md) | drawings, animations and tiles, written as code | `pixels.py` draws them |
 | [`level-design`](../skills/level-design/SKILL.md) | maps, how hard they are, and levels by chance | `check_map.py` says if a map can be finished |
 | [`game-feel`](../skills/game-feel/SKILL.md) | making it nice to touch | |
 | [`sound`](../skills/sound/SKILL.md) | effects and music | `effects.py` makes effects of an old console |
 | [`playtest`](../skills/playtest/SKILL.md) | finding what is wrong, and tests | `bot.py` plays on its own |
+| [`clean-code`](../skills/clean-code/SKILL.md) | keeping it easy to change: nothing written twice | |
 
 A new game has an `AGENTS.md` that says where they are, so any agent that opens its folder finds them.
 

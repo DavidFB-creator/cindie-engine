@@ -1,0 +1,66 @@
+/**
+ * @file widgets.h
+ * @brief The pieces of a menu: panels, buttons, switches, sliders, choices, bars and tips, all of them dressed with the style of the game.
+ *
+ * Each game says once how its interface looks, in ui_style, and all of its screens look as if they were from the same hand. They work with
+ * the mouse, the keyboard, a gamepad and a finger, and what is selected is always seen.
+ */
+#pragma once
+#include "draw/ui.h"
+
+/** @brief How the interface of a game looks. */
+typedef struct {
+    Color panel; ///< what is behind the pieces
+    Color line; ///< around the panels and the pieces; with a at 0, there is none
+    Color button; ///< a button, and the track of the sliders
+    Color main; ///< the button that matters the most on a screen, and what is on or full
+    Color on_main; ///< letters over main
+    Color letters; ///< letters over the panels and over the buttons
+    Color quiet; ///< what matters less
+    Color focus; ///< around what is selected: it has to be seen over all of the others
+    float radius; ///< how round the corners are
+    float thick; ///< how thick the lines are
+    float pixel; ///< if it is not 0, the corners go in steps of this size, as in pixel art, and radius is not used
+    float size; ///< size of the letters: 18 is the least that is read well far from the screen
+} UiStyle;
+
+extern UiStyle ui_style; ///< the game changes it in start()
+
+/** The colours of a style from only four: what is behind, the letters, what matters and what is selected. The rest are mixed. */
+UiStyle ui_style_from(Color panel, Color letters, Color main, Color focus);
+/** How well two colours are told apart, from 1 to 21. For letters, 4.5 at least. */
+float color_contrast(Color a, Color b);
+
+void ui_panel(Rect area); ///< a panel, to put things on it
+/** A button with the style; the main one is the one that nearly everybody will press. True if it has just been pressed. */
+bool ui_press(int id, Rect area, const char *text, bool main);
+
+// ---------- rows: what it is on the left, and how it is on the right. All of the row can be touched
+
+bool ui_switch(int id, Rect area, const char *label,
+    int *on); ///< something that is on or off, 1 or 0; true if it has just changed
+/** A number between two; it is dragged, or changed with the arrows. True if it has just changed. */
+bool ui_slider(int id, Rect area, const char *label, int *value, int least, int most);
+/** One of several things, of which only the one of now is seen. -1 or 1 if the one before or the next has just been asked for. */
+int ui_choice(int id, Rect area, const char *label, const char *now);
+
+// ---------- what is not pressed
+
+/**
+ * @brief A bar, such as the life. When it goes down, what has been lost stays for a moment in another colour, so that the blow is seen.
+ * @param area where it is
+ * @param part how full it is, from 0 to 1
+ * @param late what is kept from one picture to the next: the game only has to give it a number that lasts
+ * @param color its colour
+ */
+void ui_bar(Rect area, float part, float *late, Color color);
+void ui_tip(Rect near, const char *text); ///< a note beside something, that never goes out of the screen
+/**
+ * @brief A whole screen of options, the ones that all games need: volumes, full screen, less motion and language. They are saved.
+ *
+ * Show it while the player wants, over anything; before, ui_block(true) for the buttons that are under it, and after them ui_block(false).
+ * @param first_id its first number; it uses 10 from there on
+ * @param area where; 560 x 520 is enough
+ * @return true when the player closes it
+ */
+bool ui_options(int first_id, Rect area);
