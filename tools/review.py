@@ -95,6 +95,8 @@ def how_it_reads(picture, text):
             for i, c in enumerate(row):  # what is three or four pixels away from a letter: closer than that, it is its soft edge
                 if not near[i] and not any(near[max(i - 2, 0) : i + 3]) and any(near[k] for k in (i - 4, i - 3, i + 3, i + 4) if 0 <= k < len(row)):
                     beside.append(c)
+        if any(ord(c) >= 0x2E80 for c in text["says"]):  # in the letters of the East all is edge: what is behind is what is around them
+            beside = [picture.at(x, y) for x in range(left, right) for y in (max(y0 - 3, 0), min(y1 + 2, picture.h - 1))]
         count = inks + len(others)
         if not count:
             continue

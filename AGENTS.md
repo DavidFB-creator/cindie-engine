@@ -73,6 +73,8 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | change what an agent knows | `skills/`, one folder for each; `tests/skills_test.py` checks that what they name exists |
 | change what is seen at once when a file is saved | `src/run/live.c`, and who watches the files, `src/platform/asset.c`; its test is `tests/live_test.py` |
 | add something to `Game` | `src/run/engine.h` and `engine.c` |
+| change what the screens of the engine say | `src/base/own_texts.c`; its test is `tests/languages_test.py` |
+| change where missing letters come from | `src/graphics/borrowed.c`, and which ones, `src/platform/system_fonts.c` |
 | add a setting for all games | `Settings` and `list`, in `src/base/settings.c` |
 | change the logo, the drawings or the letters | `art/sprites.py` and `art/font.py`, which draw them with `skills/pixel-art/scripts/pixels.py`; their colours are those of the whole project |
 | change what is given to people | `tools/package.py`, and `tools/release.yml` for GitHub; its test is `tests/package_test.py` |

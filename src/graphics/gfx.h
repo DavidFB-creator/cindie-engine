@@ -210,6 +210,8 @@ typedef struct {
 
 /** Gets the graphics card and the letters ready; if not, SDL_GetError() says why. */
 bool gfx_init(SDL_Window *main, const GfxSetup *setup);
+void gfx_wait_letters(bool on); ///< a letter that has to be looked for in the system is always there at once: for tests
+void gfx_language(const char *code); ///< the language of the game, to know how the letters of the East are drawn
 void gfx_quit(void); ///< gives everything back
 bool gfx_set_vsync(bool on); ///< waits for the screen or not; false if it cannot
 SDL_GPUDevice *gfx_device(void); ///< the graphics card, for SDL

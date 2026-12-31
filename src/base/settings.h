@@ -5,8 +5,41 @@
 #pragma once
 #include <stdbool.h>
 
-/** @brief The languages. */
-enum { LANG_EN, LANG_ES, LANG_CA, LANG_COUNT };
+/** @brief The languages. A game has those whose texts are in assets/lang, with the code of each one: en.txt, fr.txt, zh-TW.txt... */
+enum {
+    LANG_EN, ///< English
+    LANG_ES, ///< Castellano
+    LANG_CA, ///< Català
+    LANG_GL, ///< Galego
+    LANG_EU, ///< Euskara
+    LANG_FR, ///< Français
+    LANG_DE, ///< Deutsch
+    LANG_IT, ///< Italiano
+    LANG_PT, ///< Português
+    LANG_NL, ///< Nederlands
+    LANG_SV, ///< Svenska
+    LANG_DA, ///< Dansk
+    LANG_NB, ///< Norsk
+    LANG_FI, ///< Suomi
+    LANG_PL, ///< Polski
+    LANG_CS, ///< Čeština
+    LANG_SK, ///< Slovenčina
+    LANG_HU, ///< Magyar
+    LANG_RO, ///< Română
+    LANG_HR, ///< Hrvatski
+    LANG_TR, ///< Türkçe
+    LANG_EL, ///< Ελληνικά
+    LANG_BG, ///< Български
+    LANG_RU, ///< Русский
+    LANG_UK, ///< Українська
+    LANG_VI, ///< Tiếng Việt
+    LANG_ID, ///< Bahasa Indonesia
+    LANG_JA, ///< 日本語
+    LANG_ZH, ///< 简体中文
+    LANG_ZH_TW, ///< 繁體中文
+    LANG_KO, ///< 한국어
+    LANG_COUNT ///< how many there are; the next ones go at the end, because the number is what is kept
+};
 
 /** The lowest limit of frames per second: below it, the games are not smooth. */
 #define FPS_MIN 30
@@ -49,6 +82,8 @@ char *player_file_read(const char *name);
 bool player_file_write(const char *name, const char *text);
 bool player_file_erase(const char *name); ///< takes one away; true if it is not there any more
 
-const char *language_code(int lang); ///< "en", "es" or "ca"
+const char *language_code(int lang); ///< such as "en", which is the name of its file
 const char *language_name(int lang); ///< what it is called in itself
+bool language_there(int lang); ///< does the game have its texts?
+int language_next(int way); ///< the next one that the game has, after the one in use, or the one before if way is -1
 void language_set(int lang); ///< changes the language of the game

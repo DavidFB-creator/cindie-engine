@@ -409,7 +409,15 @@ There are 16 places, and [`ui_saves()`](../src/draw/widgets.h) is the whole scre
 
 They go next to the program on Windows or, if nothing can be written there, in the folder of the player; on Linux, in `~/.local/share/ID/`. For any other file, `player_file_write()`.
 
-Texts are in `assets/lang/en.txt`, `es.txt` and `ca.txt`, with a line for each one, such as `play = Play`; `text_get("play")` gives it in the language of the player. What is missing stays in English, and `\n` ends a line.
+### Languages
+
+Texts are in `assets/lang`, a file for each language: `en.txt`, `es.txt`, `fr.txt`, `ja.txt`, `zh-TW.txt`... with a line for each text, such as `play = Play`; `text_get("play")` gives it in the language of the player. What is missing stays in English, and `\n` ends a line. To have one more, it is enough with its file: there are 31, which are in [`base/settings.h`](../src/base/settings.h).
+
+The screens of the engine, such as the options, already speak thirteen: English, Spanish, Catalan, Galician, French, German, Italian, Portuguese, Polish, Russian, Japanese, Chinese and Korean. To say something in another way, its key goes in the same file: `own.options = Settings`. They are in [`base/own_texts.h`](../src/base/own_texts.h).
+
+![The options and the controls in English, German, Russian, Japanese and Chinese](languages.webp)
+
+**Letters that your typefaces do not have** come from those of the computer of whoever plays, also in what they write. If you want them to be yours, put a typeface that has them. Without spaces, as in Japanese, lines are cut where they can be. **What it does not do yet:** alphabets whose letters join or that go from right to left, such as Arabic, Hebrew, Hindi or Thai.
 
 ## Playing with others
 

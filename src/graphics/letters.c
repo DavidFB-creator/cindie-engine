@@ -8,11 +8,15 @@
 #include <string.h>
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"
+#undef STB_TRUETYPE_IMPLEMENTATION // borrowed.h only wants its names
+
+#include "graphics/borrowed.h"
 
 static SDL_GPUTransferBuffer *atlas_upload; ///< the way to the graphics card
 static stbtt_fontinfo fonts[2]; ///< the typefaces, in the order of Font
 static Uint8 *font_data[2]; ///< their files, which have to stay in memory
 static float capital_height[2]; ///< how tall an H is in each one, in its own units
+static float em_ratio[2]; ///< for each typeface, from one measure to the other
 static Uint8 *atlas; ///< the letters, one byte for each pixel, before they are sent
 static int free_x; ///< where the next letter goes in the texture
 static int free_y; ///< the same, downwards
@@ -66,7 +70,8 @@ static Uint32 utf8(const char **s) {
 
 /** @brief Does the main typeface have this letter? */
 bool text_has_letter(Uint32 letter) {
-    return stbtt_FindGlyphIndex(&fonts[0], (int)letter) != 0;
+    bool later;
+    return stbtt_FindGlyphIndex(&fonts[0], (int)letter) || borrowed_for(letter, &later);
 }
 
 /**
@@ -77,9 +82,6 @@ bool text_has_letter(Uint32 letter) {
  * @return where it is
  */
 static Glyph *glyph(Font font, int pixels, Uint32 letter) {
-    if (letter > 0x24F && !stbtt_FindGlyphIndex(&fonts[font], (int)letter)) {
-        letter = '?'; // the typeface does not have it: all of them take a single place
-    }
     Uint32 key = ((Uint32)font << 31) | ((Uint32)pixels << 18) | (letter & 0x3FFFF), slot = (key * 2654435761u) >> 20;
     while (glyphs[slot].used && glyphs[slot].key != key) {
         slot = (slot + 1) & 4095;
@@ -88,11 +90,30 @@ static Glyph *glyph(Font font, int pixels, Uint32 letter) {
     if (made->used) {
         return made;
     }
-    float scale = stbtt_ScaleForPixelHeight(&fonts[font], (float)pixels);
+    const stbtt_fontinfo *from = &fonts[font];
+    float scale = stbtt_ScaleForPixelHeight(from, (float)pixels);
+    if (letter > 0x7F && !stbtt_FindGlyphIndex(from, (int)letter)) {
+        bool later;
+        from = borrowed_for(letter, &later);
+        if (!from) {
+            made = glyph(font, pixels, '?');
+            if (!later) { // nobody has it: it is not looked for again
+                SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION, "no typeface has the letter %X", (unsigned)letter);
+                glyphs[slot] = *made;
+                glyphs[slot].key = key;
+                glyph_count++;
+            }
+            return made;
+        }
+        scale = stbtt_ScaleForMappingEmToPixels(from, (float)pixels / em_ratio[font]);
+    }
     int advance, left, x0, y0, x1, y1;
-    stbtt_GetCodepointHMetrics(&fonts[font], (int)letter, &advance, &left);
-    stbtt_GetCodepointBitmapBox(&fonts[font], (int)letter, scale, scale, &x0, &y0, &x1, &y1);
-    int w = x1 - x0, h = y1 - y0;
+    stbtt_GetCodepointHMetrics(from, (int)letter, &advance, &left);
+    stbtt_GetCodepointBitmapBox(from, (int)letter, scale, scale, &x0, &y0, &x1, &y1);
+    int thicker = from != &fonts[font] && font == FONT_BOLD ? SDL_max((pixels + 11) / 22, 1)
+                                                            : 0; // those that are borrowed are never bold
+    int w = x1 - x0 + thicker, h = y1 - y0;
+    w = x1 > x0 ? w : 0;
     if (free_x + w + 2 > ATLAS_W) {
         free_x = 0;
         free_y += row_height + 2;
@@ -105,10 +126,19 @@ static Glyph *glyph(Font font, int pixels, Uint32 letter) {
     atlas_full = atlas_full || free_y > ATLAS_H - 800 || // a single new screen, at 4K, can need nearly that
                  glyph_count > 3400;
     glyph_count++;
-    *made = (Glyph){key, (short)free_x, (short)free_y, (short)w, (short)h, (short)x0, (short)y0, advance * scale, true};
+    *made = (Glyph){key, (short)free_x, (short)free_y, (short)w, (short)h, (short)x0, (short)y0,
+        (float)advance * scale + (float)thicker, true};
     if (w > 0 && h > 0) {
-        stbtt_MakeCodepointBitmap(
-            &fonts[font], atlas + free_y * ATLAS_W + free_x, w, h, ATLAS_W, scale, scale, (int)letter);
+        Uint8 *to = atlas + free_y * ATLAS_W + free_x;
+        stbtt_MakeCodepointBitmap(from, to, w - thicker, h, ATLAS_W, scale, scale, (int)letter);
+        for (int y = 0; thicker && y < h; y++) { // each one is spread to its right
+            Uint8 *row = to + y * ATLAS_W;
+            for (int x = w - 1; x >= 0; x--) {
+                for (int k = 1; k <= thicker && k <= x; k++) {
+                    row[x] = SDL_max(row[x], row[x - k]);
+                }
+            }
+        }
         dirty_top = SDL_min(dirty_top, free_y);
         dirty_bottom = SDL_max(dirty_bottom, free_y + h);
         free_x += w + 2;
@@ -118,7 +148,6 @@ static Glyph *glyph(Font font, int pixels, Uint32 letter) {
 }
 
 // The design size is the CSS one: em. stb measures from ascender to descender.
-static float em_ratio[2]; ///< for each typeface, from one measure to the other
 
 /**
  * @brief The size in pixels of a letter at the current scale.
@@ -292,13 +321,40 @@ int text_letters(const char *text) {
     return count;
 }
 
+/** @brief Is it a letter of the East, which are written without spaces? A line can end between any two of them. */
+static bool is_wide(Uint32 letter) {
+    return (letter >= 0x2E80 && letter < 0xA4D0) || (letter >= 0xF900 && letter < 0xFB00) ||
+           (letter >= 0xFF00 && letter < 0xFFF0) || (letter >= 0x20000 && letter < 0x40000);
+}
+
+/** @brief Can a line end between these two letters? Not before what closes, nor after what opens. */
+static bool can_cut(Uint32 before, Uint32 after) {
+    static const Uint32 CLOSES[] = {0x3001, 0x3002, 0xFF0C, 0xFF0E, 0xFF01, 0xFF1F, 0xFF1A, 0xFF1B, 0xFF09, 0x300D,
+        0x300F, 0x3011, 0x30FC, 0x2026, 0x3083, 0x3085, 0x3087, 0x3063, 0x30E3, 0x30E5, 0x30E7, 0x30C3, '.', ',', '!',
+        '?', ')', ':', ';', '"'};
+    static const Uint32 OPENS[] = {0xFF08, 0x300C, 0x300E, 0x3010, '('};
+    bool can = is_wide(before) || is_wide(after);
+    for (size_t i = 0; i < SDL_arraysize(CLOSES); i++) {
+        can = can && after != CLOSES[i];
+    }
+    for (size_t i = 0; i < SDL_arraysize(OPENS); i++) {
+        can = can && before != OPENS[i];
+    }
+    return can;
+}
+
 /** @brief How many bytes of a text go in a line: as many whole words as fit, but one at least. */
 static size_t line_fits(Font font, float size, float width, const char *text) {
     char line[LINE_LONG];
     size_t good = 0;
-    for (size_t n = 0; n < LINE_LONG - 1; n++) {
-        bool ends = !text[n] || text[n] == '\n';
-        if (ends || text[n] == ' ') {
+    Uint32 before = 0;
+    for (const char *at = text; (size_t)(at - text) < LINE_LONG - 5;) {
+        size_t n = (size_t)(at - text);
+        bool ends = !*at || *at == '\n';
+        const char *next = at;
+        Uint32 letter = ends ? 0 : utf8(&next);
+        if (ends || letter == ' ' || (n && can_cut(before, letter))) {
+            SDL_memcpy(line, text, n);
             line[n] = 0;
             if (good && text_width(font, size, 0, line) > width) {
                 return good;
@@ -308,7 +364,8 @@ static size_t line_fits(Font font, float size, float width, const char *text) {
                 return n;
             }
         }
-        line[n] = text[n];
+        before = letter;
+        at = next;
     }
     return good ? good : LINE_LONG - 4;
 }

@@ -4,6 +4,8 @@
  */
 #include "base/settings.h"
 #include "base/text.h"
+#include "graphics/gfx.h"
+#include "platform/asset.h"
 #include <SDL3/SDL.h>
 #include <string.h>
 
@@ -18,6 +20,14 @@ typedef struct {
     int high; ///< the most
     int usual; ///< what it is the first time
 } Entry;
+
+/** The code of each language and what it is called in itself, in the order of LANG_. */
+static const char *const LANGUAGES[LANG_COUNT][2] = {{"en", "English"}, {"es", "Castellano"}, {"ca", "Català"},
+    {"gl", "Galego"}, {"eu", "Euskara"}, {"fr", "Français"}, {"de", "Deutsch"}, {"it", "Italiano"}, {"pt", "Português"},
+    {"nl", "Nederlands"}, {"sv", "Svenska"}, {"da", "Dansk"}, {"nb", "Norsk"}, {"fi", "Suomi"}, {"pl", "Polski"},
+    {"cs", "Čeština"}, {"sk", "Slovenčina"}, {"hu", "Magyar"}, {"ro", "Română"}, {"hr", "Hrvatski"}, {"tr", "Türkçe"},
+    {"el", "Ελληνικά"}, {"bg", "Български"}, {"ru", "Русский"}, {"uk", "Українська"}, {"vi", "Tiếng Việt"},
+    {"id", "Bahasa Indonesia"}, {"ja", "日本語"}, {"zh", "简体中文"}, {"zh-TW", "繁體中文"}, {"ko", "한국어"}};
 
 Settings settings = {.vsync = 1, .effects_volume = 8, .music_volume = 5, .rumble = 10};
 bool game_testing;
@@ -111,17 +121,18 @@ static void read_line(const char *line) {
 
 /** @brief The language of the computer, the first time. */
 static void guess_lang(void) {
-    int n = 0;
+    int n = 0, best = -1;
     SDL_Locale **had = SDL_GetPreferredLocales(&n);
-    for (int k = 0; had && k < n; k++) {
+    for (int k = 0; had && k < n && best < 0; k++) {
+        bool far_china = had[k]->country && (!strcmp(had[k]->country, "TW") || !strcmp(had[k]->country, "HK"));
         for (int l = 0; l < LANG_COUNT; l++) {
-            if (!SDL_strncasecmp(had[k]->language, language_code(l), 2)) {
-                settings.language = l;
-                SDL_free(had);
-                return;
-            }
+            bool same = !strcmp(had[k]->language, "zh") && far_china && language_there(LANG_ZH_TW) ? l == LANG_ZH_TW
+                        : !SDL_strcasecmp(had[k]->language, "no") ? l == LANG_NB
+                                                                  : !SDL_strcasecmp(had[k]->language, language_code(l));
+            best = same && (language_there(l) || !asset_ready()) ? l : best;
         }
     }
+    settings.language = best < 0 ? LANG_EN : best;
     SDL_free(had);
 }
 
@@ -142,17 +153,47 @@ void settings_load(const char *base) {
 
 /** @brief The code of a language, which is also the name of its files. */
 const char *language_code(int lang) {
-    return lang == LANG_ES ? "es" : lang == LANG_CA ? "ca" : "en";
+    return LANGUAGES[SDL_clamp(lang, 0, LANG_COUNT - 1)][0];
 }
 
 /** @brief What a language is called in itself. */
 const char *language_name(int lang) {
-    return lang == LANG_ES ? "Castellano" : lang == LANG_CA ? "Català" : "English";
+    return LANGUAGES[SDL_clamp(lang, 0, LANG_COUNT - 1)][1];
+}
+
+/** @brief Does the game have it? */
+bool language_there(int lang) {
+    static Sint8 known[LANG_COUNT]; // 1 is yes, and -1, no: its files do not come and go
+    if (lang < 0 || lang >= LANG_COUNT) {
+        return false;
+    }
+    if (!known[lang]) {
+        char path[40];
+        SDL_snprintf(path, sizeof path, "lang/%s.txt", language_code(lang));
+        void *file = asset_load(path, NULL);
+        known[lang] = file ? 1 : -1;
+        SDL_free(file);
+    }
+    return known[lang] > 0;
+}
+
+/** @brief The next one that the game has. */
+int language_next(int way) {
+    for (int i = 1; i <= LANG_COUNT; i++) {
+        int lang = ((settings.language + i * (way < 0 ? -1 : 1)) % LANG_COUNT + LANG_COUNT) % LANG_COUNT;
+        if (language_there(lang)) {
+            return lang;
+        }
+    }
+    return settings.language;
 }
 
 /** @brief Changes the language of the game. Whatever is missing in it stays in English. */
 void language_set(int lang) {
-    settings.language = SDL_clamp(lang, 0, LANG_COUNT - 1);
+    // without its files the game only says that they are missing, and that the engine knows how to say
+    settings.language = language_there(lang) || !asset_ready() ? SDL_clamp(lang, 0, LANG_COUNT - 1) : LANG_EN;
+    gfx_language(language_code(settings.language));
+    language_forget();
     language_load("en");
     if (settings.language != LANG_EN) {
         language_load(language_code(settings.language));

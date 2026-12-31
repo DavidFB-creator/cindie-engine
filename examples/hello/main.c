@@ -79,7 +79,7 @@ static void frame(void) {
     }
     if (ui_pixel_button(B_LANGUAGE, (Rect){124, 448, 200, 68}, 4, COLOR_BLUE, COLOR_WHITE, 25,
             language_name(settings.language), appear(time, .2f, .4f))) {
-        language_set((settings.language + 1) % LANG_COUNT);
+        language_set(language_next(1));
         sound_play(S_PRESS, .8f, 1);
         settings_save();
     }

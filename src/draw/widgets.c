@@ -4,6 +4,7 @@
  */
 #include "draw/widgets.h"
 #include "base/controls.h"
+#include "base/own_texts.h"
 #include "base/save.h"
 #include "base/layout.h"
 #include "base/text.h"
@@ -339,16 +340,9 @@ static bool save_row(int id, Rect row, int number, const SaveInfo *info, const c
 
 /** @brief The screen of the saved games. */
 int ui_saves(int first_id, Rect area, int from, int count, bool with_empty) {
-    enum { TITLE, EMPTY, BROKEN, ERASE, SURE, BACK, SAYS_COUNT };
-
-    static const char *const SAYS[LANG_COUNT][SAYS_COUNT] = {
-        [LANG_EN] = {"Saved games", "Empty", "It cannot be read", "Erase", "Sure?", "Back"},
-        [LANG_ES] = {"Partidas guardadas", "Vacía", "No se puede leer", "Borrar", "¿Seguro?", "Volver"},
-        [LANG_CA] = {"Partides desades", "Buida", "No es pot llegir", "Esborrar", "Segur?", "Tornar"}};
     static SaveInfo infos[SAVE_SLOTS];
     static float last_seen = -9; // they are files: they are only read when this comes out, and when one changes
     static int asks = -1; // the one that is going to be erased, if it is said again
-    const char *const *says = SAYS[SDL_clamp(settings.language, 0, LANG_COUNT - 1)];
     from = SDL_clamp(from, 0, SAVE_SLOTS - 1);
     count = SDL_clamp(count, 1, SAVE_SLOTS - from);
     bool again = SDL_fabsf(input.time - last_seen) > .3f;
@@ -360,7 +354,8 @@ int ui_saves(int first_id, Rect area, int from, int count, bool with_empty) {
     int chosen = SAVES_NONE;
     ui_panel(area);
     Rect in = rect_inset(area, 24), top = rect_top(&in, 58), low = rect_bottom(&in, 56);
-    text_draw(FONT_BOLD, ui_style.size * 1.5f, 0, top.x + 12, top.y + 22, ALIGN_LEFT, ui_style.letters, says[TITLE]);
+    text_draw(
+        FONT_BOLD, ui_style.size * 1.5f, 0, top.x + 12, top.y + 22, ALIGN_LEFT, ui_style.letters, text_own(OWN_SAVES));
     rect_bottom(&in, 12);
     for (int i = 0; i < count; i++) {
         Rect row = rect_inset(rect_cell(in, 1, count, 10, i), 0);
@@ -368,7 +363,7 @@ int ui_saves(int first_id, Rect area, int from, int count, bool with_empty) {
         if (info->here || info->broken) {
             Rect erase = rect_right(&row, 130);
             rect_right(&row, 10);
-            if (ui_press(first_id + 2 * i + 1, erase, says[asks == i ? SURE : ERASE], asks == i)) {
+            if (ui_press(first_id + 2 * i + 1, erase, text_own(asks == i ? OWN_SURE : OWN_ERASE), asks == i)) {
                 if (asks == i && save_erase(from + i)) {
                     *info = save_info(from + i);
                     ui_select(first_id + 2 * i);
@@ -376,8 +371,8 @@ int ui_saves(int first_id, Rect area, int from, int count, bool with_empty) {
                 asks = asks == i ? -1 : i;
             }
         }
-        if (save_row(
-                first_id + 2 * i, row, i + 1, info, says[info->broken ? BROKEN : EMPTY], info->here || with_empty)) {
+        if (save_row(first_id + 2 * i, row, i + 1, info, text_own(info->broken ? OWN_BROKEN : OWN_EMPTY),
+                info->here || with_empty)) {
             chosen = from + i;
             last_seen = -9; // it may be going to be written
         }
@@ -385,7 +380,7 @@ int ui_saves(int first_id, Rect area, int from, int count, bool with_empty) {
     if (asks >= 0 && ui_focus() != first_id + 2 * asks + 1) {
         asks = -1; // they have gone to something else
     }
-    if (ui_press(first_id + 38, rect_right(&low, 160), says[BACK], false) || input.back) {
+    if (ui_press(first_id + 38, rect_right(&low, 160), text_own(OWN_BACK), false) || input.back) {
         input.back = false;
         last_seen = -9;
         return SAVES_CLOSED;
@@ -430,51 +425,42 @@ static void control_place(int id, Rect area, int which, bool of_gamepad, const c
 
 /** @brief The screen where the controls are changed. */
 bool ui_controls(int first_id, Rect area) {
-    enum { TITLE, KEYS, PAD, WAIT, RUMBLE, ONCE, RESET, DONE, UP, DOWN, LEFT, RIGHT, SAYS_COUNT };
-
-    static const char *const SAYS[LANG_COUNT][SAYS_COUNT] = {
-        [LANG_EN] = {"Controls", "Keyboard", "Gamepad", "Press one…", "Vibration", "Press once, without holding",
-            "As before", "Done", "Up", "Down", "Left", "Right"},
-        [LANG_ES] = {"Controles", "Teclado", "Mando", "Pulsa una…", "Vibración", "Pulsar una vez, sin mantener",
-            "Como antes", "Listo", "Arriba", "Abajo", "Izquierda", "Derecha"},
-        [LANG_CA] = {"Controls", "Teclat", "Comandament", "Prem-ne una…", "Vibració", "Prémer un cop, sense mantenir",
-            "Com abans", "Fet", "Amunt", "Avall", "Esquerra", "Dreta"}};
     static int page;
-    const char *const *says = SAYS[SDL_clamp(settings.language, 0, LANG_COUNT - 1)];
     int waiting;
     bool pad, busy = control_waits(&waiting, &pad), changed = false;
     ui_panel(area);
     Rect in = rect_inset(area, 24), top = rect_top(&in, 58), low = rect_bottom(&in, 56), more = rect_bottom(&in, 104);
-    text_draw(FONT_BOLD, ui_style.size * 1.5f, 0, top.x + 12, top.y + 22, ALIGN_LEFT, ui_style.letters, says[TITLE]);
+    text_draw(FONT_BOLD, ui_style.size * 1.5f, 0, top.x + 12, top.y + 22, ALIGN_LEFT, ui_style.letters,
+        text_own(OWN_CONTROLS));
     float column = SDL_min(in.w * .27f, 170);
     text_draw(FONT_BOLD, ui_style.size * .85f, 0, in.x + in.w - column * 1.5f - 10, top.y + 26, ALIGN_CENTER,
-        ui_style.quiet, says[KEYS]);
+        ui_style.quiet, text_own(OWN_KEYBOARD));
     text_draw(FONT_BOLD, ui_style.size * .85f, 0, in.x + in.w - column * .5f, top.y + 26, ALIGN_CENTER, ui_style.quiet,
-        says[PAD]);
+        text_own(OWN_GAMEPAD));
     int all = controls_count() + 4, fit = SDL_max((int)(in.h / CONTROL_ROW), 1), pages = (all + fit - 1) / fit;
     page = SDL_clamp(page, 0, pages - 1);
     for (int i = page * fit; i < SDL_min(all, (page + 1) * fit); i++) {
         int which = i < controls_count() ? i : i - all; // first those of the game, and then those for moving
         Rect row = rect_top(&in, CONTROL_ROW), button = rect_inset(rect_right(&row, column), 3),
              key = rect_inset(rect_right(&row, column + 10), 3);
-        const char *does = which < 0 ? says[UP + which + 4] : text_get(control_name(which));
+        const char *does = which < 0 ? text_own((OwnText)(OWN_UP + which + 4)) : text_get(control_name(which));
         text_draw(FONT_REGULAR, ui_style.size, 0, row.x + 12, row.y + row.h / 2, ALIGN_LEFT, ui_style.letters, does);
-        control_place(first_id + 2 * i, key, which, false, does, says[WAIT]);
+        control_place(first_id + 2 * i, key, which, false, does, text_own(OWN_PRESS_ONE));
         if (which >= 0) {
-            control_place(first_id + 2 * i + 1, button, which, true, does, says[WAIT]);
+            control_place(first_id + 2 * i + 1, button, which, true, does, text_own(OWN_PRESS_ONE));
         }
     }
-    changed |= ui_slider(first_id + 70, rect_top(&more, 48), says[RUMBLE], &settings.rumble, 0, 10);
+    changed |= ui_slider(first_id + 70, rect_top(&more, 48), text_own(OWN_VIBRATION), &settings.rumble, 0, 10);
     if (changed) {
         input_rumble(0, .6f, .6f, .15f); // so that it is felt how much it is
     }
-    changed |= ui_switch(first_id + 71, rect_top(&more, 48), says[ONCE], &settings.press_once);
+    changed |= ui_switch(first_id + 71, rect_top(&more, 48), text_own(OWN_PRESS_ONCE), &settings.press_once);
     if (changed) {
         settings_save();
     }
-    bool done = ui_press(first_id + 72, rect_right(&low, 160), says[DONE], true);
+    bool done = ui_press(first_id + 72, rect_right(&low, 160), text_own(OWN_DONE), true);
     rect_right(&low, 12);
-    if (ui_press(first_id + 73, rect_right(&low, 180), says[RESET], false)) {
+    if (ui_press(first_id + 73, rect_right(&low, 180), text_own(OWN_AS_BEFORE), false)) {
         controls_reset();
     }
     if (pages > 1) {
@@ -496,14 +482,6 @@ bool ui_controls(int first_id, Rect area) {
 
 /** @brief A whole screen of options. */
 bool ui_options(int first_id, Rect area) {
-    static const char *const SAYS[LANG_COUNT][10] = {
-        [LANG_EN] = {"Options", "Effects", "Music", "Full screen", "Less motion", "Language", "Smooth picture", "Done",
-            "Controls", "Same in both ears"},
-        [LANG_ES] = {"Opciones", "Efectos", "Música", "Pantalla completa", "Menos movimiento", "Idioma",
-            "Imagen sin cortes", "Listo", "Controles", "Igual en los dos oídos"},
-        [LANG_CA] = {"Opcions", "Efectes", "Música", "Pantalla completa", "Menys moviment", "Idioma",
-            "Imatge sense talls", "Fet", "Controls", "Igual a les dues orelles"}};
-    const char *const *says = SAYS[SDL_clamp(settings.language, 0, LANG_COUNT - 1)];
     static bool in_controls;
     if (in_controls) {
         Rect whole = rect_place(area, SDL_max(area.w, 640), SDL_max(area.h, 560), .5f, .5f);
@@ -514,25 +492,26 @@ bool ui_options(int first_id, Rect area) {
         return false;
     }
     ui_panel(area);
-    text_draw(FONT_BOLD, ui_style.size * 1.5f, 0, area.x + 42, area.y + 46, ALIGN_LEFT, ui_style.letters, says[0]);
+    text_draw(FONT_BOLD, ui_style.size * 1.5f, 0, area.x + 42, area.y + 46, ALIGN_LEFT, ui_style.letters,
+        text_own(OWN_OPTIONS));
     float high = (area.h - 88 - 84) / 7;
     Rect row = {area.x + 24, area.y + 84, area.w - 48, high - 6};
     bool changed = false, screen = false;
-    changed |= ui_slider(first_id, row, says[1], &settings.effects_volume, 0, 10);
+    changed |= ui_slider(first_id, row, text_own(OWN_EFFECTS), &settings.effects_volume, 0, 10);
     row.y += high;
-    changed |= ui_slider(first_id + 1, row, says[2], &settings.music_volume, 0, 10);
+    changed |= ui_slider(first_id + 1, row, text_own(OWN_MUSIC), &settings.music_volume, 0, 10);
     row.y += high;
-    changed |= ui_switch(first_id + 8, row, says[9], &settings.mono);
+    changed |= ui_switch(first_id + 8, row, text_own(OWN_MONO), &settings.mono);
     row.y += high;
-    screen |= ui_switch(first_id + 2, row, says[3], &settings.fullscreen);
+    screen |= ui_switch(first_id + 2, row, text_own(OWN_FULL_SCREEN), &settings.fullscreen);
     row.y += high;
-    changed |= ui_switch(first_id + 3, row, says[4], &settings.calm);
+    changed |= ui_switch(first_id + 3, row, text_own(OWN_CALM), &settings.calm);
     row.y += high;
-    screen |= ui_switch(first_id + 4, row, says[6], &settings.vsync);
+    screen |= ui_switch(first_id + 4, row, text_own(OWN_SMOOTH), &settings.vsync);
     row.y += high;
-    int way = ui_choice(first_id + 5, row, says[5], language_name(settings.language));
+    int way = ui_choice(first_id + 5, row, text_own(OWN_LANGUAGE), language_name(settings.language));
     if (way) {
-        language_set((settings.language + way + LANG_COUNT) % LANG_COUNT);
+        language_set(language_next(way));
         changed = true;
     }
     if (screen) {
@@ -544,11 +523,12 @@ bool ui_options(int first_id, Rect area) {
         settings_save();
     }
     if (controls_count() &&
-        ui_press(first_id + 7, (Rect){area.x + 24, area.y + area.h - 74, 180, 52}, says[8], false)) {
+        ui_press(first_id + 7, (Rect){area.x + 24, area.y + area.h - 74, 180, 52}, text_own(OWN_CONTROLS), false)) {
         in_controls = true;
         ui_select(CONTROLS_ID);
     }
-    bool done = ui_press(first_id + 6, (Rect){area.x + area.w - 204, area.y + area.h - 74, 180, 52}, says[7], true);
+    bool done =
+        ui_press(first_id + 6, (Rect){area.x + area.w - 204, area.y + area.h - 74, 180, 52}, text_own(OWN_DONE), true);
     if (input.back) {
         input.back = false; // it closes this, and not the game
         done = true;
