@@ -55,6 +55,7 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | change what an agent can do | `src/run/door.c`, and `tools/mcp.py`; its test is `tests/mcp_test.py` |
 | add something to `Game` | `src/run/engine.h` and `engine.c` |
 | add a setting for all games | `Settings` and `list`, in `src/base/settings.c` |
+| change the logo, the drawings or the letters | `art/sprites.py` and `art/font.py`, which draw them; their colours are those of the whole project |
 | see how files are packed | `src/platform/pack.h`, and `engine_game()` in `CMakeLists.txt` |
 
 Shaders are written once, in `shaders/*.h`, for Direct3D and for Vulkan: `shaders/both.h` has the rules. After changing them, run `python tools/vulkan_shaders.py` where there is `glslang`; what it makes goes in Git.

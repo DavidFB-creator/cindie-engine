@@ -30,6 +30,16 @@ static inline float chance_between(unsigned *seed, float low, float high) {
 }
 
 /**
+ * @brief Yes or no, by chance.
+ * @param seed where chance is at, which moves on
+ * @param often how often it is yes, from 0, never, to 1, always
+ * @return yes or no
+ */
+static inline bool chance_yes(unsigned *seed, float often) {
+    return chance_between(seed, 0, .9999f) < often;
+}
+
+/**
  * @brief Puts a list in any order.
  * @param seed where chance is at, which moves on
  * @param list the numbers

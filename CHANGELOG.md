@@ -3,6 +3,9 @@
 ## Next
 
 - An MCP server, `tools/mcp.py`, with which an AI agent makes, plays, looks at, listens to and tests games. See `docs/agents.md`.
+- A look of its own, in pixel art: logo, typefaces, colours, buttons and examples. `art/` draws all of it.
+- A new example, `ghost`: a small but whole game.
+- `draw_pixel_rect()`, `ui_pixel_button()`, `chance_yes()`, and an icon for the window and the program.
 - `run/door.h`: what a game lets others read and change while it is open.
 
 ## 0.1.0

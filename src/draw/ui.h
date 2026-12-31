@@ -59,6 +59,20 @@ extern Sound ui_hover_sound; ///< what sounds when another button is selected, o
  * @return true if it has just been pressed
  */
 bool ui_button(int id, Rect area, float radius, Color back, Color letters, float size, const char *text, float shown);
+/**
+ * @brief The same in pixel art: with a dark line, light above, shadow below, and it sinks when it is pressed.
+ * @param id its number
+ * @param area where it is
+ * @param step how big its pixels are, in design units, such as 4
+ * @param back its colour
+ * @param letters colour of its letters
+ * @param size size of its letters
+ * @param text what it says
+ * @param shown how far it has come in, from 0 to 1: see appear()
+ * @return true if it has just been pressed
+ */
+bool ui_pixel_button(
+    int id, Rect area, float step, Color back, Color letters, float size, const char *text, float shown);
 /** Only letters, from x; the rest, as in ui_button(). */
 bool ui_text_button(int id, float x, float center_y, float size, const char *text, float shown);
 

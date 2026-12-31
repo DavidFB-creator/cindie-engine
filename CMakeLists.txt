@@ -1,6 +1,9 @@
 # C-Indie Engine: what every game shares. A game adds this folder and calls engine_game(): see examples/hello.
 cmake_minimum_required(VERSION 3.24)
 project(CindieEngine VERSION 0.1.0 LANGUAGES C)
+if(WIN32)
+  enable_language(RC) # for the icon of the programs
+endif()
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_EXTENSIONS ON)
 if(NOT CMAKE_BUILD_TYPE)
@@ -59,14 +62,19 @@ if(MINGW)
   target_link_options(pack PRIVATE -static)
 endif()
 
-# engine_game(NAME ASSETS folder SOURCES a.c b.c): a program, with its files closed in assets/data.pak next to it.
+# engine_game(NAME ASSETS folder SOURCES a.c b.c ICON a.ico): a program, with its files closed in assets/data.pak next to it.
 # What is in open/ inside that folder is copied as it is, for what a licence asks to leave readable.
 function(engine_game NAME)
-  cmake_parse_arguments(G "" "ASSETS" "SOURCES" ${ARGN})
+  cmake_parse_arguments(G "" "ASSETS;ICON" "SOURCES" ${ARGN})
   get_filename_component(FROM ${G_ASSETS} ABSOLUTE)
   set(OUT ${CMAKE_CURRENT_BINARY_DIR}/${NAME})
   add_executable(${NAME} WIN32 ${G_SOURCES})
   target_link_libraries(${NAME} PRIVATE engine)
+  if(WIN32 AND G_ICON)
+    get_filename_component(ICON ${G_ICON} ABSOLUTE)
+    file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/${NAME}.rc "1 ICON \"${ICON}\"\n")
+    target_sources(${NAME} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/${NAME}.rc)
+  endif()
   target_link_options(${NAME} PRIVATE $<$<CONFIG:Release>:-s>) # without what is only for a debugger, it takes less
   target_compile_options(${NAME} PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers)
   set_target_properties(${NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${OUT})
@@ -98,6 +106,7 @@ if(PROJECT_IS_TOP_LEVEL) # when a game uses the engine, neither the example nor 
   add_subdirectory(examples/hello)
   add_subdirectory(examples/effects)
   add_subdirectory(examples/music)
+  add_subdirectory(examples/ghost)
   enable_testing()
   foreach(T chance touch pack score)
     add_executable(${T}_test tests/${T}_test.c)

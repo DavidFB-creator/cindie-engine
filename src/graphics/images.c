@@ -179,6 +179,25 @@ Image image_load(const char *name, bool pixelated) {
     return made;
 }
 
+/** @brief Puts an image as the icon of a window. */
+void image_icon(SDL_Window *window, const char *name) {
+    size_t size = 0;
+    Uint8 *file = asset_load(name, &size);
+    int width = 0, height = 0, channels;
+    Uint8 *pixels = file ? stbi_load_from_memory(file, (int)size, &width, &height, &channels, 4) : NULL;
+    SDL_Surface *small =
+        pixels ? SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_RGBA32, pixels, width * 4) : NULL;
+    int times = small ? SDL_max(64 / SDL_max(width, height), 1) : 1;
+    SDL_Surface *big = small ? SDL_ScaleSurface(small, width * times, height * times, SDL_SCALEMODE_NEAREST) : NULL;
+    if (!big || !SDL_SetWindowIcon(window, big)) {
+        SDL_Log("No icon %s", name);
+    }
+    SDL_DestroySurface(big);
+    SDL_DestroySurface(small);
+    stbi_image_free(pixels);
+    SDL_free(file);
+}
+
 /** @brief Gives its memory back. The graphics card waits until it has finished with it. */
 void image_free(Image *image) {
     if (image->texture) {

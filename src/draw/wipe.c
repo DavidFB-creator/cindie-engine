@@ -8,7 +8,7 @@
 #include <SDL3/SDL.h>
 
 /** The colours of the stripes, the columns and the stars. */
-static const Uint32 COLOURS[6] = {0xF2789F, 0xFFC94D, 0x2F9FD0, 0x35B98A, 0xFF6B45, 0x12272B};
+static const Uint32 COLOURS[6] = {0xFF6F9C, 0xFFC93C, 0x4B8BF5, 0x5FD068, 0xFF5A4D, 0x131A3A};
 
 /** @brief Quick at the start, soft at the end, and it goes a little too far before it stops. */
 static float spring_to(float u) {

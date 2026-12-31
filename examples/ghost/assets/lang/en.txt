@@ -1,0 +1,6 @@
+title = Ghost
+play = Play
+again = Again
+how = Catch the coins, not the bombs
+points = Points
+best = Best
