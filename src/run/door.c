@@ -44,7 +44,7 @@ typedef struct {
 /** @brief A text that is on the screen. */
 typedef struct {
     char says[96]; ///< what it says
-    Rect area; ///< where it is
+    DrawnText drawn; ///< how it is; what it says in there is not used
 } Text;
 
 static Shown shown[MAX_SHOWN]; ///< what the game shows
@@ -186,7 +186,8 @@ static void say_all(void) {
     for (int i = 0; i < text_count; i++) {
         say("%s{\"says\":", i ? "," : "");
         say_text(texts[i].says, sizeof texts[i].says);
-        say(",\"x\":%.0f,\"y\":%.0f}", (double)texts[i].area.x, (double)texts[i].area.y);
+        const Rect *at = &texts[i].drawn.area;
+        say(",\"x\":%.0f,\"y\":%.0f}", (double)at->x, (double)(at->y + at->h / 2));
     }
     say("],\"values\":{");
     int n = 0;
@@ -209,13 +210,37 @@ static void say_all(void) {
     say("]");
 }
 
+/** @brief Adds an area. */
+static void say_area(const char *name, Rect area) {
+    say(",\"%s\":[%.1f,%.1f,%.1f,%.1f]", name, (double)area.x, (double)area.y, (double)area.w, (double)area.h);
+}
+
+/** @brief Adds what is needed to look for mistakes in the picture: how each text is, and how much can be seen. See tools/review.py. */
+static void say_details(void) {
+    say_area("view", view_area);
+    say_area("safe", safe_area);
+    say(",\"drawn\":[");
+    for (int i = 0; i < text_count; i++) {
+        const DrawnText *d = &texts[i].drawn;
+        say("%s{\"says\":", i ? "," : "");
+        say_text(texts[i].says, sizeof texts[i].says);
+        say_area("area", d->area);
+        say(",\"size\":%.1f,\"color\":[%d,%d,%d,%d],\"plain\":%s}", (double)d->size, d->color.r, d->color.g, d->color.b,
+            d->color.a, d->plain ? "true" : "false");
+    }
+    say("]");
+}
+
 // ---------- the orders
 
-/** @brief A text is being drawn. The same one twice in the same place, such as with a shadow, is only noted once. */
-static void text_seen(const char *text, Rect area) {
-    if (text_count < MAX_TEXTS && (!text_count || strcmp(texts[text_count - 1].says, text) != 0)) {
-        SDL_strlcpy(texts[text_count].says, text, sizeof texts[text_count].says);
-        texts[text_count++].area = area;
+/** @brief A text is being drawn. The same one twice in a row, such as with a shadow, is only noted once: the last one, which is on top. */
+static void text_seen(const DrawnText *drawn) {
+    if (text_count && !strncmp(texts[text_count - 1].says, drawn->says, sizeof texts[0].says - 1)) {
+        text_count--;
+    }
+    if (text_count < MAX_TEXTS) {
+        SDL_strlcpy(texts[text_count].says, drawn->says, sizeof texts[text_count].says);
+        texts[text_count++].drawn = *drawn;
     }
 }
 
@@ -303,7 +328,7 @@ static bool obey(const DoorHost *host, char *order) {
         } else {
             wrong = "the game has no action with that name";
         }
-    } else if (!strcmp(order, "shot")) {
+    } else if (!strcmp(order, "shot") || !strcmp(order, "inspect")) {
         wrong = host->shot(rest) ? NULL : "the picture cannot be saved";
     } else if (!strcmp(order, "sound")) {
         wrong = host->sound(rest) >= 0 ? NULL : "the sound cannot be saved: it is only kept without a window";
@@ -322,8 +347,11 @@ static bool obey(const DoorHost *host, char *order) {
     } else {
         say("{\"ok\":true,\"open\":%s", goes_on ? "true" : "false");
     }
-    if (!strcmp(order, "look")) {
+    if (!strcmp(order, "look") || !strcmp(order, "inspect")) {
         say_all();
+    }
+    if (!strcmp(order, "inspect")) {
+        say_details();
     }
     say_notes();
     say("}\n");

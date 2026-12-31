@@ -21,7 +21,7 @@ All of that is in [`examples`](#examples), and each one is a single `main.c`.
 
 Any game made with this can be opened without a window, and asked what is on the screen, what is being heard and where everybody is. Time stops until you say so. The same steps always give the same result.
 
-We made it to test our own games. It turned out that an AI agent can use it to *play* what it is making, so it notices on its own that the jump is too low.
+We made it to test our own games. It turned out that an AI agent can use it to *play* what it is making, so it notices on its own that the jump is too low. And if a text cannot be read, it is told.
 
 These three were made by a small model, `mistral-5-0-nano`, that had never seen the engine. Nobody touched their code.
 

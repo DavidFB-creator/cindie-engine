@@ -296,7 +296,20 @@ bool gfx_frame_begin(int width, int height) {
     return true;
 }
 
-/** @brief Saves a texture as a PNG. It waits for the graphics card, so it is only for tests. */
+/** @brief Writes a picture: as a PNG or, if its name ends in .rgba, only its size and its pixels, for whoever wants to count with them. */
+static bool write_picture(const char *path, Uint32 width, Uint32 height, const void *pixels) {
+    size_t n = SDL_strlen(path);
+    if (n < 5 || SDL_strcmp(path + n - 5, ".rgba") != 0) {
+        return stbi_write_png(path, (int)width, (int)height, 4, pixels, (int)width * 4);
+    }
+    SDL_IOStream *file = SDL_IOFromFile(path, "wb");
+    size_t size = (size_t)width * height * 4;
+    bool ok =
+        file && SDL_WriteU32LE(file, width) && SDL_WriteU32LE(file, height) && SDL_WriteIO(file, pixels, size) == size;
+    return SDL_CloseIO(file) && ok;
+}
+
+/** @brief Saves a texture. It waits for the graphics card, so it is only for tests. */
 static void save_png(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *texture, const char *png) {
     Uint32 width = (Uint32)inside.target_w, height = (Uint32)inside.target_h;
     SDL_GPUTransferBuffer *download = SDL_CreateGPUTransferBuffer(inside.device,
@@ -309,7 +322,7 @@ static void save_png(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *texture, co
     SDL_WaitForGPUFences(inside.device, true, &fence, 1);
     SDL_ReleaseGPUFence(inside.device, fence);
     const void *pixels = SDL_MapGPUTransferBuffer(inside.device, download, false);
-    if (!pixels || !stbi_write_png(png, (int)width, (int)height, 4, pixels, (int)width * 4)) {
+    if (!pixels || !write_picture(png, width, height, pixels)) {
         SDL_Log("%s cannot be written", png);
     }
     SDL_UnmapGPUTransferBuffer(inside.device, download);

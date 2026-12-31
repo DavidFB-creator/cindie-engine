@@ -379,8 +379,8 @@ static void draw_golem(void) {
 static void draw_health(Rect area, const char *name, int now, int most, int stops, float *late) {
     char says[32];
     SDL_snprintf(says, sizeof says, "%d/%d", now, most);
-    text_draw(FONT_BOLD, 22, 0, area.x, area.y - 20, ALIGN_LEFT, color_hex(0xFFF8EC), name);
-    text_draw(FONT_BOLD, 22, 0, area.x + area.w, area.y - 20, ALIGN_RIGHT, color_hex(0xFFF8EC), says);
+    text_draw(FONT_BOLD, 24, 0, area.x, area.y - 21, ALIGN_LEFT, color_hex(0xFFF8EC), name);
+    text_draw(FONT_BOLD, 24, 0, area.x + area.w, area.y - 21, ALIGN_RIGHT, color_hex(0xFFF8EC), says);
     ui_bar(area, (float)now / (float)most, late, color_hex(0xD9583B));
     if (stops) {
         SDL_snprintf(says, sizeof says, "%d", stops);

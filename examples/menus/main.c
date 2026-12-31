@@ -117,7 +117,8 @@ static void menu_place(void) {
         draw_line(x, y, x, 800, 9, color_hex(0x3B2340)); // the pylon that holds it
         draw_circle(x, y, 9, color_hex(0x3B2340));
         const char *says = text_get(SAYS[i]);
-        float wide = text_width(FONT_BOLD, 26, 0, says) + 36, left = x + 14 + 44 * big,
+        float wide = text_width(FONT_BOLD, 26, 0, says) + 36,
+              left = x + 14 + 44 * SDL_clamp(1 - SDL_fabsf((float)i - slides), 0, 1),
               up = y + 36 + (1 - shown) * 30 + 3 * press[i];
         draw_rect(left, up, wide, 48, 8,
             color_fade(color_mix(color_hex(0xFFF3D9), color_hex(0x3B2340), big),
@@ -260,8 +261,8 @@ static void draw_suit(int which, Color color) {
 static void menu_cards(void) {
     static const Uint32 INKS[CHOICES] = {0xE0393E, 0x1F6FEB, 0x2A9D6B, 0x3A2E39};
     draw_sharp_rect(view_area.x, view_area.y, view_area.w, view_area.h, color_hex(0x1E6B52));
-    draw_ellipse(640, 330, 700, 330, color_hex(0x25805F));
-    draw_ellipse(640, 330, 520, 230, color_hex(0x2B8F6B));
+    draw_ellipse(640, 330, 700, 330, color_hex(0x1F7455));
+    draw_ellipse(640, 330, 520, 230, color_hex(0x237D5E));
     text_draw(FONT_BOLD, 108, -3, 640, 108, ALIGN_CENTER, color_hex(0xFFF3D6), "Double");
     text_draw(FONT_BOLD, 50, 0, 640, 184, ALIGN_CENTER, color_hex(0xFFC857), "or nothing");
     for (int turn = 0; turn < CHOICES; turn++) {

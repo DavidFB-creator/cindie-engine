@@ -498,10 +498,17 @@ static float go_along(Font font, float size, float x, float center_y, Color colo
 float prompt_text(Font font, float size, float x, float center_y, Align align, Color color, const char *text) {
     float wide = go_along(font, size, 0, 0, color, text, true);
     x -= align == ALIGN_CENTER ? wide / 2 : align == ALIGN_RIGHT ? wide : 0;
-    void (*told)(const char *text, Rect area) =
+    void (*told)(const DrawnText *text) =
         text_drawn; // whoever cannot see it is told once, with the names of the buttons
     if (told) {
-        told(text, (Rect){x, center_y, 0, size});
+        Vec2 low = transform_point((Vec2){x, center_y - size * .6f}),
+             high = transform_point((Vec2){x + wide, center_y + size * .6f});
+        float unit = 1 / pixels_per_unit;
+        told(&(DrawnText){.says = text,
+            .area = {low.x * unit + view_area.x, low.y * unit + view_area.y, (high.x - low.x) * unit,
+                (high.y - low.y) * unit},
+            .size = size,
+            .color = color});
     }
     text_drawn = NULL;
     go_along(font, size, x, center_y, color, text, false);

@@ -364,6 +364,8 @@ What a game shows with [`run/door.h`](../src/run/door.h) can be read and changed
 
 Time goes by in steps of a sixtieth of a second and chance is always the same, so the same command gives the same picture. Rules that are kept apart from the drawing, with the chance of [`rules/chance.h`](../src/rules/chance.h), can be tested on their own.
 
+`python tools/review.py path/of/the/game.exe` looks at its first screen, and says which texts are cut, are one over another or cannot be read. Agents are told on their own, with each picture.
+
 `doxygen` makes a web page of the code, in `build/docs/html`.
 
 ## What it needs

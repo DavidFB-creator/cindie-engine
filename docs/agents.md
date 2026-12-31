@@ -45,6 +45,8 @@ Then ask for a game: *"Make a game in ../moon where a ghost jumps between planet
 
 **It sees without looking.** Each answer has the buttons and the texts of the screen, with their places, and the values of the game. The picture is there too, for what words cannot say; and with `film`, several of them along the way, to see how something moves.
 
+**It is told what is wrong with what it sees.** With each picture comes a list of what nobody would be able to read: texts that are cut, one over another, with something across them, or with the colour of what is behind. The engine knows where each text is, so nothing is guessed. A screen without mistakes says nothing.
+
 **Its mistakes come with the answer.** If it calls something that does not exist, `build` says what the engine has instead, how it is called and in which header. So nothing has to be known by heart, and small models get there too.
 
 **Time stands still while it thinks.** A game without a window only goes on when it is told to, always in the same steps and with the same chance, so what has been played once can be played again exactly.

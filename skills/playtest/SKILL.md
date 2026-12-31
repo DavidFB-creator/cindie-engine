@@ -12,8 +12,9 @@ Time stands still while you think, and the same steps always give the same resul
 
 1. `start`, and read the answer before the picture: buttons, texts and `values`.
 2. Go straight to what has changed. Do not play up to there: `change` puts the hero where you want, and `do ACTION` goes to a level.
-3. `play` with `film` if it moves. One picture does not say whether it trembles.
-4. Then break it: press two things at once, press for the whole time, do nothing for a minute, go to the corners, lose with the last life at the moment of winning, press "again" ten times.
+3. If the answer says that something is wrong in the picture, that goes first.
+4. `play` with `film` if it moves. One picture does not say whether it trembles.
+5. Then break it: press two things at once, press for the whole time, do nothing for a minute, go to the corners, lose with the last life at the moment of winning, press "again" ten times.
 
 After putting somebody far away, a camera that follows takes a second to get there: `wait 1` before the picture. `film` gives its pictures in order, and the last one is how it is now.
 

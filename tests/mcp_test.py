@@ -105,6 +105,14 @@ use("change", values={"lives": 1, "hero.x": 720, "hero.y": 700}, see=False)
 caves("wait 1.2")
 now = caves("press Again", "wait 0.2")
 check(now.get("lives") == 3 and now["slimes"] == was["slimes"] and now["coins"] == 0, "when all is lost, it starts again")
+use("start", folder=str(ENGINE), which="hello")
+use("play", do=["wait 1"])
+mcp.game = mcp.Game(mcp.build_folder(ENGINE, False) / f"examples/hello/hello/hello{'.exe' if sys.platform == 'win32' else ''}", False, "1280x720")
+mcp.review.look, look = lambda screen, file: ["it is crooked"], mcp.review.look
+check("crooked" in mcp.wrong_on_screen() and mcp.wrong_on_screen() == "", "what is wrong on the screen is said with the picture, and only once")
+mcp.review.look = look
+mcp.game.close()
+
 with tempfile.TemporaryDirectory() as t:
     end = ".exe" if sys.platform == "win32" else ""
     hello = mcp.build_folder(ENGINE, False) / f"examples/hello/hello/hello{end}"

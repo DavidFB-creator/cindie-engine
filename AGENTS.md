@@ -62,6 +62,7 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | change how packets are sent for sure | `modules/online/link.c`; its test is `tests/link_test.c` |
 | change how what is said online is encrypted | `modules/online/secret.c`, and nothing of your own: only what Monocypher gives. Its test is `tests/secret_test.c` |
 | change rooms, or how one gets into them | `modules/online/online.c` and, for the server, `meet.h` and `server/meet.c`; `tests/online_test.c` |
+| change what is looked for in a screen | `tools/review.py`; its test is `tests/review_test.py`, which also looks at all the examples |
 | change what an agent can do | `src/run/door.c`, and `tools/mcp.py`; its test is `tests/mcp_test.py` |
 | change how a mistake in a name is explained | `tools/names.py`, which reads the headers |
 | change what an agent knows | `skills/`, one folder for each; `tests/skills_test.py` checks that what they name exists |

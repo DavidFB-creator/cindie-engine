@@ -168,6 +168,7 @@ if(PROJECT_IS_TOP_LEVEL) # when a game uses the engine, neither the example nor 
   if(WIN32 OR DEFINED ENV{DISPLAY} OR DEFINED ENV{WAYLAND_DISPLAY}) # they open games, and for that there has to be a screen
     add_test(NAME mcp COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/mcp_test.py)
     add_test(NAME tag COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/tag_test.py)
-    set_tests_properties(mcp tag PROPERTIES ENVIRONMENT CINDIE_BUILD=${CMAKE_CURRENT_BINARY_DIR})
+    add_test(NAME review COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/review_test.py)
+    set_tests_properties(mcp tag review PROPERTIES ENVIRONMENT CINDIE_BUILD=${CMAKE_CURRENT_BINARY_DIR})
   endif()
 endif()
