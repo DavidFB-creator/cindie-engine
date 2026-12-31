@@ -10,8 +10,6 @@
 
 /** How many smaller copies of the screen there are. */
 #define COPIES 5
-/** Format of those copies: it can keep more light than what is seen. */
-#define LIGHT_FORMAT SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT
 
 /** @brief What the shader does. */
 enum { DO_FINISH, DO_SMALLER, DO_BIGGER };

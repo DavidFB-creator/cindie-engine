@@ -40,6 +40,8 @@ typedef struct {
     float tilt_x; ///< turned to the sides like a door, in radians: with a positive one, its right side goes away
     float tilt_y; ///< turned up and down: with a positive one, its bottom goes away
     bool light; ///< it gives light instead of covering: for sparks, rays and fire
+    bool
+        multiply; ///< it darkens what is behind, as a glass of its colours: white changes nothing, and black leaves nothing
     Effect effect; ///< what is done to it
     float amount; ///< how much. If it is not said, all of it, except for SHINE and DISSOLVE, which start at 0
     Color color; ///< colour of the effect. If it is not said, white
@@ -77,6 +79,18 @@ void image_draw_as(Image image, Rect area, ImageStyle style); ///< the same, wit
 void image_draw_part(Image image, Rect part, Rect area, ImageStyle style);
 
 /**
+ * @brief Draws only the part of an image that is seen from a place, such as a light behind walls: see sight_from() in rules/sight.h.
+ * @param image which one
+ * @param area where all of it would go
+ * @param from the place
+ * @param edge how far is seen from there, one after the other around it
+ * @param much how much of it is seen towards each of them, from 0 to 1; NULL for all
+ * @param count how many
+ * @param style as in image_draw_as(), but without tilting it
+ */
+void image_draw_seen(
+    Image image, Rect area, Vec2 from, const Vec2 *edge, const float *much, int count, ImageStyle style);
+/**
  * @brief What is drawn from here to layer_end() goes to an image, and not to the screen. One can go inside another.
  *
  * Inside, 0, 0 is the top left corner of the layer. It has as much detail as it needs to be seen at the size of the transform in use.
@@ -84,4 +98,6 @@ void image_draw_part(Image image, Rect part, Rect area, ImageStyle style);
  * @param height in design units
  */
 void layer_begin(float width, float height);
+/** The same, to add lights in it: it keeps many more steps from dark to light than what is seen, so that adding a lot of weak ones is smooth. */
+void layer_begin_light(float width, float height);
 Image layer_end(void); ///< the image, which is only good for this picture: in the next one it is drawn again

@@ -23,6 +23,7 @@ typedef struct {
     SDL_GPUTexture *texture; ///< of the layer; NULL for the screen, or if there was no room for it
     int width; ///< in pixels
     int height; ///< in pixels
+    bool light; ///< it is of LIGHT_FORMAT
     int first_batch; ///< or -1
     int last_batch; ///< or -1
 } Pass;
@@ -63,7 +64,7 @@ void batches_begin(int width, int height) {
     vertex_count = batch_count = finished_count = depth = 0;
     pass_count = 1;
     open_passes[0] = 0;
-    passes[0] = (Pass){NULL, width, height, -1, -1};
+    passes[0] = (Pass){NULL, width, height, false, -1, -1};
     inside.target_w = width;
     inside.target_h = height;
     inside.pen = (Pen){.texture = inside.letters, .clip = {0, 0, width, height}};
@@ -113,13 +114,13 @@ void add_corner(const Vertex *corner) {
 }
 
 /** @brief What comes next is drawn on a layer. Without a texture, it is drawn nowhere. */
-void pass_begin(SDL_GPUTexture *texture, int width, int height) {
+void pass_begin(SDL_GPUTexture *texture, int width, int height, bool light) {
     SDL_assert(depth + 1 < MAX_OPEN);
     if (pass_count == MAX_PASSES) {
         SDL_Log("too many layers in a picture: %d at most", MAX_PASSES - 1);
         pass_count--; // the last one is lost, but the rest goes on
     }
-    passes[pass_count] = (Pass){texture, width, height, -1, -1};
+    passes[pass_count] = (Pass){texture, width, height, light, -1, -1};
     open_passes[++depth] = pass_count++;
     inside.target_w = width;
     inside.target_h = height;
@@ -160,7 +161,8 @@ void batches_send(SDL_GPUCopyPass *copy) {
 }
 
 /** @brief Draws the batches of a pass, one after the other. */
-static void run(SDL_GPUCommandBuffer *commands, const Pass *what, SDL_GPUTexture *target, bool own, SDL_FColor back) {
+static void run(
+    SDL_GPUCommandBuffer *commands, const Pass *what, SDL_GPUTexture *target, int on_what, SDL_FColor back) {
     SDL_GPUColorTargetInfo on = {
         .texture = target, .clear_color = back, .load_op = SDL_GPU_LOADOP_CLEAR, .store_op = SDL_GPU_STOREOP_STORE};
     SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(commands, &on, 1, NULL);
@@ -175,8 +177,8 @@ static void run(SDL_GPUCommandBuffer *commands, const Pass *what, SDL_GPUTexture
         if (pen->clip.w <= 0 || pen->clip.h <= 0 || !batches[i].count) {
             continue;
         }
-        if (!before || before->add != pen->add) {
-            SDL_BindGPUGraphicsPipeline(pass, pipeline_for(own, pen->add));
+        if (!before || before->join != pen->join) {
+            SDL_BindGPUGraphicsPipeline(pass, pipeline_for(on_what, pen->join));
         }
         if (!before || before->texture != pen->texture || before->pixelated != pen->pixelated) {
             SDL_BindGPUFragmentSamplers(
@@ -197,14 +199,14 @@ void batches_run_layers(SDL_GPUCommandBuffer *commands) {
     for (int i = 0; i < finished_count; i++) {
         const Pass *layer = &passes[finished[i]];
         if (layer->texture) {
-            run(commands, layer, layer->texture, true, (SDL_FColor){0, 0, 0, 0});
+            run(commands, layer, layer->texture, layer->light ? ON_LIGHT : ON_OWN, (SDL_FColor){0, 0, 0, 0});
         }
     }
 }
 
 /** @brief Draws the screen. */
 void batches_run_screen(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *target, bool own, Color back) {
-    run(commands, &passes[0], target, own,
+    run(commands, &passes[0], target, own ? ON_OWN : ON_WINDOW,
         (SDL_FColor){(float)back.r / 255, (float)back.g / 255, (float)back.b / 255, 1});
 }
 
