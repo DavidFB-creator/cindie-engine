@@ -36,7 +36,7 @@ In Claude Code:
 /plugin install cindie --marketplace DavidFB-creator/cindie-engine
 ```
 
-[For any other agent](docs/agents.md). It brings a server with which it builds and plays, and [eleven skills](skills) with what we have learnt about making games.
+[For any other agent](docs/agents.md). It brings a server with which it builds and plays, and [twelve skills](skills) with what we have learnt about making games: from planning one before writing a line, to finding out why it is not fun yet.
 
 ## Start
 
@@ -103,8 +103,8 @@ The [guide](docs/guide.md) has the rest: buttons that are drawn like those of th
 | <img src="docs/ghost.png" alt="A ghost that catches coins between bombs"> | <img src="docs/music.png" alt="Six round musicians and a marimba"> |
 | [**ghost**](examples/ghost), a whole game in 260 lines | [**music**](examples/music), a score of 4 KB played live |
 
-| <img src="docs/tag.png" alt="Five round players with eyes run round a court"> | |
-| [**tag**](examples/tag), online, for eight | |
+| <img src="docs/tag.png" alt="Five round players with eyes run round a court"> | <img src="docs/menus.webp" alt="Six menus: a cable car, a poster, a board of trains, a hand of cards, the dial of a safe and one in pixels"> |
+| [**tag**](examples/tag), online, for eight | [**menus**](examples/menus), six first screens |
 
 Also [effects](examples/effects), [hello](examples/hello) and [blank](examples/blank), where new games start.
 

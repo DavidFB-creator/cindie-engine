@@ -61,6 +61,7 @@ skills = "\n".join(f"| {p.parent.name} | `{engine}/skills/{p.parent.name}/SKILL.
 A game made with C-Indie Engine, which is in `{engine}`. The game is in `main.c`, and its files in `assets`.
 
 - How each part of the engine is used: `{engine}/docs/guide.md`. All that there is: the headers in `{engine}/src`.
+- What it is going to be, and what has to be true when it is finished: `PLAN.md`. It is filled in before the code, and marked by playing.
 - Do not change the engine from here. What only this game needs goes in this folder.
 - To build it, play it and look at it, there is an MCP server: `{engine}/docs/agents.md`.
 
@@ -70,6 +71,8 @@ Before each part of the work, read its skill:
 |---|---|
 {skills}
 """, encoding="utf-8", newline="\n")
+plan = (ENGINE / "skills/plan-game/references/template.md").read_text(encoding="utf-8")
+(to / "PLAN.md").write_text(plan.replace("The name of the game", name, 1), encoding="utf-8", newline="\n")
 (to / "CLAUDE.md").write_text("@AGENTS.md\n", encoding="utf-8", newline="\n")
 preset = "default" if os.name == "nt" else "linux"
-print(f"{name} is in {to}. There: cmake --preset {preset}, and cmake --build --preset {preset}")
+print(f"{name} is in {to}. What it is going to be goes in PLAN.md. There: cmake --preset {preset}, and cmake --build --preset {preset}")

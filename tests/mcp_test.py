@@ -3,6 +3,7 @@ import json
 import pathlib
 import subprocess
 import sys
+import tempfile
 import time
 
 ENGINE = pathlib.Path(__file__).resolve().parent.parent
@@ -40,7 +41,9 @@ check("draw_rect" in use("read_docs", about="gfx")[1] and "EFFECT_HOLO" in use("
 check("Spelunky" in use("read_docs", about="level-design")[1] and "scripts" in use("read_docs", about="skill pixel-art")[1] and "deck" in use("read_docs", about="genres/cards")[1], "and so can the skills, and their pages")
 check(use("play", do=["ok"])[0], "nothing can be played before opening it")
 wrong, says, kinds = use("start", folder=str(ENGINE), which="hello")
-check(not wrong and "image" in kinds and "Press me" in says, "a game opens, and is seen as text and as a picture")
+check(not wrong and kinds.count("text") == 2 and "image" in kinds and "Press me" not in says, "a game opens, and what has not come in yet is not said to be there")
+wrong, says, kinds = use("play", do=["step 40"])
+check(not wrong and "image" in kinds and "Press me" in says, "a bit later it is seen, as text and as a picture")
 wrong, says, _ = use("play", do=["wait 1", "press Press me", "wait 0.5"], see=False)
 check(not wrong and json.loads(says)["values"] == {"count": 1}, "a button is pressed by what it says")
 wrong, says, _ = use("change", values={"count": 41}, see=False)
@@ -56,6 +59,19 @@ before = time.monotonic()
 wrong, says, _ = use("play", do=["press Quit"], see=False)
 check(wrong and "code 0" in says, "a game that closes does not take the server with it")
 check(time.monotonic() - before < 5, "and it closes at once")
+
+sys.path.insert(0, str(ENGINE / "tools"))
+import mcp  # noqa: E402
+
+with tempfile.TemporaryDirectory() as t:
+    made = pathlib.Path(t) / "one"
+    subprocess.run([sys.executable, str(ENGINE / "tools/new_game.py"), str(made), "One"], check=True, stdout=subprocess.DEVNULL)
+    check((made / "PLAN.md").read_text(encoding="utf-8").startswith("# One\n") and "is not ready" in mcp.plan_of(made), "a new game has its plan, and who builds it is told that it is empty")
+    (made / "PLAN.md").write_text((ENGINE / "skills/plan-game/references/example.md").read_text(encoding="utf-8"), encoding="utf-8")
+    check("0 of 8" in mcp.plan_of(made) and "The next one" in mcp.plan_of(made), "and once it is filled in, what has not been seen yet")
+    (made / "PLAN.md").unlink()
+    check(mcp.plan_of(made) == "", "a game without a plan is left alone")
+
 
 def caves(*do):
     wrong, says, _ = use("play", do=list(do), see=False)
@@ -89,6 +105,13 @@ use("change", values={"lives": 1, "hero.x": 720, "hero.y": 700}, see=False)
 caves("wait 1.2")
 now = caves("press Again", "wait 0.2")
 check(now.get("lives") == 3 and now["slimes"] == was["slimes"] and now["coins"] == 0, "when all is lost, it starts again")
+with tempfile.TemporaryDirectory() as t:
+    end = ".exe" if sys.platform == "win32" else ""
+    hello = mcp.build_folder(ENGINE, False) / f"examples/hello/hello/hello{end}"
+    for k in "ab":  # many times in a row, which is when it depended on how fast the computer was
+        subprocess.run([str(hello), "--sound", f"{t}/{k}.wav", "--at", "2", "--keys", ",".join(f"{0.6 + i / 10:.1f}:ok" for i in range(10))], check=True, cwd=hello.parent)
+    a, b = ((pathlib.Path(t) / f"{k}.wav").read_bytes() for k in "ab")
+    check(len(a) > 100000 and a == b, "the same steps are heard exactly the same")
 check(ask("ping") == {}, "the server is still there")
 server.stdin.close()
 check(server.wait(10) == 0, "and it leaves when it is told")

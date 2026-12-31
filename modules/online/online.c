@@ -106,6 +106,7 @@ struct Online {
     int most; ///< how many fit
     uint16_t port; ///< the door that is wanted
     bool hides; ///< the others do not have to know where this is
+    bool only_here; ///< for tests: nobody outside this computer
     float loses; ///< for tests
     int64_t door; ///< where it listens
 
@@ -973,6 +974,7 @@ Online *online_new(const OnlineSetup *setup) {
     o->most = SDL_clamp(setup->most ? setup->most : 2, 2, ONLINE_MOST);
     o->port = setup->port ? setup->port : ONLINE_PORT;
     o->hides = setup->hides;
+    o->only_here = setup->only_here;
     o->loses = setup->loses;
     o->since_find = FIND_AGAIN_S + 1;
     o->door = -1;
@@ -1152,7 +1154,7 @@ const char *online_code(const Online *o) {
 /** @brief Where the others of the same network can join. */
 void online_address(const Online *o, char *out, int room) {
     UdpAddress here = udp_here(ANYWHERE);
-    here.ip = here.ip ? here.ip : 0x7F000001;
+    here.ip = here.ip && !o->only_here ? here.ip : 0x7F000001;
     here.port = udp_port(o->door);
     udp_write(here, out, room);
 }

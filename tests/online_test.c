@@ -66,9 +66,7 @@ static bool says(int i, int to, const char *text) {
 /** @brief The address of one of them, in this computer. */
 static const char *address(int i) {
     static char text[32];
-    char whole[32];
-    online_address(games[i], whole, sizeof whole);
-    SDL_snprintf(text, sizeof text, "127.0.0.1%s", strrchr(whole, ':'));
+    online_address(games[i], text, sizeof text);
     return text;
 }
 

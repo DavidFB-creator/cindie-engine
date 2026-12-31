@@ -116,6 +116,9 @@ def help_with(says):
         elif m := re.search(r"(?:too (?:few|many) arguments to function|incompatible type for argument \d+ of|makes \w+ from \w+ .*|passing argument \d+ of) '(\w+)'", line):
             if m[1] in names()[0]:
                 out[m[1]] = f"it is called like this: {short(m[1])}"
+        elif (m := re.search(r"(?:conflicting types for|redefinition of|static declaration of|redeclared) '(\w+)'|'(\w+)' redeclared", line)) and (m[1] or m[2]) in names()[0]:
+            name = m[1] or m[2]
+            out[name] = f"{name} is already the name of something of the engine, in {names()[0][name][0]}: give yours another one"
         elif m := re.search(r"fatal error: ([\w/.]+\.h): No such file", line):
             wanted = pathlib.PurePosixPath(m[1]).stem
             headers = [p.relative_to(SRC).as_posix() for p in sorted(SRC.rglob("*.h")) if p.relative_to(SRC).as_posix() not in ONLY_ENGINE]

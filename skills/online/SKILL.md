@@ -6,7 +6,7 @@ license: MIT
 
 # Play with others
 
-One of the players is **the host**: their computer has the game that counts, and the others connect to it. It works without any server. `examples/tag` is a whole game made like this, in one file: read it before writing yours.
+One of the players is **the host**: their computer has the game that counts, and the others connect to it. It works without any server. `examples/tag` is a whole game made like this, in one file: read it for how its players talk to each other, and not for how it looks. Yours has another place, other shapes and other rules.
 
 Everything is in `modules/online/online.h`. A game asks for it in its `CMakeLists.txt`:
 
@@ -27,7 +27,7 @@ If you doubt, the second one. It is the easiest, and forgives the most.
 ## The six rules
 
 1. **The host decides what is shared:** points, who has won, what comes out, the time. If two computers decide the same thing, one day they will not agree.
-2. **For sure, or not:** what happens once (a card, a goal, a chat) is sent with `sure` true. What is sent again in a moment (where somebody is) goes with false, some 20 times a second and not in every picture.
+2. **For sure, or not:** what happens once (a card, a goal, a chat) is sent with `sure` true. What is sent again in a moment (where somebody is) goes with false, some 20 times a second and not in every picture. What is not sure has at most 990 bytes: send where things are in few numbers, and not the whole game. What hardly changes, such as the walls, goes for sure and only when it changes.
 3. **Do not believe what arrives.** It comes from somebody else's computer. Look at its size, its kind, that numbers are within what is possible and that whoever sends it can do that. `from` is true: it cannot be faked.
 4. **Something that comes late does not go back in time.** Give a number to what is sent without being sure and also for sure, and do not listen to an older one.
 5. **Anybody can leave at any moment,** also whoever has the ball. Go through `online_player()` in every picture; do not keep a list of your own.
@@ -75,7 +75,7 @@ static void frame(void) {
 
 ## The screens that are needed
 
-- One to get in, with what there is: do not show codes nor quick match without a server. A `ui_field()` for the name and for the code or the address.
+- One to get in, with what there is: do not show codes nor quick match without a server. A `ui_field()` for the name and for the code or the address. Leave the name empty the first time, and use "Player" only when it is still empty: what comes already written has to be erased letter by letter.
 - "Going in…", with a way back. It can take ten seconds.
 - In the room, before starting: who is there, and how the others can come in, in large letters.
 - Why it could not be, in words: `online_why()` has eight reasons. "Error" is not one.

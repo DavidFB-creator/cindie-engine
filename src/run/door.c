@@ -34,7 +34,7 @@
 
 /** @brief Something that the game shows. */
 typedef struct {
-    const char *name; ///< what it is called
+    char name[48]; ///< what it is called
     float *number; ///< only one of these is not NULL
     int *whole; ///< see number
     bool *flag; ///< see number
@@ -64,7 +64,9 @@ static char notes[4096]; ///< what has been told since the last answer, one in e
 static bool running; ///< in a window, time goes by on its own
 
 /** @brief Shows something. One with the same name takes the place of the one before. */
-static void show(Shown what) {
+static void show(const char *name, Shown what) {
+    SDL_utf8strlcpy(
+        what.name, name, sizeof what.name); // a copy: names are often written in a loop, over the one before
     for (int i = 0; i < shown_count; i++) {
         if (!strcmp(shown[i].name, what.name)) {
             shown[i] = what;
@@ -78,22 +80,22 @@ static void show(Shown what) {
 
 /** @brief Shows a number. */
 void door_number(const char *name, float *value) {
-    show((Shown){.name = name, .number = value});
+    show(name, (Shown){.number = value});
 }
 
 /** @brief Shows a whole number. */
 void door_whole(const char *name, int *value) {
-    show((Shown){.name = name, .whole = value});
+    show(name, (Shown){.whole = value});
 }
 
 /** @brief Shows a yes or no. */
 void door_flag(const char *name, bool *value) {
-    show((Shown){.name = name, .flag = value});
+    show(name, (Shown){.flag = value});
 }
 
 /** @brief Something that can be asked for. */
 void door_action(const char *name, void (*action)(void)) {
-    show((Shown){.name = name, .action = action});
+    show(name, (Shown){.action = action});
 }
 
 /** @brief Tells something. When there is too much, the last ones are lost. */

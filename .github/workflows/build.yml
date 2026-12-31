@@ -41,7 +41,7 @@ jobs:
       - name: Look at the examples
         run: |
           mkdir seen
-          for e in hello effects music ghost caves cards neon interface tag blank; do
+          for e in hello effects music ghost caves cards neon interface tag menus blank; do
             xvfb-run -a build/linux/examples/$e/$e/$e --shot "$PWD/seen/$e.png" --sound "$PWD/seen/$e.wav" --at 3 --keys "0.8:ok"
           done
       - uses: actions/upload-artifact@v7

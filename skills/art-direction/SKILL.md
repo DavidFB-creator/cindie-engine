@@ -51,6 +51,10 @@ When a drawing takes many shapes, `layer_begin()` turns it into an image, which 
 
 ## Colours
 
+**The ones that you know by heart are the ones that everybody has.** A small model made four games for us, one after the other: three of them had a night blue behind, and three had exactly the same yellow, `0xFFD166`. Others that come out on their own: `0xFF6B6B`, `0x4ECDC4`, `0xE76F51` with `0x2A9D8F`, and `0x1A1A2E`. If yours are among those, you have not chosen yet.
+
+Take them from **a thing that exists** and has to do with your game, and say which: the tin of some sardines, a bus ticket, the tiles of a kitchen, a football shirt from the eighties, a box of plasters. Write its colours as you would to somebody who does not see it, and only then in numbers. Things have odd colours together, and that is why they look true.
+
 - Start from what is behind. Dark behind and light in front, or the other way round, but **the same in the whole game**.
 - What is played has more colour than what is behind. If everything shouts, nothing is heard.
 - Shadows are not grey: they are the same colour, darker and a bit bluer. `color_mix(color, night, .35f)`.
@@ -71,6 +75,7 @@ People notice it in a second, and stop trusting the rest. It is not one thing: i
 
 | The first idea | Instead |
 |---|---|
+| a night with stars and a moon, in dark blue and yellow | an hour and a place that are of this game: a kitchen at seven, a car park in the rain, a beach at noon |
 | a gradient from blue to purple, and everything shines | two flat colours that nobody would put together, and light in one place only |
 | the same rounded box for everything | what goes together, without a box; and if there is one, each kind with its own shape |
 | three equal cards in a row | one big thing and two small ones. Order them by what matters |

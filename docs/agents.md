@@ -32,7 +32,7 @@ Then ask for a game: *"Make a game in ../moon where a ghost jumps between planet
 
 | Tool | What it does |
 |---|---|
-| `new_game` | makes a game that is ready to be built, and has no style yet |
+| `new_game` | makes a game that is ready to be built, without a style yet, and with a `PLAN.md` to fill in |
 | `read_docs` | gives the guide, the rules, any header, or looks for a word in all of them |
 | `build` | builds it, and says what is wrong with its file and its line. The first time takes minutes, so it says how it goes instead of making the agent wait |
 | `start` | opens it: without a window for the agent, or with one for you |
@@ -60,6 +60,7 @@ Tools say what can be done. Skills say how to do it well. They are texts that an
 | Skill | For | Script |
 |---|---|---|
 | [`make-game`](../skills/make-game/SKILL.md) | going from an idea to a whole game | |
+| [`plan-game`](../skills/plan-game/SKILL.md) | choosing an idea, trying its biggest doubt, and a plan of one page | `check_plan.py` says what is missing in the plan, and how much of it has been seen by playing |
 | [`genres`](../skills/genres/SKILL.md) | the loop, the first numbers and the usual mistakes of eleven kinds of games | |
 | [`art-direction`](../skills/art-direction/SKILL.md) | choosing a look that is only of that game | |
 | [`game-ui`](../skills/game-ui/SKILL.md) | menus, points, options, transitions, and any screen | |

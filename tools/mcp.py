@@ -18,7 +18,8 @@ import tempfile
 import threading
 import time
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent), str(pathlib.Path(__file__).resolve().parent.parent / "skills/plan-game/scripts")]
+import check_plan  # noqa: E402
 import names  # noqa: E402
 
 ENGINE = pathlib.Path(__file__).resolve().parent.parent
@@ -29,7 +30,7 @@ PATIENCE_S = 45  # the most that a tool takes to answer while something is being
 HOW = """C-Indie Engine is a small 2D game engine in C. A game is a folder with a main.c, which has a function that is called once per picture.
 
 How to work:
-1. new_game makes a folder that already builds. read_docs gives the guide and the headers: read them before writing code.
+1. new_game makes a folder that is ready for build. read_docs gives the guide and the headers: read them before writing code.
 2. Write the code of the game with your own tools for files, and then build it. What is wrong comes with its file and its line.
 3. start opens it without a window. Time stands still until you say so: play does things and goes on, and answers with what is on the \
 screen, as text and as a picture. The same steps always give the same result.
@@ -38,7 +39,8 @@ run/door.h: then change moves anything, and you do not have to play for ten minu
 5. When something works, save_test turns what you have just played into a test, and run_tests plays all of them again: do it after each \
 change, and you will know at once if you have broken something.
 6. There is a skill for each part of the work, with what makes a game good and scripts that help: read_docs with make-game before starting \
-one, and then genres, art-direction, game-ui, level-design, game-feel, sound, playtest or clean-code when you get there.
+one, which begins by planning it with plan-game, and then genres, art-direction, pixel-art, game-ui, level-design, game-feel, sound, online, playtest or \
+clean-code when you get there.
 7. When you want the opinion of a person, start with shown: true opens a window for them. Tell them what to look at.
 
 The screen is always 1280 x 720, with y downwards. A step is a sixtieth of a second."""
@@ -226,7 +228,19 @@ def new_game(folder, name, letters):
     code, says = run([sys.executable, str(engine / "tools/new_game.py"), folder, name, letters], engine, 60)
     if code:
         raise Wrong(says.strip())
-    return [says.strip() + "\nIts code is in main.c, and its files in assets. It is only a circle that moves: what kind of game it is, and how it looks, is up to you. Next: build."]
+    return [says.strip() + "\nIts code is in main.c, and its files in assets. It is only a circle that moves: what kind of game it is, and how it looks, is up to you.\nPLAN.md is already there with its gaps: it is part of the game, and it is filled in before writing its code, as plan-game says (read_docs). build tells you what is missing in it.\nNext: build, which takes a while the first time, and the three ideas of the plan in the meantime."]
+
+
+def plan_of(folder):
+    """How the plan of a game is: whoever builds is told, because a page that nobody asks about is a page that nobody fills in."""
+    plan = folder / "PLAN.md"
+    if not plan.exists():  # it is a game without one, and that is up to them
+        return ""
+    wrong, _, (done, asked) = check_plan.look(plan.read_text(encoding="utf-8", errors="replace"))
+    if wrong:
+        return f"\n\nPLAN.md is part of this game, and is not ready: {len(wrong)} things. The first one: {wrong[0]}. Do it before writing more code: read_docs with plan-game says how."
+    left = check_plan.not_seen(plan.read_text(encoding="utf-8", errors="replace"))
+    return f"\n\nOf PLAN.md, {done} of {asked} things have been seen by playing." + (f" The next one: {left[0]}" if left else "")
 
 
 def build(folder, debug=False):
@@ -253,7 +267,7 @@ def build(folder, debug=False):
     if code:
         said = names.help_with(says)
         raise Wrong((says or "\n".join(lines[-30:])) + ("\n\nWhat the engine has:\n  - " + "\n  - ".join(said) if said else ""))
-    return ["It is built." + (f" But look at this:\n{says}" if says else " Next: start.")]
+    return ["It is built." + (f" But look at this:\n{says}" if says else " Next: start.") + plan_of(folder)]
 
 
 def start(folder, shown=False, debug=False, size="1280x720", which=None):
@@ -273,7 +287,10 @@ def start(folder, shown=False, debug=False, size="1280x720", which=None):
     program = max(found, key=lambda p: p.stat().st_mtime)
     game = Game(program, shown, size)
     game.folder, game.program = folder, program
-    return seen(True)
+    out = seen(True)
+    if '"buttons"' not in out[0]:  # nearly always because they come in little by little
+        out.insert(1, 'Nothing can be pressed yet: this is the very first moment. If there should be buttons, let them come in: play with "wait 1".')
+    return out
 
 
 WAYS = {"right": "1=0", "left": "-1=0", "up": "0=-1", "down": "0=1", "nothing": "0=0"}
@@ -467,7 +484,7 @@ def stop():
 
 def read_docs(about="guide"):
     about = re.sub(r"^(the )?(skill|header|page)s? +|\.h$", "", about.strip())
-    pages = {"guide": "docs/guide.md", "rules": "AGENTS.md", "readme": "README.md", "blank": "examples/blank/main.c", "example": "examples/hello/main.c", "ghost": "examples/ghost/main.c", "platforms": "examples/caves/main.c", "neon": "examples/neon/main.c", "cards": "examples/cards/main.c", "interface": "examples/interface/main.c", "input": "src/draw/ui.h"}
+    pages = {"guide": "docs/guide.md", "rules": "AGENTS.md", "readme": "README.md", "blank": "examples/blank/main.c", "example": "examples/hello/main.c", "ghost": "examples/ghost/main.c", "platforms": "examples/caves/main.c", "neon": "examples/neon/main.c", "cards": "examples/cards/main.c", "tag": "examples/tag/main.c", "menus": "examples/menus/main.c", "interface": "examples/interface/main.c", "input": "src/draw/ui.h"}
     skills = {p.parent.name: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "skills").glob("*/SKILL.md"))}
     if about in skills:
         path = ENGINE / skills[about]
@@ -493,7 +510,7 @@ TEXT, YES_NO = {"type": "string"}, {"type": "boolean"}
 FOLDER = {**TEXT, "description": "Its whole path is the safest; if not, from the folder where the agent was started"}
 SEE = {**YES_NO, "description": "Send also the picture. Usually yes; no when the texts and the values are enough"}
 TOOLS = {
-    "new_game": (new_game, "Starts a new game in a folder that does not exist or is empty. It already builds and works, and has no style on purpose: decide yours first, with the skill art-direction. letters is smooth or pixel, to go with it.", {"folder": FOLDER, "name": TEXT, "letters": {**TEXT, "enum": ["smooth", "pixel"]}}, ["folder", "name", "letters"]),
+    "new_game": (new_game, "Starts a new game in a folder that does not exist or is empty. It is ready to be built with build, and has no style on purpose: decide yours first, with the skill art-direction. letters is smooth or pixel, to go with it.", {"folder": FOLDER, "name": TEXT, "letters": {**TEXT, "enum": ["smooth", "pixel"]}}, ["folder", "name", "letters"]),
     "build": (build, "Builds a game, and says what is wrong with its file and its line. The first time it takes a few minutes, because it also builds SDL: if it has not ended, it says how it goes, and you call it again.", {"folder": FOLDER, "debug": {**YES_NO, "description": "With what a debugger needs"}}, ["folder"]),
     "start": (start, "Opens a game that is built, and answers with what is seen. Without a window, time only goes by with play. With shown, a window opens for a person and time goes by on its own.", {"folder": FOLDER, "shown": YES_NO, "debug": YES_NO, "size": {**TEXT, "description": "1280x720 if it is not said"}, "which": {**TEXT, "description": "Its name, if the folder makes several programs"}}, ["folder"]),
     "play": (play, 'Does things, one after the other, and answers with what is seen after them: the buttons, the texts, the values that the game shows, and the picture. Each one is a text: "wait 1.5" (seconds), "step 1" (a sixtieth of a second), "press Play" (a button, by what it says or by its id), "click 640 360", "move 640 360" (the mouse), "ok" (as if it were held, until "let go"), "back", "pause", "left", "right", "up", "down" (one step, for menus), "hold right" or "hold 1 0" (the stick or the arrows, for moving somebody, until "hold nothing"), "use playstation" (draws the buttons as if that were in the hands: keyboard, xbox, playstation, nintendo, gamepad or fingers), "type Ana" (in the field that is selected; "erase" takes a letter back), "do next_level" (an action of the game), and "until hero.x > 500 20" (goes on until a value is like that, 20 seconds at most). To see how something moves, film gives some pictures of the way there, in order; the last one is always how it is now.', {"do": {"type": "array", "items": TEXT}, "see": SEE, "film": {"type": "integer", "minimum": 0, "maximum": 8}}, ["do"]),
@@ -502,7 +519,7 @@ TOOLS = {
     "save_test": (save_test, "Turns all that has been done since start into a test, with the texts, the buttons and the values that there are now. It goes in the folder tests of the game.", {"name": TEXT}, ["name"]),
     "run_tests": (run_tests, "Plays all the tests of a game again, and says what is not as it was. Do it after each change.", {"folder": FOLDER}, ["folder"]),
     "stop": (stop, "Closes the game.", {}, []),
-    "read_docs": (read_docs, "The documentation: guide, rules, readme, example (the smallest game), whole games to learn from (ghost, platforms, neon, cards, interface), a skill (make-game, genres, art-direction, pixel-art, game-ui, level-design, game-feel, sound, playtest, clean-code), a page of a skill (genres/cards), the name of a header, such as gfx, images, audio, ui or door, the name of a function or a type, such as draw_rect or ImageStyle, or any word to look for it.", {"about": TEXT}, []),
+    "read_docs": (read_docs, "The documentation: guide, rules, readme, example (the smallest game), whole games to learn from (ghost, platforms, neon, cards, interface, menus, tag), a skill (make-game, plan-game, genres, art-direction, pixel-art, game-ui, level-design, game-feel, sound, online, playtest, clean-code), a page of a skill (genres/cards), the name of a header, such as gfx, images, audio, ui or door, the name of a function or a type, such as draw_rect or ImageStyle, or any word to look for it.", {"about": TEXT}, []),
 }  # fmt: skip
 ONLY_READS = {"listen", "read_docs"}
 

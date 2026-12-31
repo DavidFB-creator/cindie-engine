@@ -13,7 +13,7 @@ The space of the game is 1280 x 720 units, and always fits. A screen with anothe
 
 ```c
 Rect screen = layout_screen(40);
-if (layout_tall()) { // a phone: one over the other, and the buttons where the thumbs are
+if (layout_tall()) { // it needs .gfx.tall = true in the Game; a phone: one over the other, and the buttons where the thumbs are
     points = rect_top(&screen, 90);
     buttons = rect_bottom(&screen, 260);
 } else { // side by side
