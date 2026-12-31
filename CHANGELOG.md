@@ -38,6 +38,7 @@
 - With each picture, agents are also told if a text says a key by its name instead of drawing it.
 - `grab=X=Y`, for tests and agents: the mouse is held until `let_go`.
 - On Android: `package.py --android` leaves an `.apk` with the tools of Android Studio, without Gradle, and `--phone` opens it in the one that is plugged in. On a phone the game starts lying down, fills the screen, and draws fingers.
+- Fingers play without asking for it: a stick on the left and a button on the right if the game asks for `input_move()`, and all the screen if there is only one thing to do. `touch_plays` is not yes or no any more: see `Touch`.
 - On iPhone and iPad: `package.py --iphone` leaves an `.ipa` on a Mac with Xcode, for you to sign it with your account of Apple.
 - Phones as gamepads: the `phones` module, only for the games that ask for it. They point their camera at a code, the game itself gives the page, and nothing is installed. A new example, `floe`.
 - With each picture, agents are told which texts are cut, half covered, are one over another or cannot be read: `tools/review.py`.

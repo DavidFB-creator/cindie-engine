@@ -10,6 +10,7 @@
 #include "draw/prompts.h"
 #include "draw/ui.h"
 #include "run/door.h"
+#include "rules/chance.h"
 #include "run/engine.h"
 #include "space/space.h"
 
@@ -116,22 +117,16 @@ static Color ground_color(float x, float z) {
     return color_mix(color_hex(0x7FB356), color_hex(0x659C4C), grain);
 }
 
-/** @brief A number from 0 to 1 that seems to be by chance, and is always the same for each i. */
-static float chance(int i) {
-    float n = SDL_sinf((float)i * 127.1f + 11.7f) * 43758.5f;
-    return n - SDL_floorf(n);
-}
-
 /** @brief Trees where there is grass. */
 static void plant(void) {
+    unsigned seed = 11; // always the same trees
     tree_count = 0;
     for (int i = 0; i < TREES; i++) {
-        float x = (chance(i * 4) - .5f) * WIDE, z = (chance(i * 4 + 1) - .5f) * WIDE, high = ground_at(x, z),
-              size = .75f + chance(i * 4 + 2) * .7f;
+        float x = chance_between(&seed, -WIDE / 2, WIDE / 2), z = chance_between(&seed, -WIDE / 2, WIDE / 2),
+              high = ground_at(x, z), size = chance_between(&seed, .75f, 1.45f), turn = chance_between(&seed, 0, 6);
         bool near_tower = (x - TOWER.x) * (x - TOWER.x) + (z - TOWER.y) * (z - TOWER.y) < 14;
         if (high > 1 && high < 8 && !near_tower) {
-            trees[tree_count++] =
-                (SpacePlace){.at = {x, high - .1f, z}, .turn = chance(i * 4 + 3) * 6, .size = {size, size, size}};
+            trees[tree_count++] = (SpacePlace){.at = {x, high - .1f, z}, .turn = turn, .size = {size, size, size}};
         }
     }
 }
@@ -176,7 +171,7 @@ static void start(void) {
     for (size_t i = 0; i < SDL_arraysize(HULL); i++) {
         inside[i] = (Vec2){HULL[i].x * .8f, HULL[i].y * .86f};
     }
-    shape.land = mesh_hills(WIDE, WIDE, 130, ground_at, ground_color);
+    shape.land = mesh_hills(WIDE, WIDE, 84, ground_at, ground_color);
     shape.water = mesh_ground(420, 420);
     shape.trunk = mesh_cylinder(.13f, .8f, 6);
     shape.leaves = mesh_cone(.85f, 1.15f, 7);
@@ -350,8 +345,8 @@ static void draw_land(float late) {
             at.at.y = trees[i].at.y + size * (.5f + (float)k * .62f);
             at.size = (Vec3){less, less, less};
             space_draw(shape.leaves, at,
-                (SpaceLook){
-                    .color = color_mix(color_hex(0x2F6B4A), color_hex(0x4C8C4E), chance(i) * .6f + (float)k * .2f)});
+                (SpaceLook){.color = color_mix(
+                                color_hex(0x2F6B4A), color_hex(0x4C8C4E), (float)(i % 5) * .15f + (float)k * .2f)});
         }
     }
     draw_house(5.6f, -10.2f, .5f, color_hex(0xF6EBDD), late);

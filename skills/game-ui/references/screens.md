@@ -37,7 +37,8 @@ To try it: `size: "540x960"` in `start`, or `--size 540x960`; and `--safe 0,90,0
 
 ## The controls on a touch screen
 
-- `touch_plays = true` while playing: a stick comes out where the left thumb goes down, and touching on the right is `input.ok`. In the menus, `false`.
+- There is nothing to do for it: if the game asks for `input_move()`, a stick comes out where the left thumb goes down, and touching on the right is `input.ok`. If it does not, and there is no button on the screen, `input.ok` is touching anywhere. Buttons are always buttons.
+- If it is played by touching things or dragging them, `touch_plays = TOUCH_NOTHING`, and the finger is only a mouse.
 - With one hand is better than with two. Move only, and let the game shoot: see `examples/neon`.
 - `input.using_finger` says if the last thing was a finger. Then no tips "when the mouse is over", because there is no over.
 

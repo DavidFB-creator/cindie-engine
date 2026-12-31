@@ -584,7 +584,7 @@ static void run_shade(SDL_GPUCommandBuffer *commands) {
         .cycle = true};
     SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(commands, NULL, 0, &depth);
     SDL_BindGPUGraphicsPipeline(pass, my.shade);
-    for (int i = 0; i < my.count && my.shadows_far > 0; i++) {
+    for (int i = 0; i < my.count; i++) {
         if (in_shade(&my.things[i])) {
             draw_one(commands, pass, &my.things[i], true);
         }
@@ -671,7 +671,9 @@ Image space_end(void) {
     SDL_qsort(my.things, (size_t)my.count, sizeof *my.things, in_order);
     SDL_PushGPUVertexUniformData(commands, 0, &my.scene, sizeof my.scene);
     SDL_PushGPUFragmentUniformData(commands, 0, &my.scene, sizeof my.scene);
-    run_shade(commands);
+    if (my.shadows_far > 0) {
+        run_shade(commands);
+    }
     run_seen(commands, on);
     SDL_SubmitGPUCommandBuffer(commands);
     out.texture = on->seen;

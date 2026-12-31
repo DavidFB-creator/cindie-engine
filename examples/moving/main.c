@@ -529,6 +529,7 @@ static void draw_over(void) {
 
 /** @brief Every picture. */
 static void frame(void) {
+    touch_plays = stage == DRIVING ? TOUCH_AUTO : TOUCH_NOTHING; // before, a finger takes things
     float dt = SDL_min(input.dt, 1 / 30.f);
     since_stage += dt;
     if (stage == LOADING) {

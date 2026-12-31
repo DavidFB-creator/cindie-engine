@@ -169,7 +169,6 @@ static void start(void) {
     tiles.looks['*'] = (TileLook){.seen = true, .column = 5, .row = 1};
     map.kinds['#'] = TILE_SOLID;
     map.kinds['='] = TILE_LEDGE;
-    touch_plays = true;
     door_number("hero.x", &hero.x);
     door_number("hero.y", &hero.y);
     door_flag("hero.on_floor", &hero.on_floor);

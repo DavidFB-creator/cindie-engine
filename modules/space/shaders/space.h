@@ -65,18 +65,29 @@ vec4 surface(vec3 at, vec3 out_, vec2 in_image, vec4 colour) {
         own = vec4(own.rgb * seen.rgb / max(seen.a, 0.0001), own.a * seen.a);
     }
     vec3 base = own.rgb * own.rgb, n = normalize(out_), look = normalize(eye.xyz - at);
-    float facing = max(dot(n, sun.xyz), 0.0), bright = facing > 0.0 ? facing * sunny(at, n) : 0.0;
+    float bright = max(dot(n, sun.xyz), 0.0);
+    if (bright >
+        0.0) { // what looks away from the sun does not have to be looked for in its shadows, which is what takes longest
+        bright *= sunny(at, n);
+    }
     vec3 light = sunlight.rgb * bright + mix(groundlight.rgb, skylight.rgb, n.y * 0.5 + 0.5);
     float polish = finish.x, sharp = 8.0 + polish * polish * 240.0;
-    vec3 glint = sunlight.rgb * bright * pow(max(dot(n, normalize(sun.xyz + look)), 0.0), sharp) * polish;
+    vec3 glint = vec3(0.0, 0.0, 0.0);
+    if (polish > 0.0 && bright > 0.0) {
+        glint = sunlight.rgb * bright * pow(max(dot(n, normalize(sun.xyz + look)), 0.0), sharp) * polish;
+    }
     for (int i = 0; i < 8; i++) {
-        if (float(i) < rest.y) {
-            vec3 way = lamps[i].xyz - at;
-            float far = length(way), much = max(1.0 - far / lamps[i].w, 0.0);
+        vec3 way = lamps[i].xyz - at;
+        float far = dot(way, way);
+        if (float(i) < rest.y && far < lamps[i].w * lamps[i].w) {
+            far = sqrt(far);
+            float much = 1.0 - far / lamps[i].w;
             vec3 to = way / max(far, 0.0001);
             much *= much;
             light += lights[i].rgb * much * max(dot(n, to) * 0.85 + 0.15, 0.0) * 2.0;
-            glint += lights[i].rgb * much * pow(max(dot(n, normalize(to + look)), 0.0), sharp) * polish;
+            if (polish > 0.0) {
+                glint += lights[i].rgb * much * pow(max(dot(n, normalize(to + look)), 0.0), sharp) * polish;
+            }
         }
     }
     // what is seen from the side reflects the sky a little: it is what makes an edge stand out

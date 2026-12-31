@@ -277,7 +277,7 @@ if(PROJECT_IS_TOP_LEVEL) # when a game uses the engine, neither the example nor 
     add_test(NAME picture COMMAND picture_test --shot seen.rgba --size 3840x2160)
     engine_game(space_test ASSETS examples/bay/assets SOURCES tests/space_test.c MODULES space)
     target_include_directories(space_test PRIVATE tests)
-    add_test(NAME space COMMAND space_test --shot space.rgba --size 1280x720)
+    add_test(NAME space COMMAND space_test --shot space.rgba --size 1280x720 --at 0.05)
     add_test(NAME languages COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/languages_test.py)
     add_test(NAME package COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/package_test.py)
     add_test(NAME live COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/live_test.py)

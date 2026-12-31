@@ -8,9 +8,16 @@
 #include <SDL3/SDL.h>
 #include <stdbool.h>
 
+/** @brief What a finger that does not touch any button does. */
+typedef enum {
+    TOUCH_AUTO, ///< if the game asks for input_move(), a stick on the left and input.ok on the right; if not, and there is no button, input.ok everywhere
+    TOUCH_PLAYS, ///< the stick and the button, always
+    TOUCH_NOTHING ///< it is only a mouse: for what is played by touching things, or dragging them
+} Touch;
+
+extern Touch touch_plays; ///< what the fingers do now: it can change in the middle of a game
 extern SDL_Window *main_window; ///< the window
 extern TouchPad touch_pad; ///< the fingers on this screen, which move whoever plays with the keyboard
-extern bool touch_plays; ///< the game says whether the fingers play now, or only move round its menus
 extern Vec2 test_stick[16]; ///< in the tests, where each stick points
 
 /**
@@ -20,6 +27,7 @@ extern Vec2 test_stick[16]; ///< in the tests, where each stick points
 Vec2 input_move(void);
 /** Where the right stick of any gamepad points, for aiming or for looking round: from -1 to 1 each way. With the mouse, use input.mouse. */
 Vec2 input_look(void);
+bool input_moves(void); ///< has the game asked for input_move() in this picture, or in the one before?
 /** The same as input_move(), but only of one of them, for several people on the same computer: 0 is the keyboard, and the others are the dev of Game.on_step. */
 Vec2 input_stick(int dev);
 Vec2 input_aim(int dev, float dt); ///< the same for aiming: with the keyboard it moves little by little

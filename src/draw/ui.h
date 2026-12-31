@@ -98,6 +98,7 @@ void ui_mouse_only(bool on); ///< the arrows do not stop at the buttons that com
 /** Where a button is that is over everything: nothing under it reacts there. Empty for none. */
 void ui_cover(Rect area);
 bool ui_covered(void); ///< is the mouse on what ui_cover() said?
+bool ui_at(float x, float y); ///< is there anything to press at this place?
 void ui_release(void); ///< whatever is held down will not be pressed: the player was dragging
 
 // ---------- only for src/run
