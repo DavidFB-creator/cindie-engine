@@ -1,0 +1,6 @@
+title = Fantasma
+play = Jugar
+again = Un altre cop
+how = Agafa les monedes, no les bombes
+points = Punts
+best = Rècord

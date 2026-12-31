@@ -265,6 +265,27 @@ bool ui_button(int id, Rect area, float radius, Color back, Color letters, float
     return hit;
 }
 
+/** @brief A button in pixel art. */
+bool ui_pixel_button(
+    int id, Rect area, float step, Color back, Color letters, float size, const char *text, float shown) {
+    float hot, press;
+    bool hit = ui_area(id, area, &hot, &press);
+    name_button(id, text);
+    if (shown <= 0) {
+        return false;
+    }
+    float deep = 2 * step, down = SDL_clamp(press, 0, 1) * deep, comes = (1 - appear_wide(shown, area.w)) * 60;
+    float x = area.x, y = area.y + down + comes, w = area.w, h = area.h - deep;
+    Color edge = hot > .5f ? COLOR_WHITE : COLOR_INK, light = color_mix(back, COLOR_WHITE, .45f),
+          dark = color_mix(back, COLOR_INK, .45f);
+    draw_pixel_rect(x - step, y - step, w + 2 * step, h + deep - down + 2 * step, step, edge);
+    draw_pixel_rect(x, y, w, h + deep - down, step, dark);
+    draw_pixel_rect(x, y, w, h, step, back);
+    draw_sharp_rect(x + step, y, w - 2 * step, step, light);
+    text_draw(FONT_BOLD, size, 0, x + w / 2, y + h / 2, ALIGN_CENTER, letters, text);
+    return hit;
+}
+
 /** @brief A text-only button, which gets underlined. */
 bool ui_text_button(int id, float x, float center_y, float size, const char *text, float shown) {
     float width = text_width(FONT_BOLD, size, 0, text), hot, press;

@@ -14,6 +14,7 @@ typedef struct {
     const char *name; ///< what its window says
     const char *id; ///< for the system, and never repeated: dev.somebody.game
     const char *version; ///< such as "0.1.0"
+    const char *icon; ///< a small image of assets for its window, or NULL
     GfxSetup gfx; ///< its typefaces, and how much it draws
 
     AudioSetup audio; ///< its effects, its songs and its instruments

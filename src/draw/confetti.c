@@ -31,7 +31,7 @@ void confetti_throw(float x, float y, int count, float speed) {
     if (confetti_muted && confetti_muted()) {
         return;
     }
-    static const Uint32 COLOURS[5] = {0xF2789F, 0xFFC94D, 0x2F9FD0, 0x35B98A, 0xFF6B45};
+    static const Uint32 COLOURS[5] = {0xFF6F9C, 0xFFC93C, 0x4B8BF5, 0x5FD068, 0xFF5A4D};
     if (settings.calm) {
         count /= 4;
     }

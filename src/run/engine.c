@@ -6,6 +6,7 @@
 #include "base/settings.h"
 #include "base/window.h"
 #include "draw/ui.h"
+#include "graphics/images.h"
 #include "platform/asset.h"
 #include "platform/single_copy.h"
 #include "run/input.h"
@@ -393,6 +394,9 @@ static bool open_all(const Options *o) {
         return false;
     }
     SDL_SetWindowMinimumSize(main_window, 640, 360);
+    if (game->icon) {
+        image_icon(main_window, game->icon);
+    }
     return true;
 }
 

@@ -107,6 +107,8 @@ if (ui_button(1, (Rect){540, 400, 200, 72}, 18, COLOR_ORANGE, COLOR_WHITE, 24, "
 
 The first number is its own, and is not repeated on the same screen. It already works with the mouse, the keyboard, a gamepad and a finger. The last one is how far it has come in: with `appear(time, .2f, .4f)` it jumps in after a while. To make anything else a button, `ui_area()` says how it is, and you draw it.
 
+For pixel art, `ui_pixel_button()` has a dark line, light above and shadow below, and sinks when it is pressed. Its third argument is how big its pixels are.
+
 What the player is doing now is in `input`: `input.mouse`, `input.click`, `input.ok`, `input.back`, `input.step_x`... For moving a character, `input_stick(0)`, in [`base/window.h`](../src/base/window.h), gives a direction from the arrows, WASD or a finger; with another number, that of a gamepad.
 
 ## Sound

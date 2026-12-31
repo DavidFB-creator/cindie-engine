@@ -251,3 +251,10 @@ void draw_sharp_rect(float x, float y, float width, float height, Color color) {
     b.y = SDL_roundf(b.y);
     add_quad(a, (Vec2){b.x, a.y}, b, (Vec2){a.x, b.y}, color, color);
 }
+
+/** @brief Draws a rectangle without its corners: three rectangles that do not touch each other's place. */
+void draw_pixel_rect(float x, float y, float width, float height, float step, Color color) {
+    draw_sharp_rect(x + step, y, width - 2 * step, step, color);
+    draw_sharp_rect(x, y + step, width, height - 2 * step, color);
+    draw_sharp_rect(x + step, y + height - step, width - 2 * step, step, color);
+}

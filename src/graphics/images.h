@@ -64,6 +64,8 @@ Image image_load(const char *name, bool pixelated);
  * @return the image, or one without a texture
  */
 Image image_from_pixels(const Uint8 *rgba, int width, int height, bool pixelated);
+/** Puts an image of assets as the icon of a window; it is made bigger without smoothing, so a small one is enough. */
+void image_icon(SDL_Window *window, const char *name);
 void image_free(Image *image); ///< gives its memory back; those of layer_end() are not freed
 
 void image_draw(Image image, Rect area); ///< draws it, stretched to an area

@@ -1,0 +1,6 @@
+title = Fantasma
+play = Jugar
+again = Otra vez
+how = Coge las monedas, no las bombas
+points = Puntos
+best = Récord

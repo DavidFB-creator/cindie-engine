@@ -65,28 +65,28 @@ static inline Color color_mix(Color a, Color b, float t) {
 }
 
 /** Almost black: for letters. */
-#define COLOR_INK color_hex(0x12272B)
+#define COLOR_INK color_hex(0x131A3A)
 /** Almost white: for what is behind. */
-#define COLOR_PAPER color_hex(0xF7F1E3)
+#define COLOR_PAPER color_hex(0xF4F6FC)
 /** White. */
 #define COLOR_WHITE color_hex(0xFFFFFF)
 /** A button that does nothing yet. */
-#define COLOR_OFF color_hex(0xD9D3C3)
+#define COLOR_OFF color_hex(0xB9C3E4)
 /** What that button says: it has to look off, but be read. */
-#define COLOR_OFF_INK color_hex(0x66665C)
+#define COLOR_OFF_INK color_hex(0x5A648F)
 /** Pink. */
-#define COLOR_PINK color_hex(0xF2789F)
+#define COLOR_PINK color_hex(0xFF6F9C)
 /** Yellow. */
-#define COLOR_YELLOW color_hex(0xFFC94D)
+#define COLOR_YELLOW color_hex(0xFFC93C)
 /** Blue. */
-#define COLOR_BLUE color_hex(0x2F9FD0)
+#define COLOR_BLUE color_hex(0x4B8BF5)
 /** Green. */
-#define COLOR_GREEN color_hex(0x35B98A)
+#define COLOR_GREEN color_hex(0x5FD068)
 /** Orange. */
-#define COLOR_ORANGE color_hex(0xFF6B45)
+#define COLOR_ORANGE color_hex(0xFF5A4D)
 
 /** @brief The two typefaces of the game; which files they are is said in GfxSetup. */
-typedef enum { FONT_SEMIBOLD, FONT_BOLD } Font;
+typedef enum { FONT_REGULAR, FONT_BOLD } Font;
 
 /** @brief Which part of a text is at the x that is given. */
 typedef enum { ALIGN_LEFT, ALIGN_CENTER, ALIGN_RIGHT } Align;
@@ -114,6 +114,8 @@ Vec2 transform_point(Vec2 point); ///< where a point ends up in the window, in p
 
 // ---------- shapes, with soft edges
 
+/** A rectangle whose corners go in steps of this size, as in pixel art: exactly on the pixels, and it does not turn. */
+void draw_pixel_rect(float x, float y, float width, float height, float step, Color color);
 /** A rectangle from its top left corner; the radius rounds its corners. */
 void draw_rect(float x, float y, float width, float height, float radius, Color color);
 /** The same with hard edges, exactly on the pixels; it does not turn. */
@@ -163,7 +165,7 @@ bool text_has_letter(Uint32 letter);
 
 /** @brief What a game needs in order to be drawn. */
 typedef struct {
-    const char *font[2]; ///< the files of FONT_SEMIBOLD and FONT_BOLD, inside assets
+    const char *font[2]; ///< the files of FONT_REGULAR and FONT_BOLD, inside assets
     int triangles; ///< the most in a picture, or 0 for DEFAULT_TRIANGLES
 } GfxSetup;
 

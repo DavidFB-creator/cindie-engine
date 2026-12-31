@@ -8,10 +8,10 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2F9FD0"></a>
-  <img alt="Language: C17" src="https://img.shields.io/badge/C-17-35B98A">
-  <img alt="Platforms: Windows and Linux" src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-FF6B45">
-  <a href="CONTRIBUTING.md"><img alt="Pull requests welcome" src="https://img.shields.io/badge/PRs-welcome-FFC94D"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-4B8BF5"></a>
+  <img alt="Language: C17" src="https://img.shields.io/badge/C-17-2A62D0">
+  <img alt="Platforms: Windows and Linux" src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-FF5A4D">
+  <a href="CONTRIBUTING.md"><img alt="Pull requests welcome" src="https://img.shields.io/badge/PRs-welcome-FFC93C"></a>
 </p>
 
 <p align="center">
@@ -38,6 +38,7 @@
 - **Three kinds of sound, together.** WAV for effects, Ogg for songs, and scores played live with instruments, that can speed up, change key or lose their drums while you play.
 - **One interface for everything.** The same button works with mouse, keyboard, gamepad and touch.
 - **It opens on old computers.** Direct3D 12 in its oldest format, Vulkan when that is not there and, on Linux, even without a graphics card.
+- **At home with pixel art.** Images that stay sharp, buttons in pixels, and two pixel typefaces of its own, with accents.
 - **It tests itself.** Any game can press its own keys and save what is seen and what is heard, without opening a window. The same command always gives the same result.
 
 ## Quick start
@@ -86,7 +87,7 @@ static void frame(void) {
 static const Game GAME = {
     .name = "My game",
     .id = "dev.example.mygame",
-    .gfx = {.font = {"fonts/Archivo-SemiBold.ttf", "fonts/Archivo-ExtraBold.ttf"}},
+    .gfx = {.font = {"fonts/CindiePixel-Regular.ttf", "fonts/CindiePixel-Bold.ttf"}},
     .start = start,
     .frame = frame,
 };
@@ -102,19 +103,21 @@ Names say what they are about from the first word: `draw_`, `text_`, `image_`, `
 
 | | |
 |---|---|
-| <img src="docs/hello.png" alt="A window with a title, four buttons and confetti over some hills"> | <img src="docs/music.png" alt="Six round musicians and a marimba"> |
-| **[hello](examples/hello)**: the smallest game with everything. New games start from here. | **[music](examples/music)**: a score of 4 KB played by six musicians. Send them away, speed them up, and play along. |
+| <img src="docs/ghost.png" alt="A ghost that catches coins between bombs, in pixel art"> | <img src="docs/hello.png" alt="A window with a title, four buttons and confetti in front of a sunset"> |
+| **[ghost](examples/ghost)**: a small but whole game, in one file of 260 lines. | **[hello](examples/hello)**: the smallest thing with everything. New games start from here. |
+| <img src="docs/music.png" alt="Six round musicians and a marimba"> | <img src="docs/effects.png" alt="Ten stamps with effects"> |
+| **[music](examples/music)**: a score of 4 KB played by six musicians. Send them away, speed them up, and play along. | **[effects](examples/effects)**: all that can be done to an image and to the screen. |
 
-[**effects**](examples/effects) is the one at the top of this page. To build them, use the same two commands in the folder of the engine; they come out in `build/examples`.
+To build them, use the same two commands in the folder of the engine; they come out in `build/examples`.
 
 ## How heavy it is
 
 Measured with the examples at 1280 × 720, without a limit of pictures per second.
 
-| | hello | effects | effects, with an old TV and bloom | music |
-|---|---|---|---|---|
-| Windows, RTX 4060 Ti, Direct3D 12 | 1,694 fps | 1,687 fps | | 915 fps |
-| Linux, **without a graphics card**: everything on an i7-12700K | 311 fps | 146 fps | 72 fps | 81 fps |
+| | hello | ghost | music | effects | effects, with an old TV and bloom |
+|---|---|---|---|---|---|
+| Windows, RTX 4060 Ti, Direct3D 12 | 1,628 fps | 1,536 fps | 1,610 fps | 1,561 fps | |
+| Linux, **without a graphics card**: everything on an i7-12700K | 239 fps | 353 fps | 201 fps | 218 fps | 91 fps |
 
 A game is one program of 4.4 MB, plus its own files, and takes about 160 MB of memory. An older computer will give less, so run `--bench` on the slowest one that you have.
 
