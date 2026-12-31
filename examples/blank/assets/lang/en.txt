@@ -1,2 +1,2 @@
 title = New game
-how = Move with the arrows, WASD or a gamepad. Press Space
+how = {move}    {ok}

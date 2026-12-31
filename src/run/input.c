@@ -6,6 +6,7 @@
 #include "run/inside.h"
 #include "base/settings.h"
 #include "base/window.h"
+#include "draw/prompts.h"
 #include "draw/ui.h"
 #include <stdlib.h>
 #include <string.h>
@@ -62,6 +63,8 @@ void input_clear(void) {
 
 /** @brief A key goes down. */
 static void on_key(const SDL_KeyboardEvent *key) {
+    input.pad = 0;
+    input.using_finger = false;
     SDL_Keycode k = key->key;
     if (k == SDLK_F11 || (k == SDLK_RETURN && (key->mod & SDL_KMOD_ALT))) {
         if (!key->repeat) {
@@ -89,6 +92,8 @@ static void on_key(const SDL_KeyboardEvent *key) {
 
 /** @brief A button of a gamepad goes down. */
 static void on_button(int dev, int button) {
+    input.pad = dev;
+    input.using_finger = false;
     if (game->on_pad_button && game->on_pad_button(dev, button)) {
         return;
     }
@@ -133,7 +138,9 @@ static void on_axis(const SDL_GamepadAxisEvent *a) {
     }
     *held = v;
     h->t = .38f;
-    if (v) {
+    if (v) { // a stick that is not quite still does not count
+        input.pad = (int)a->which;
+        input.using_finger = false;
         step(h->dev, across ? v : 0, across ? 0 : v);
     }
 }
@@ -185,7 +192,8 @@ static void on_mouse(const SDL_MouseButtonEvent *b, bool down) {
         return;
     }
     input.mouse_down = down;
-    if (down) {
+    if (down) { // to move the mouse without meaning it is not to play with it
+        input.pad = 0;
         input.click = true;
         input.using_finger = b->which == SDL_TOUCH_MOUSEID;
     } else {
@@ -246,6 +254,7 @@ bool input_event(const SDL_Event *e) {
             break;
         case SDL_EVENT_GAMEPAD_REMOVED:
             input.ok_down = false;
+            input.pad = input.pad == (int)e->gdevice.which ? 0 : input.pad;
             *hold_of((int)e->gdevice.which) = (Hold){0}; // if it was held, it does not go on for ever
             SDL_CloseGamepad(SDL_GetGamepadFromID(e->gdevice.which));
             if (game->on_pad_removed) {
@@ -309,6 +318,12 @@ static void act(const char *what, size_t n) {
         input.back = true;
     } else if (n == 5 && !strncmp(what, "pause", 5)) {
         input.pause = true;
+    } else if (n > 5 && !strncmp(what, "with=", 5)) {
+        static const char *const NAMES[WITH_COUNT] = {
+            "keyboard", "xbox", "playstation", "nintendo", "gamepad", "fingers"};
+        for (int i = 0; i < WITH_COUNT; i++) {
+            prompts_forced = strlen(NAMES[i]) == n - 5 && !strncmp(what + 5, NAMES[i], n - 5) ? i : prompts_forced;
+        }
     } else if (at && !strncmp(what, "stick", 5)) {
         test_stick[SDL_atoi(what + 5) & 15] = (Vec2){x, y};
     } else if (at && (!strncmp(what, "move=", 5) || !strncmp(what, "click=", 6))) {

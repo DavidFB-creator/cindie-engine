@@ -12,13 +12,14 @@ It is not beside the game: it is the first thing that is seen, and what is touch
 
 | For | Use |
 |---|---|
-| how it all looks | `ui_style`, once, in `start()`. `ui_style_from(panel, letters, main, focus)` makes a whole one from four colours |
+| how it all looks | `ui_style`, once, in `start()`. `ui_style_from(panel, letters, accent, focus)` makes a whole one from four colours |
 | buttons, switches, sliders, choices, bars, tips | `draw/widgets.h` |
 | anything else that is pressed | `ui_area()`, and you draw it. Then `ui_name()`, so that agents and tests know what it is |
 | the screen of options | `ui_options()`: volumes, full screen, less motion and language, already done |
 | where things go | `base/layout.h`: cut pieces from the screen |
 | how they come in | `come_begin()`, `motion()` |
 | from one screen to another | `transition_start()` and `transition_draw()` |
+| which button is pressed for each thing | `prompt_text()`: drawn, and those of what is in the hands. Never written |
 
 `examples/interface/main.c` has all of it, in four styles, and also on a phone. Start by reading it.
 
@@ -62,7 +63,7 @@ for (int i = 0; i < 3; i++) {
     Rect place = rect_top(&menu, 74);
     come_begin(COME_LEFT, place, motion(EASE_OUT, since_open, motion_turn(i, 3), .25f));
     if (ui_press(B_FIRST + i, rect_inset(place, 6), text_get(NAMES[i]), i == 0)) {
-        transition_start(TRANSITION_BANDS, rect_middle(place), ui_style.main, SCREENS[i]);
+        transition_start(TRANSITION_BANDS, rect_middle(place), ui_style.accent, SCREENS[i]);
     }
     come_end();
 }
@@ -83,6 +84,8 @@ for (int i = 0; i < 3; i++) {
 
 ## Any screen
 
+Drawing icons, or the buttons in your own style: `references/icons.md`.
+
 Read `references/screens.md` before deciding where things go. The short version: cut everything from `layout_screen()`, never write 1280 or 720, and look at it in these five:
 
 `1280x720`, `1280x800` (handheld consoles), `1000x700`, `2560x1080` and, if `.tall` is true, `540x960`.
@@ -90,6 +93,7 @@ Read `references/screens.md` before deciding where things go. The short version:
 ## Little text
 
 - Take away half of the words, and then half again. Buttons have one or two.
+- The buttons are drawn, not written: `"{across}   {ok}"`.
 - No sentences that say what is already seen, nor how something obvious is used.
 - Errors: a short title, and one line with what can be done.
 - Write as somebody who talks to a friend. Read it aloud: if you would not say it, do not write it.

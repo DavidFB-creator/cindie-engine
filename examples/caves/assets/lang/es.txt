@@ -1,4 +1,4 @@
-how = Flechas para moverte, Espacio para saltar
+how = {across}    {ok}
 won = ¡Conseguido!
 lost = ¡Oh, no!
 again = Otra vez

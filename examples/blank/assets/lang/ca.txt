@@ -1,2 +1,2 @@
 title = Joc nou
-how = Mou-te amb les fletxes, WASD o un comandament. Prem Espai
+how = {move}    {ok}

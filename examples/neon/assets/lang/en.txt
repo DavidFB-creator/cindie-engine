@@ -1,4 +1,4 @@
-how = Move. It shoots on its own
+how = {move}
 choose = Choose
 lost = Lost
 fallen = Fallen

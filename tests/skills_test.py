@@ -39,7 +39,7 @@ for path in skills:
     lost += [s for s in re.findall(r"`(references/[\w.]+)`", told) if not (path.parent / s).exists()]
     lost += [s for s in re.findall(r"`(?:python )?(scripts/[\w.]+)", text) if not (path.parent / s).exists()]
     lost += [s for s in re.findall(r"`((?:examples|art|docs)/[\w/.]+\.\w+)`", text) if not s.endswith(("draw.py",)) and not (ENGINE / s).exists()]
-    called = set(re.findall(r"\b((?:draw|text|image|transform|ui|sound|music|settings|tiles|tile_map|tile_set|camera|sprite|particles|door|chance|confetti|note|motion|come|transition|layout|rect|paths|count|color|input|spring|curve|player_file)_[a-z_]+)\(", text))
+    called = set(re.findall(r"\b((?:draw|text|image|transform|ui|sound|music|settings|tiles|tile_map|tile_set|camera|sprite|particles|door|chance|confetti|note|motion|come|transition|layout|rect|paths|count|color|input|spring|curve|player_file|prompt)_[a-z_]+)\(", text))
     lost += [f + "()" for f in called if not re.search(rf"\b{f}\(", code)]
     lost += [e for e in re.findall(r"\b(?:EFFECT|COLOR|EASE|COME|TRANSITION|TILE)_[A-Z]+", text) if e not in code]
     check(not lost, f"{name}: what it names exists" + "".join(f", but not {s}" for s in lost))

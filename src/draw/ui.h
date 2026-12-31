@@ -35,6 +35,7 @@ typedef struct {
     double now_ms; ///< the exact moment of what is being handled, in milliseconds; unlike time, it never slows down
     bool using_finger; ///< the last thing used was a finger on the screen
     bool using_keys; ///< the last thing used was the keyboard or a gamepad, not the mouse
+    int pad; ///< the last gamepad used, or 0 if they have gone back to the keyboard, the mouse or the screen
 } Input;
 
 extern Input input; ///< what the player does now; src/run/input.c fills it in
