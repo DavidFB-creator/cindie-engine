@@ -1,0 +1,465 @@
+"""An MCP server, so that an AI agent can make games with the engine: create them, build them, play them, look at them and listen to them.
+
+It speaks through standard input and output, as MCP says, and needs nothing but Python 3.10. To add it to an agent:
+
+    claude mcp add cindie -- python /path/to/cindie-engine/tools/mcp.py
+
+Everything runs on this computer, with what whoever starts it can do. It opens no port, and sends nothing anywhere.
+"""
+import base64
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+ENGINE = pathlib.Path(__file__).resolve().parent.parent
+PRESET = "default" if os.name == "nt" else "linux"
+LONG = 20000  # letters: the most that is answered at once
+HOW = """C-Indie Engine is a small 2D game engine in C. A game is a folder with a main.c, which has a function that is called once per picture.
+
+How to work:
+1. new_game makes a folder that already builds. read_docs gives the guide and the headers: read them before writing code.
+2. Write the code of the game with your own tools for files, and then build it. What is wrong comes with its file and its line.
+3. start opens it without a window. Time stands still until you say so: play does things and goes on, and answers with what is on the \
+screen, as text and as a picture. The same steps always give the same result.
+4. Show what matters from the code with door_number("hero.x", &x), door_whole, door_flag and door_action("next_level", f), from \
+run/door.h: then change moves anything, and you do not have to play for ten minutes to test the end.
+5. When something works, save_test turns what you have just played into a test, and run_tests plays all of them again: do it after each \
+change, and you will know at once if you have broken something.
+6. When you want the opinion of a person, start with shown: true opens a window for them. Tell them what to look at.
+
+The screen is always 1280 x 720, with y downwards. A step is a sixtieth of a second."""
+
+
+class Wrong(Exception):
+    """Something that whoever asked can put right."""
+
+
+class Game:
+    """A game that is open, with its door."""
+
+    def __init__(self, program, shown, size):
+        args = [str(program), "--door", "shown" if shown else "hidden", "--size", size]
+        self.shown, self.lines, self.there = shown, [], threading.Condition()
+        self.done, self.size = [], size  # all that has been done since it was opened, for save_test
+        self.process = subprocess.Popen(
+            args, cwd=program.parent, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace"
+        )
+        threading.Thread(target=self.listen, daemon=True).start()
+        self.answer(30)
+
+    def listen(self):
+        for line in self.process.stdout:
+            with self.there:
+                self.lines.append(line)
+                self.there.notify()
+        with self.there:
+            self.lines.append(None)
+            self.there.notify()
+
+    def answer(self, seconds):
+        with self.there:
+            if not self.there.wait_for(lambda: self.lines, seconds):
+                self.process.kill()
+                raise Wrong(f"the game did not answer in {seconds} seconds, so it has been closed: is there a loop that never ends?")
+            line = self.lines.pop(0)
+        if line is None:
+            raise Wrong(f"the game has closed on its own, with code {self.process.wait(5)}. If you did not ask for it, it has crashed: build with debug: true to find out where")
+        try:
+            return json.loads(line)
+        except ValueError:
+            return self.answer(seconds)  # something that the game itself has printed
+
+    def order(self, text, seconds=60):
+        if "\n" in text or len(text.encode()) > 1000:
+            raise Wrong("an order is a single line, of 1000 bytes at most")
+        try:
+            self.process.stdin.write(text + "\n")
+            self.process.stdin.flush()
+        except OSError:
+            pass  # it has closed: answer() says so
+        answer = self.answer(seconds)
+        if not answer.get("ok"):
+            raise Wrong(answer.get("wrong", "it could not be done"))
+        return answer
+
+    def close(self):
+        try:
+            self.order("quit", 5)
+            self.process.wait(5)
+        except (Wrong, subprocess.TimeoutExpired):
+            self.process.kill()
+
+
+game = None
+
+
+def the_game():
+    if not game or game.process.poll() is not None:
+        raise Wrong("no game is open: use start")
+    return game
+
+
+def folder_of(path):
+    folder = pathlib.Path(path).expanduser().resolve()
+    if not (folder / "CMakeLists.txt").exists():
+        raise Wrong(f"there is no game in {folder}: use new_game, or give the folder that has its CMakeLists.txt")
+    return folder
+
+
+def run(args, cwd, seconds):
+    env = dict(os.environ)
+    if os.name == "nt" and not shutil.which("gcc") and pathlib.Path("C:/msys64/ucrt64/bin").exists():
+        env["PATH"] = "C:\\msys64\\ucrt64\\bin;" + env["PATH"]  # where MSYS2 is usually installed
+    try:
+        done = subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=seconds, stdin=subprocess.DEVNULL)
+    except FileNotFoundError:
+        raise Wrong(f"{args[0]} is not installed, or it is not in the PATH") from None
+    except subprocess.TimeoutExpired:
+        raise Wrong(f"it took more than {seconds} seconds, and has been stopped") from None
+    return done.returncode, done.stdout + done.stderr
+
+
+def build_folder(folder, debug):
+    if folder == ENGINE and os.environ.get("CINDIE_BUILD"):  # the tests say where they have been built
+        return pathlib.Path(os.environ["CINDIE_BUILD"])
+    return folder / "build" / ("debug" if debug else "" if os.name == "nt" else "linux")
+
+
+def picture(size=None):
+    """What is seen now, for whoever can look at it."""
+    with tempfile.TemporaryDirectory() as t:
+        file = pathlib.Path(t) / "seen.png"
+        the_game().order(f"shot {file}")
+        return {"type": "image", "data": base64.b64encode(file.read_bytes()).decode(), "mimeType": "image/png"}
+
+
+def seen(see, before=None):
+    now = the_game().order("look")
+    now.pop("ok"), now.pop("open")
+    now["notes"] = (before or []) + now["notes"]
+    out = [json.dumps({k: v for k, v in now.items() if v not in ([], {})}, ensure_ascii=False)]
+    return out + [picture()] if see else out
+
+
+# ---------- what an agent can ask for
+
+
+def new_game(folder, name):
+    code, says = run([sys.executable, str(ENGINE / "tools/new_game.py"), folder, name], ENGINE, 60)
+    if code:
+        raise Wrong(says.strip())
+    return [says.strip() + "\nIts code is in main.c, and its files in assets. Next: build."]
+
+
+def build(folder, debug=False):
+    global game
+    folder = folder_of(folder)
+    if game and game.process.poll() is None:
+        game.close()  # Windows does not let a program be written while it is open
+        game = None
+    out = build_folder(folder, debug)
+    if not (out / "build.ninja").exists():
+        args = ["cmake", "-S", ".", "-B", str(out), "-G", "Ninja", f"-DCMAKE_BUILD_TYPE={'Debug' if debug else 'Release'}"]
+        code, says = run(args, folder, 600)
+        if code:
+            raise Wrong(says[-4000:])
+    code, says = run(["cmake", "--build", str(out)], folder, 1200)
+    lines = says.splitlines()
+    told = [i for i, l in enumerate(lines) if re.search(r"\b(error|warning|undefined reference)\b", l) and "header save" not in l]
+    kept = sorted({k for i in told for k in range(i, min(i + 3, len(lines)))})
+    says = "\n".join(lines[k] for k in kept)[:8000]
+    if code:
+        raise Wrong(says or "\n".join(lines[-30:]))
+    return ["It is built." + (f" But look at this:\n{says}" if says else " Next: start.")]
+
+
+def start(folder, shown=False, debug=False, size="1280x720", which=None):
+    global game
+    folder = folder_of(folder)
+    if not re.fullmatch(r"\d{3,4}x\d{3,4}", size):
+        raise Wrong("size is like 1280x720")
+    end = ".exe" if os.name == "nt" else ""
+    found = [p for p in build_folder(folder, debug).glob(f"**/*{end}") if (p.parent / "assets/data.pak").exists() and p.is_file() and os.access(p, os.X_OK) and p.suffix == end]
+    found = [p for p in found if which in (None, p.stem)]
+    if not found:
+        raise Wrong("it is not built yet: use build" if not which else f"there is no program called {which}: use build")
+    if game and game.process.poll() is None:
+        game.close()
+    program = max(found, key=lambda p: p.stat().st_mtime)
+    game = Game(program, shown, size)
+    game.folder, game.program = folder, program
+    return seen(True)
+
+
+def order_of(one):
+    """What the door understands, from what an agent writes."""
+    word, _, rest = one.partition(" ")
+    if word == "wait":
+        return f"step {max(1, round(float(rest) * 60))}"
+    if word == "step":
+        return f"step {max(1, int(rest or 1))}"
+    if word in ("press", "do") and rest:
+        return one
+    if word in ("ok", "back", "pause", "left", "right", "up", "down"):
+        return f"act {word}"
+    two = re.fullmatch(r"(-?[\d.]+) (-?[\d.]+)", rest)
+    if word == "hold" and two:
+        return f"act stick0={two[1]}={two[2]}"
+    if word in ("click", "move") and two:
+        return f"act {word}={two[1]}={two[2]}"
+    raise Wrong(f'"{one}" is not something that can be done: see the description of play')
+
+
+def until(what):
+    """Goes on until a value of the game is what is asked for, or time is over."""
+    asked = re.fullmatch(r"(.+?) (<=|>=|!=|=|<|>) (-?[\d.]+|true|false)(?: (\d+))?", what)
+    if not asked:
+        raise Wrong('until is like "until hero.x > 500 20": a value of the game, what it has to be, and how many seconds at most')
+    name, how, value, seconds = asked[1], asked[2], asked[3], int(asked[4] or 20)
+    value = float({"true": 1, "false": 0}.get(value, value))
+    good = {"<": float.__lt__, ">": float.__gt__, "<=": float.__le__, ">=": float.__ge__, "=": float.__eq__, "!=": float.__ne__}[how]
+    notes = []
+    for _ in range(seconds * 15):
+        now = the_game().order("look")
+        notes += now["notes"]
+        if name not in now["values"]:
+            raise Wrong(f"the game does not show {name}. It shows: {', '.join(now['values']) or 'nothing'}")
+        if good(float(now["values"][name] or 0), value):
+            return notes
+        if game.shown:
+            time.sleep(1 / 15)
+        else:
+            notes += game.order("step 4")["notes"]
+    raise Wrong(f"{seconds} seconds have gone by, and {name} is {now['values'][name]}")
+
+
+def do_all(do, film=0):
+    """Does them, and takes some pictures on the way."""
+    notes, seen_on_the_way = [], []
+    orders = [(one.strip(), None if one.strip().startswith("until ") else order_of(one.strip())) for one in do]
+    total = sum(int(o.split()[1]) for _, o in orders if o and o.startswith("step"))
+    every, gone = max(1, total // film) if film else 0, 0
+    for one, order in orders:
+        if order is None:
+            notes += until(one[6:])
+        elif film and order.startswith("step") and not game.shown:
+            left = int(order.split()[1])
+            while left:
+                go = min(left, every - gone % every)
+                notes += game.order(f"step {go}", 300)["notes"]
+                left, gone = left - go, gone + go
+                if gone % every == 0 and gone < total:
+                    seen_on_the_way.append(picture())
+        else:
+            notes += the_game().order(order, 300)["notes"]
+            if order.startswith(("act", "press")) and not one.startswith("hold") and not game.shown:
+                notes += game.order("step 1")["notes"]  # what has been pressed is noticed in the next picture
+        game.done.append(one)
+    return notes, seen_on_the_way
+
+
+def play(do=(), see=True, film=0):
+    the_game()
+    do = [do] if isinstance(do, str) else do
+    notes, on_the_way = do_all(do, max(0, min(int(film), 8)))
+    now = seen(see, notes)
+    return now[:1] + on_the_way + now[1:]
+
+
+def change(values=None, see=True):
+    notes = []
+    for name, value in (values or {}).items():
+        value = str(value).lower() if isinstance(value, bool) else value
+        notes += the_game().order(f"set {name} {value}")["notes"]
+        game.done.append({"set": name, "to": value})
+    if not the_game().shown:
+        notes += game.order("step 1")["notes"]
+        game.done.append("step 1")
+    return seen(see, notes)
+
+
+def what_is_left():
+    """What a test looks at: the texts, the buttons and the values, without the pictures."""
+    now = the_game().order("look")
+    return {"texts": [t["says"] for t in now["texts"]], "buttons": [b["says"] for b in now["buttons"]], "values": now["values"]}
+
+
+def save_test(name):
+    if not re.fullmatch(r"[\w-]{1,60}", name):
+        raise Wrong("the name of a test has letters, numbers, - and _")
+    if the_game().shown:
+        raise Wrong("a test is played without a window: start it without shown")
+    file = game.folder / "tests" / f"{name}.json"
+    file.parent.mkdir(exist_ok=True)
+    test = {"size": game.size, "program": game.program.stem, "do": game.done, "then": what_is_left()}
+    file.write_text(json.dumps(test, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return [f"Saved in {file}: {len(game.done)} things done, and what there is at the end. run_tests plays it again."]
+
+
+def differences(test):
+    """Plays a test, and says what is not as it was."""
+    for one in test["do"]:
+        if isinstance(one, dict):
+            the_game().order(f"set {one['set']} {one['to']}")
+        else:
+            do_all([one])
+    now, out = what_is_left(), []
+    for k in ("texts", "buttons"):
+        if now[k] != test["then"][k]:
+            out.append(f"{k} were {test['then'][k]}, and are {now[k]}")
+    for k, v in test["then"]["values"].items():
+        new = now["values"].get(k)
+        if new != v and not (isinstance(v, float) and isinstance(new, (int, float)) and abs(new - v) < 1e-3 * max(1, abs(v))):
+            out.append(f"{k} was {v}, and is {new}")
+    return out
+
+
+def run_tests(folder):
+    files = sorted((folder_of(folder) / "tests").glob("*.json"))
+    if not files:
+        raise Wrong("there are no tests yet: play something and use save_test")
+    says, bad = [], 0
+    for file in files:
+        test = json.loads(file.read_text(encoding="utf-8"))
+        try:
+            start(folder, size=test["size"], which=test["program"])
+            wrong = differences(test)
+        except Wrong as e:
+            wrong = [str(e)]
+        bad += bool(wrong)
+        says.append(f"{'FAIL' if wrong else 'ok  '} {file.stem}" + "".join(f"\n     {w}" for w in wrong))
+    if game:
+        stop()
+    text = "\n".join(says)
+    if bad:
+        raise Wrong(text)
+    return [text]
+
+
+def listen():
+    with tempfile.TemporaryDirectory() as t:
+        file = pathlib.Path(t) / "heard.wav"
+        the_game().order(f"sound {file}")
+        data = file.read_bytes()
+    samples = memoryview(data[44:]).cast("h")
+    seconds = len(samples) / 2 / 48000
+    slices = [samples[i : i + 9600] for i in range(0, len(samples), 9600)]  # a tenth of a second each
+    loud = [max((abs(v) for v in s), default=0) / 32768 for s in slices]
+    starts = [round(i / 10, 1) for i in range(1, len(loud)) if loud[i] > 0.02 and loud[i] > loud[i - 1] * 1.6]
+    says = {
+        "seconds": round(seconds, 2),
+        "loudest": round(max(loud, default=0), 3),
+        "silent": max(loud, default=0) < 0.002,
+        "too_loud": max(loud, default=0) > 0.98,
+        "something_starts_at": starts[:60],
+    }
+    out = [json.dumps(says)]
+    if len(data) < 4_000_000:
+        out.append({"type": "audio", "data": base64.b64encode(data).decode(), "mimeType": "audio/wav"})
+    return out
+
+
+def stop():
+    global game
+    the_game().close()
+    game = None
+    return ["The game is closed."]
+
+
+def read_docs(about="guide"):
+    pages = {"guide": "docs/guide.md", "rules": "AGENTS.md", "readme": "README.md", "example": "examples/hello/main.c"}
+    headers = {p.stem: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "src").rglob("*.h")) if p.name != "inside.h"}
+    if about in pages or about in headers:
+        return [(ENGINE / (pages.get(about) or headers[about])).read_text(encoding="utf-8")]
+    found = []
+    for path in sorted({*pages.values(), *headers.values()}):
+        lines = (ENGINE / path).read_text(encoding="utf-8").splitlines()
+        found += [f"{path}:{i + 1}: {l.strip()}" for i, l in enumerate(lines) if about.lower() in l.lower()]
+    if found:
+        return ["\n".join(found[:80])]
+    raise Wrong(f"nothing speaks of {about}. There is: {', '.join([*pages, *headers])}; or any word, to look for it")
+
+
+TEXT, YES_NO = {"type": "string"}, {"type": "boolean"}
+SEE = {**YES_NO, "description": "Send also the picture. Usually yes; no when the texts and the values are enough"}
+TOOLS = {
+    "new_game": (new_game, "Starts a new game in a folder that does not exist or is empty. It already builds and works: change it from there.", {"folder": TEXT, "name": TEXT}, ["folder", "name"]),
+    "build": (build, "Builds a game, and says what is wrong with its file and its line. The first time it takes a few minutes, because it also builds SDL.", {"folder": TEXT, "debug": {**YES_NO, "description": "With what a debugger needs"}}, ["folder"]),
+    "start": (start, "Opens a game that is built, and answers with what is seen. Without a window, time only goes by with play. With shown, a window opens for a person and time goes by on its own.", {"folder": TEXT, "shown": YES_NO, "debug": YES_NO, "size": {**TEXT, "description": "1280x720 if it is not said"}, "which": {**TEXT, "description": "Its name, if the folder makes several programs"}}, ["folder"]),
+    "play": (play, 'Does things, one after the other, and answers with what is seen after them: the buttons, the texts, the values that the game shows, and the picture. Each one is a text: "wait 1.5" (seconds), "step 1" (a sixtieth of a second), "press Play" (a button, by what it says or by its id), "click 640 360", "move 640 360" (the mouse), "ok", "back", "pause", "left", "right", "up", "down", "hold 1 0" (the stick or the arrows, until "hold 0 0"), "do next_level" (an action of the game), and "until hero.x > 500 20" (goes on until a value is like that, 20 seconds at most). To see how something moves, film gives some pictures of the way there.', {"do": {"type": "array", "items": TEXT}, "see": SEE, "film": {"type": "integer", "minimum": 0, "maximum": 8}}, ["do"]),
+    "change": (change, "Changes values that the game shows with door_number(), door_whole() or door_flag(): put anybody anywhere, give lives, open doors. play and start say which ones there are.", {"values": {"type": "object", "additionalProperties": {"type": ["number", "boolean"]}}, "see": SEE}, ["values"]),
+    "listen": (listen, "What has been heard since the last time, up to two minutes: how loud it is, when things start, and the sound itself. Only without a window.", {}, []),
+    "save_test": (save_test, "Turns all that has been done since start into a test, with the texts, the buttons and the values that there are now. It goes in the folder tests of the game.", {"name": TEXT}, ["name"]),
+    "run_tests": (run_tests, "Plays all the tests of a game again, and says what is not as it was. Do it after each change.", {"folder": TEXT}, ["folder"]),
+    "stop": (stop, "Closes the game.", {}, []),
+    "read_docs": (read_docs, "The documentation: guide, rules, readme, example, the name of a header, such as gfx, images, audio, ui or door, or any word to look for it.", {"about": TEXT}, []),
+}  # fmt: skip
+ONLY_READS = {"listen", "read_docs"}
+
+
+def call(name, args):
+    if name not in TOOLS:
+        raise Wrong(f"there is no tool called {name}")
+    function, _, takes, needs = TOOLS[name]
+    unknown, missing = set(args) - set(takes), [n for n in needs if n not in args]
+    if unknown or missing:
+        raise Wrong(f"{name} takes {', '.join(takes) or 'nothing'}" + (f", and {', '.join(missing)} is missing" if missing else ""))
+    out = function(**args)
+    return [{"type": "text", "text": o if len(o) < LONG * 3 else o[: LONG * 3] + "\n[...]"} if isinstance(o, str) else o for o in out]
+
+
+def answer(message):
+    method, params = message.get("method"), message.get("params") or {}
+    if method == "initialize":
+        return {
+            "protocolVersion": params.get("protocolVersion", "2025-06-18"),
+            "capabilities": {"tools": {}},
+            "serverInfo": {"name": "cindie-engine", "version": "0.1.0"},
+            "instructions": HOW,
+        }
+    if method == "tools/list":
+        return {
+            "tools": [
+                {"name": n, "description": d, "inputSchema": {"type": "object", "properties": p, "required": r}, "annotations": {"readOnlyHint": n in ONLY_READS, "openWorldHint": False}}
+                for n, (_, d, p, r) in TOOLS.items()
+            ]
+        }
+    if method == "tools/call":
+        try:
+            return {"content": call(params.get("name"), params.get("arguments") or {})}
+        except Wrong as wrong:
+            return {"content": [{"type": "text", "text": str(wrong)}], "isError": True}
+        except Exception as wrong:  # whatever has been asked for, the server goes on
+            return {"content": [{"type": "text", "text": f"{type(wrong).__name__}: {wrong}"}], "isError": True}
+    if method == "ping":
+        return {}
+    return None
+
+
+def main():
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    for line in sys.stdin:
+        try:
+            message = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(message, dict) or "id" not in message or "method" not in message:
+            continue  # it does not wait for an answer
+        result = answer(message)
+        out = {"jsonrpc": "2.0", "id": message["id"]}
+        out |= {"result": result} if result is not None else {"error": {"code": -32601, "message": f"{message['method']} is not known"}}
+        print(json.dumps(out, ensure_ascii=False), flush=True)
+    if game and game.process.poll() is None:
+        game.close()
+
+
+if __name__ == "__main__":
+    main()

@@ -177,6 +177,7 @@ Any game understands these, and does not open a window for the first four:
 | `--at 3` | at which second |
 | `--keys "0.5:right,1:ok"` | plays: `ok`, `back`, `pause`, `left`, `right`, `up`, `down`, `click=640=360`, `move=X=Y`, `stick0=X=Y` |
 | `--size 1920x1080` | another size |
+| `--door hidden` | another program gives the orders: see [agents](agents.md) |
 | `--bench 5` | opens the window, measures the pictures per second and writes `bench.txt` |
 
 Time goes by in steps of a sixtieth of a second and chance is always the same, so the same command gives the same picture. Rules that are kept apart from the drawing, with the chance of [`rules/chance.h`](../src/rules/chance.h), can be tested on their own.

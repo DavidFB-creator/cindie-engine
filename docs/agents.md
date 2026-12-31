@@ -1,0 +1,81 @@
+# Making games with an AI agent
+
+The engine has an [MCP](https://modelcontextprotocol.io) server. With it, an agent such as Claude can start a game, write it, build it, play it, look at it and listen to it, and call you when it wants your opinion. You direct; it does.
+
+## Setting it up
+
+It only needs what the engine needs. For Claude Code:
+
+```sh
+claude mcp add cindie -- python /path/to/cindie-engine/tools/mcp.py
+```
+
+For anything else that speaks MCP:
+
+```json
+{
+  "mcpServers": {
+    "cindie": { "command": "python", "args": ["/path/to/cindie-engine/tools/mcp.py"] }
+  }
+}
+```
+
+Then ask for a game: *"Make a game in ../moon where a ghost jumps between planets. Play it yourself until it is fun, and then show it to me."*
+
+## What an agent can do
+
+| Tool | What it does |
+|---|---|
+| `new_game` | starts a game that already works |
+| `read_docs` | gives the guide, the rules, any header, or looks for a word in all of them |
+| `build` | builds it, and says what is wrong with its file and its line |
+| `start` | opens it: without a window for the agent, or with one for you |
+| `play` | presses, moves, waits, goes on until something happens, and says what is on the screen |
+| `change` | puts anybody anywhere: changes any value that the game shows |
+| `listen` | says what has been heard, and gives the sound |
+| `save_test` | turns what has just been played into a test |
+| `run_tests` | plays all the tests again, and says what is not as it was |
+| `stop` | closes it |
+
+**It sees without looking.** Each answer has the buttons and the texts of the screen, with their places, and the values of the game. The picture is there too, for what words cannot say; and with `film`, several of them along the way, to see how something moves.
+
+**Time stands still while it thinks.** A game without a window only goes on when it is told to, always in the same steps and with the same chance, so what has been played once can be played again exactly.
+
+```json
+{ "do": ["press Play", "hold 1 0", "until hero.x > 900 10", "hold 0 0", "ok", "wait 0.5"], "film": 4 }
+```
+
+## What the game shows
+
+A game decides what can be read and changed from outside, with [`run/door.h`](../src/run/door.h):
+
+```c
+door_number("hero.x", &hero.x);
+door_whole("lives", &lives);
+door_flag("night", &night);
+door_action("next_level", next_level);
+door_note("the boss has been beaten"); // the agent reads it in the next answer
+```
+
+It costs nothing, so it can stay in the game. The door is only open when a program starts the game with `--door`, and it speaks through the standard input and output of that program: nothing listens on the network, and whoever plays the game does not have it.
+
+## Without MCP
+
+Any program can use the door: an order in each line, and an answer in JSON in each line.
+
+```
+$ game --door hidden
+{"ok":true,"open":true,"ready":true}
+press Play
+{"ok":true,"open":true,"notes":[]}
+step 60
+{"ok":true,"open":true,"notes":[]}
+look
+{"ok":true,"open":true,"time":1.000,"buttons":[...],"texts":[...],"values":{...}}
+```
+
+The orders are `step N`, `act WHAT` (as in `--keys`), `press BUTTON`, `set NAME VALUE`, `do ACTION`, `look`, `shot FILE.png`, `sound FILE.wav`, `run`, `pause` and `quit`.
+
+## What it can and cannot reach
+
+The server runs on your computer with your permissions: it creates folders, runs CMake, and opens the games that it builds. It opens no port and sends nothing anywhere. What the agent reads and writes apart from that depends on the agent, not on this.

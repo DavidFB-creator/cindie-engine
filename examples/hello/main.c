@@ -8,6 +8,7 @@
 #include "base/text.h"
 #include "draw/confetti.h"
 #include "draw/ui.h"
+#include "run/door.h"
 #include "run/engine.h"
 #include <SDL3/SDL_main.h>
 
@@ -115,5 +116,6 @@ static const Game HELLO = {
 /** @brief Where the program starts. */
 int main(int argc, char **argv) {
     settings_add("count", &count, 0, 1000000);
+    door_whole("count", &count); // an agent can read it and change it: see door.h
     return engine_run(&HELLO, argc, argv);
 }
