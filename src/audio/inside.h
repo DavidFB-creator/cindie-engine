@@ -46,6 +46,7 @@ void notes_render(float *out);
 
 void songs_setup(const AudioSetup *setup); ///< which ones there are
 void songs_load(void); ///< reads them; it holds the sound only for a moment, so it can be done meanwhile
+bool song_reload(const char *name); ///< the file of a song has changed; false if it is of none of them
 void songs_render(float *out, int frames); ///< adds the recordings, and plays the scores
 void songs_quit(void); ///< gives their memory back
 float songs_volume(int song, int part); ///< how loud a part of a song is now

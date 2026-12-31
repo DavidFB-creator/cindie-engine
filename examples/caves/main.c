@@ -135,6 +135,17 @@ static void begin(void) {
     stage = ON_PLAY;
 }
 
+/** @brief The map has changed while it is being drawn: the new one is put, and whoever plays stays where they were. */
+static void on_change(const char *name) {
+    if (!SDL_strcmp(name, "maps/cave.txt")) {
+        Vec2 was = {hero.x, hero.y};
+        begin();
+        hero.x = was.x;
+        hero.y = was.y;
+        camera_jump(&camera, hero.x, hero.y - LOOK_UP);
+    }
+}
+
 /** @brief Once, when everything is open. */
 static void start(void) {
     hero_look = coin_look = flag_look = (Sprite){image_load("art/sheet.png", true), 16, 16};
@@ -379,6 +390,7 @@ static const Game CAVES = {
         .song_count = SDL_arraysize(SONGS)},
     .start = start,
     .frame = frame,
+    .on_change = on_change,
 };
 
 /** @brief Where the program starts. */

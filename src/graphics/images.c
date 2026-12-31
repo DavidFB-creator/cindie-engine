@@ -42,6 +42,29 @@ static LayerTexture kept[MAX_LAYERS]; ///< the textures of the layers
 static OpenLayer open_layers[8]; ///< one inside another
 static int open_count; ///< how many there are
 
+/** The most images that can change while the game is open. */
+#define MAX_LOADED 512
+
+/** @brief An image that came from a file, to be able to read it again. Only while the game is being made. */
+typedef struct {
+    char name[120]; ///< the file
+    SDL_GPUTexture *given; ///< the texture that the game has, which goes on being its name
+    Image now; ///< what is drawn in its place
+} Loaded;
+
+static Loaded loaded[MAX_LOADED]; ///< all of them
+static int loaded_count; ///< how many there are
+
+/** @brief The one that has to be drawn: the same one, if its file has not changed. */
+static Image latest(Image image) {
+    for (int i = 0; i < loaded_count; i++) {
+        if (loaded[i].given == image.texture) {
+            return loaded[i].now;
+        }
+    }
+    return image;
+}
+
 /** @brief All the textures are free again, and those that nobody uses go. */
 void layers_begin(void) {
     SDL_assert(!open_count); // a layer_begin() without its layer_end()
@@ -166,8 +189,8 @@ Image image_from_pixels(const Uint8 *rgba, int width, int height, bool pixelated
     return made;
 }
 
-/** @brief Reads an image. */
-Image image_load(const char *name, bool pixelated) {
+/** @brief Reads an image from its file. */
+static Image read_image(const char *name, bool pixelated) {
     size_t size = 0;
     Uint8 *file = asset_load(name, &size);
     int width = 0, height = 0, channels;
@@ -181,6 +204,18 @@ Image image_load(const char *name, bool pixelated) {
     }
     stbi_image_free(pixels);
     SDL_free(file);
+    return made;
+}
+
+/** @brief Reads an image, and remembers it if its file can change. */
+Image image_load(const char *name, bool pixelated) {
+    Image made = read_image(name, pixelated);
+    if (asset_is_live() && made.texture && loaded_count < MAX_LOADED) {
+        Loaded *l = &loaded[loaded_count++];
+        SDL_strlcpy(l->name, name, sizeof l->name);
+        l->given = made.texture;
+        l->now = made;
+    }
     return made;
 }
 
@@ -203,8 +238,34 @@ void image_icon(SDL_Window *window, const char *name) {
     SDL_free(file);
 }
 
+/** @brief Its file has changed. If the new one cannot be read, the one that there was goes on. */
+void image_reload(const char *name) {
+    for (int i = 0; i < loaded_count; i++) {
+        Loaded *l = &loaded[i];
+        if (SDL_strcmp(l->name, name) != 0) {
+            continue;
+        }
+        Image made = read_image(name, l->now.pixelated);
+        if (made.texture) {
+            if (l->now.texture != l->given) {
+                SDL_ReleaseGPUTexture(inside.device, l->now.texture);
+            }
+            l->now = made;
+        }
+    }
+}
+
 /** @brief Gives its memory back. The graphics card waits until it has finished with it. */
 void image_free(Image *image) {
+    for (int i = 0; image->texture && i < loaded_count; i++) {
+        if (loaded[i].given == image->texture) {
+            if (loaded[i].now.texture != image->texture) {
+                SDL_ReleaseGPUTexture(inside.device, loaded[i].now.texture);
+            }
+            loaded[i] = loaded[--loaded_count];
+            break;
+        }
+    }
     if (image->texture) {
         SDL_ReleaseGPUTexture(inside.device, image->texture);
     }
@@ -238,6 +299,7 @@ static Vertex tilted(Vec2 from_middle, Vec2 middle, const ImageStyle *style, flo
 
 /** @brief Draws a part of an image, with everything that can be done to it. */
 void image_draw_part(Image image, Rect part, Rect area, ImageStyle style) {
+    image = latest(image);
     if (!image.texture) {
         draw_rect(area.x, area.y, area.w, area.h, 0, COLOR_PINK);
         return;
@@ -300,6 +362,7 @@ void image_draw_part(Image image, Rect part, Rect area, ImageStyle style) {
 
 /** @brief Draws an image with a style. */
 void image_draw_as(Image image, Rect area, ImageStyle style) {
+    image = latest(image);
     image_draw_part(image, (Rect){0, 0, image.width, image.height}, area, style);
 }
 

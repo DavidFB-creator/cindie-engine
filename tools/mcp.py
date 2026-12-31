@@ -37,12 +37,14 @@ How to work:
 screen, as text and as a picture. The same steps always give the same result.
 4. Show what matters from the code with door_number("hero.x", &x), door_whole, door_flag and door_action("next_level", f), from \
 run/door.h: then change moves anything, and you do not have to play for ten minutes to test the end.
-5. When something works, save_test turns what you have just played into a test, and run_tests plays all of them again: do it after each \
+5. What you change in assets (drawings, texts, sounds, maps) is seen with the game open: play on for a moment. Only the code needs build. \
+Maps are told to the game in Game.on_change.
+6. When something works, save_test turns what you have just played into a test, and run_tests plays all of them again: do it after each \
 change, and you will know at once if you have broken something.
-6. There is a skill for each part of the work, with what makes a game good and scripts that help: read_docs with make-game before starting \
+7. There is a skill for each part of the work, with what makes a game good and scripts that help: read_docs with make-game before starting \
 one, which begins by planning it with plan-game, and then genres, art-direction, pixel-art, game-ui, level-design, game-feel, sound, online, playtest or \
 clean-code when you get there.
-7. When you want the opinion of a person, start with shown: true opens a window for them. Tell them what to look at.
+8. When you want the opinion of a person, start with shown: true opens a window for them. Tell them what to look at.
 
 The screen is always 1280 x 720, with y downwards. A step is a sixtieth of a second."""
 
@@ -54,8 +56,10 @@ class Wrong(Exception):
 class Game:
     """A game that is open, with its door."""
 
-    def __init__(self, program, shown, size):
+    def __init__(self, program, shown, size, assets=None):
         args = [str(program), "--door", "shown" if shown else "hidden", "--size", size]
+        if assets and assets.is_dir():
+            args += ["--live", str(assets)]  # what is changed in them is seen without building again
         self.shown, self.lines, self.there = shown, [], threading.Condition()
         self.done, self.size = [], size  # all that has been done since it was opened, for save_test
         self.told, self.faint = set(), set()  # what has already been said of its screens, and what was half transparent in the last one
@@ -302,7 +306,7 @@ def start(folder, shown=False, debug=False, size="1280x720", which=None):
     if game and game.process.poll() is None:
         game.close()
     program = max(found, key=lambda p: p.stat().st_mtime)
-    game = Game(program, shown, size)
+    game = Game(program, shown, size, (folder / "examples" / program.stem if folder == ENGINE else folder) / "assets")
     game.folder, game.program = folder, program
     out = seen(True)
     if '"buttons"' not in out[0]:  # nearly always because they come in little by little

@@ -30,6 +30,8 @@ typedef struct {
     /** Arrows, stick or d-pad; dev is 0 for the keyboard; true if the game has used it. */
     bool (*on_step)(int dev, int x, int y);
     void (*on_pad_removed)(int dev); ///< a gamepad has been unplugged
+    /** One of its files has changed while it is open: see live.h. For what the engine does not change on its own, such as a map. */
+    void (*on_change)(const char *name);
 } Game;
 
 extern bool game_quit; ///< the game wants to close
@@ -39,7 +41,7 @@ extern bool game_quit; ///< the game wants to close
  *
  * For tests: --shot FILE.png [--at SECOND] draws without opening a window, always the same; --size 1920x1080;
  * --keys "1:ok,2:right"
- * plays on its own; --sound FILE.wav saves what is heard until --at; --door hidden|shown lets a program give the orders: see door.h; --another yes opens it though it is already open, to play online with oneself; --bench SECONDS measures the frames per second and writes bench.txt.
+ * plays on its own; --sound FILE.wav saves what is heard until --at; --door hidden|shown lets a program give the orders: see door.h; --another yes opens it though it is already open, to play online with oneself; --live FOLDER reads its files from there, and changes them while it is open; --bench SECONDS measures the frames per second and writes bench.txt.
  * @param g the game
  * @param argc from main()
  * @param argv from main()

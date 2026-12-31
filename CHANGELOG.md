@@ -6,6 +6,7 @@
 - Playing with others: the `online` module, with a player who is the host; by address, local network, code, list of rooms or quick match. `meet`, a server for whoever wants one: the engine brings none in use. What the players say goes encrypted. A new example, `tag`, and a new skill, `online`.
 - A new skill, `plan-game`: choosing an idea, trying its biggest doubt with a toy, and a plan of one page that is checked by playing. `new_game` leaves it in each game, and `build` says what is missing.
 - A new example, `menus`: six first screens that are not a list of boxes, and a page about them in `game-ui`.
+- `--live assets`: what is saved is seen with the game open. Drawings, texts, sounds and songs change on their own, and the rest is told in `Game.on_change`.
 - Phones as gamepads: the `phones` module, only for the games that ask for it. They point their camera at a code, the game itself gives the page, and nothing is installed. A new example, `floe`.
 - With each picture, agents are told which texts are cut, half covered, are one over another or cannot be read: `tools/review.py`.
 - `ui_field()`, to write in a menu, and `--another yes`, to open the same game twice.

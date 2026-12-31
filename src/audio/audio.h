@@ -109,6 +109,7 @@ typedef struct {
 
 void audio_init(
     const AudioSetup *setup, bool heard); ///< loads it all; if heard is false, it only sounds in audio_render()
+void audio_reload(const char *name); ///< a file of a sound or of a song has changed
 void audio_plugged(void); ///< a new sound output has appeared
 void audio_render(float *out, int frames); ///< the next moments, left and right, at 48 kHz: 512 at most each time
 void audio_quit(void); ///< stops everything

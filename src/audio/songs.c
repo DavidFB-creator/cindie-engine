@@ -127,16 +127,47 @@ void songs_load(void) {
     }
 }
 
+/** @brief Gives back what a song has. */
+static void free_track(Track *t) {
+    for (int i = 0; i < t->parts; i++) {
+        stb_vorbis_close(t->decoder[i]);
+        SDL_free(t->file[i]);
+    }
+    score_free(&t->score);
+    *t = (Track){0};
+}
+
 /** @brief Gives their memory back. */
 void songs_quit(void) {
     for (int k = 0; k < MAX_SONGS; k++) {
-        for (int i = 0; i < tracks[k].parts; i++) {
-            stb_vorbis_close(tracks[k].decoder[i]);
-            SDL_free(tracks[k].file[i]);
-        }
-        score_free(&tracks[k].score);
-        tracks[k] = (Track){0};
+        free_track(&tracks[k]);
     }
+}
+
+/** @brief The file of a song has changed: it starts again with the new one. If it cannot be read, the one that there was goes on. */
+bool song_reload(const char *name) {
+    for (int k = 0; k < SDL_min(setup->song_count, MAX_SONGS); k++) {
+        size_t n = strlen(setup->songs[k].name);
+        if (strncmp(name, "music/", 6) || strncmp(name + 6, setup->songs[k].name, n) ||
+            strcspn(name + 6 + n, ".") > 1) { // a part has its number after the name
+            continue;
+        }
+        Track fresh, old;
+        fresh.ready = load_song(&fresh, &setup->songs[k]);
+        if (!fresh.ready) {
+            free_track(&fresh);
+            return true;
+        }
+        audio_hold();
+        notes_let_go(k);
+        old = tracks[k];
+        fresh.volume = old.volume;
+        tracks[k] = fresh;
+        audio_release();
+        free_track(&old);
+        return true;
+    }
+    return false;
 }
 
 /** @brief Back to the beginning, or to where it repeats. */

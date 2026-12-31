@@ -11,7 +11,7 @@ import sys
 SRC = pathlib.Path(__file__).resolve().parent.parent / "src"
 MODULES = SRC.parent / "modules"
 # these are not for games
-ONLY_ENGINE = {"audio/inside.h", "graphics/inside.h", "run/inside.h", "run/input.h", "audio/score.h", "platform/pack.h", "platform/single_copy.h", "online/link.h", "online/meet.h", "online/secret.h", "phones/web.h", "net.h"}
+ONLY_ENGINE = {"audio/inside.h", "graphics/inside.h", "run/inside.h", "run/input.h", "audio/score.h", "platform/pack.h", "platform/single_copy.h", "run/live.h", "online/link.h", "online/meet.h", "online/secret.h", "phones/web.h", "net.h"}
 # how other engines call what is here in another way
 SAME = {"rectangle": "rect", "sprite": "image", "texture": "image", "picture": "image", "load": "load", "colour": "color", "print": "text", "string": "text", "write": "text", "sfx": "sound", "volume": "volume", "tilemap": "tile", "map": "tile", "emit": "throw", "spawn": "throw", "emitter": "particles", "particle": "particles", "translate": "move", "outline": "ring", "key": "input", "keyboard": "input", "joystick": "stick", "axis": "stick", "rand": "chance", "random": "chance", "centre": "center"}
 

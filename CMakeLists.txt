@@ -172,6 +172,7 @@ if(PROJECT_IS_TOP_LEVEL) # when a game uses the engine, neither the example nor 
     add_test(NAME tag COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/tag_test.py)
     add_test(NAME review COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/review_test.py)
     add_test(NAME phones COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/phones_test.py)
-    set_tests_properties(mcp tag review phones PROPERTIES ENVIRONMENT CINDIE_BUILD=${CMAKE_CURRENT_BINARY_DIR})
+    add_test(NAME live COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/live_test.py)
+    set_tests_properties(mcp tag review phones live PROPERTIES ENVIRONMENT CINDIE_BUILD=${CMAKE_CURRENT_BINARY_DIR})
   endif()
 endif()

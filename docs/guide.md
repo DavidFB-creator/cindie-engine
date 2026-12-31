@@ -365,6 +365,26 @@ Nothing is installed, and there is no server of anybody: the game itself gives t
 
 What is in `assets/` is closed in a single file, `data.pak`, when the game is built. It keeps out who is only curious, not who takes the program apart. What has to stay readable, such as a licence, goes in `assets/open/`.
 
+## While you make it
+
+```sh
+./build/game/game.exe --live assets
+```
+
+Opened like this, the game reads its files from that folder, and **what you save is seen at once**, without closing it nor building again: drawings, texts, sounds and songs. If what is saved is not good, what there was goes on.
+
+What the engine cannot change on its own, such as a map, is told to the game in `on_change`, of its `Game`:
+
+```c
+static void on_change(const char *name) {
+    if (!SDL_strcmp(name, "maps/cave.txt")) {
+        begin();
+    }
+}
+```
+
+What is changed in the code does need building. When you give the game to somebody, its files go closed inside `data.pak` as always, and this is not used.
+
 ## Testing
 
 Any game understands these, and does not open a window for the first four:
@@ -377,6 +397,7 @@ Any game understands these, and does not open a window for the first four:
 | `--keys "0.5:right,1:ok"` | plays: `ok`, `let_go`, `back`, `pause`, `left`, `right`, `up`, `down`, `click=640=360`, `move=X=Y`, `stick0=X=Y`, `type=Ana`, `erase` |
 | `--size 1920x1080` | another size |
 | `--safe 0,90,0,60` | as if that many pixels could not be used at the left, the top, the right and the bottom |
+| `--live assets` | reads its files from that folder, and changes them while it is open |
 | `--another yes` | opens the game though it is already open, to play online with yourself |
 | `--door hidden` | another program gives the orders: see [agents](agents.md) |
 | `--bench 5` | opens the window, measures the pictures per second and writes `bench.txt` |
