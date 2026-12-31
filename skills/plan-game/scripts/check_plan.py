@@ -1,0 +1,90 @@
+"""Looks at the plan of a game: python check_plan.py PLAN.md, or the folder where it is.
+
+It says what is empty, vague or missing, and how much of what was promised has been seen by playing. It does not know if the idea is good.
+"""
+import pathlib
+import re
+import sys
+
+PARTS = ("In one line", "Why this one", "The loop", "The biggest doubt", "What there is", "How it grows", "How it looks and sounds", "Screens", "Done when")
+VAGUE = r"\b(good|nice|fun|great|polished|smooth|satisfying|engaging|intuitive|juicy|responsive|beautiful|works? (?:well|correctly|properly|fine)|as expected|etc)\b"
+LONGEST = 150  # lines
+
+
+def parts_of(text):
+    """Each part, by its title."""
+    cut = re.split(r"(?m)^## +(.+?)\s*$", text)
+    return {title.lower(): body.strip() for title, body in zip(cut[1::2], cut[2::2])}
+
+
+def lists_of(body):
+    """What there is: its three lists."""
+    out, now = {"must": [], "nice": [], "not": []}, None
+    for line in body.splitlines():
+        low = line.lower()
+        if not line.startswith(("-", "*", " ")) and line.strip():
+            now = "must" if "must" in low else "nice" if "nice" in low else "not" if "not" in low else now
+        elif now and re.match(r"[-*] +\S", line):
+            out[now].append(line[2:].strip())
+    return out
+
+
+def look(text):
+    """What is wrong with a plan, what could be better, and how much of it is done."""
+    wrong, better, parts = [], [], parts_of(text)
+    for title in PARTS:
+        body = parts.get(title.lower())
+        if not body:
+            wrong.append(f'"{title}" is missing')
+        elif re.search(r"<[^>\n]*>", body):
+            wrong.append(f'"{title}" still has gaps of the template, between < and >')
+    line = parts.get("in one line", "")
+    if len(line.split()) > 40:
+        wrong.append(f'"In one line" has {len(line.split())} words: with more than 40 it is not one line')
+    doubt = parts.get("the biggest doubt", "")
+    if doubt and not re.search(r"(?mi)^[-*] *what came out: *\S", doubt):
+        wrong.append('"The biggest doubt" does not say what came out: make the toy, and play it')
+    there = lists_of(parts.get("what there is", ""))
+    if parts.get("what there is"):
+        if not there["must"]:
+            wrong.append('"What there is" needs a list under "Must have:"')
+        if not there["not"]:
+            wrong.append('"What there is" needs a list under "Will not have:": what is left out is what lets it be finished')
+        if len(there["must"]) > 12:
+            wrong.append(f'there are {len(there["must"])} things that it must have: with more than 12, some of them would be nice')
+        better += [f'how many? "{one}"' for one in there["must"] if not re.search(r"\d|\b(one|two|three|four|five|six|seven|eight|nine|ten)\b", one, re.I)]
+    asked = re.findall(r"(?m)^[-*] \[( |x|X)\] +(.+)$", parts.get("done when", ""))
+    if parts.get("done when") and len(asked) < 5:
+        wrong.append(f'"Done when" has {len(asked)} things: with fewer than 5, too much is left without checking')
+    for mark, says in asked:
+        promise, _, seen = says.partition("->")
+        if re.search(VAGUE, promise, re.I) and not re.search(r"\d", promise):
+            better.append(f'this cannot be checked by playing: "{promise.strip()}"')
+        if mark != " " and not seen.strip():
+            wrong.append(f'marked without saying what has been seen, after "->": "{promise.strip()}"')
+    if asked and not any(re.search(r"\b(again|lose|losing|lost|ends?|over|dies?|dead)\b", says, re.I) for _, says in asked):
+        better.append('nothing in "Done when" is about losing, ending or starting again: it is where games are left half made')
+    if len(text.splitlines()) > LONGEST:
+        better.append(f"it has {len(text.splitlines())} lines: what does not fit in {LONGEST} is better decided by playing")
+    return wrong, better, (sum(mark != " " for mark, _ in asked), len(asked))
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    path = pathlib.Path(sys.argv[1])
+    path = path / "PLAN.md" if path.is_dir() else path
+    if not path.exists():
+        sys.exit(f"there is no {path}: copy references/template.md there")
+    wrong, better, (done, asked) = look(path.read_text(encoding="utf-8"))
+    for one in wrong:
+        print("FIX   ", one)
+    for one in better:
+        print("think ", one)
+    print(f"{done} of {asked} things have been seen by playing" + ("" if wrong or done < asked else ": it is finished"))
+    print("the plan is not ready" if wrong else "the plan is ready")
+    sys.exit(bool(wrong))
+
+
+if __name__ == "__main__":
+    main()

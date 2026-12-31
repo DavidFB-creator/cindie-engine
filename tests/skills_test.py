@@ -64,6 +64,21 @@ main.c:8:5: error: unknown type name 'ParticleType'"""
 check(all(w in says for w in ("float opacity", "Font font, float size", "COLOR_ORANGE", "draw/camera.h", 'needs #include "rules/tiles.h"', "ParticleKind")), "the mistakes of the compiler are explained")
 check(engine_names.like("quantum_flux", 3) == [], "what looks like nothing is not made up")
 
+planner, pages = ENGINE / "skills/plan-game/scripts/check_plan.py", ENGINE / "skills/plan-game/references"
+check(runs(planner, pages / "example.md")[0] == 0, "the plan of the example is ready")
+wrong, says = runs(planner, pages / "template.md")
+check(wrong == 1 and "gaps of the template" in says, "the one that is not filled in is not")
+with tempfile.TemporaryDirectory() as t:
+    plan, good = pathlib.Path(t) / "PLAN.md", (pages / "example.md").read_text(encoding="utf-8")
+    plan.write_text(good.replace("- [ ] The foam is seen", "- [x] The foam is seen", 1), encoding="utf-8")
+    check("without saying what has been seen" in runs(planner, t)[1], "nothing is marked without saying what has been seen")
+    done = re.sub(r"(?m)^- \[ \] (.+)$", r"- [x] \1 -> played", good)
+    plan.write_text(done, encoding="utf-8")
+    check("8 of 8" in (says := runs(planner, t)[1]) and "it is finished" in says, "with all of it seen, it is finished")
+    plan.write_text(re.sub(r"(?s)Will not have:.*?(?=\n## )", "", good).replace("What came out: with", "What came: with"), encoding="utf-8")
+    wrong, says = runs(planner, t)
+    check(wrong == 1 and "Will not have" in says and "make the toy" in says, "without the toy, or without leaving anything out, it is not ready")
+
 checker, cave = ENGINE / "skills/level-design/scripts/check_map.py", ENGINE / "examples/caves/assets/maps/cave.txt"
 check(runs(checker, cave)[0] == 0, "the map of the caves can be finished")
 with tempfile.TemporaryDirectory() as t:
