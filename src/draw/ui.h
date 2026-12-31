@@ -7,6 +7,13 @@
 #include "graphics/gfx.h"
 #include <stdbool.h>
 
+/** @brief A button that is on the screen. */
+typedef struct {
+    int id; ///< its number
+    char says[48]; ///< its text, or nothing if it is a drawing
+    Rect area; ///< where it is
+} UiButton;
+
 /** @brief A spring: a number that goes to its place with a slight bounce. */
 typedef struct {
     float value; ///< where it is
@@ -88,4 +95,5 @@ float appear_wide(float shown, float width); ///< the same for something wide: i
 // ---------- only for src/run
 
 void ui_begin(void); ///< before the buttons of a picture
+int ui_buttons(UiButton *out, int most); ///< the buttons of the last picture; how many
 void ui_end(void); ///< after them: here the arrows move the selection

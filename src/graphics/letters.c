@@ -146,6 +146,8 @@ float text_width(Font font, float size, float spacing, const char *text) {
     return width / pixels_per_unit;
 }
 
+void (*text_drawn)(const char *text, Rect area);
+
 /** @brief Writes a text. */
 void text_draw(
     Font font, float size, float spacing, float x, float center_y, Align align, Color color, const char *text) {
@@ -155,6 +157,10 @@ void text_draw(
     int pixels = letter_pixels(font, size);
     float width = align == ALIGN_LEFT ? 0 : text_width(font, size, spacing, text);
     x -= align == ALIGN_CENTER ? width * .5f : align == ALIGN_RIGHT ? width : 0;
+    if (text_drawn) {
+        Vec2 at = transform_point((Vec2){x, center_y}); // in the units of the screen, whatever has been moved
+        text_drawn(text, (Rect){at.x / pixels_per_unit + view_area.x, at.y / pixels_per_unit + view_area.y, 0, size});
+    }
     float scale = stbtt_ScaleForPixelHeight(&fonts[font], (float)pixels), cursor = 0,
           baseline = capital_height[font] * scale * .5f;
     Uint32 before = 0;

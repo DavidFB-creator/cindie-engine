@@ -3,6 +3,7 @@
  * @brief Mouse, keyboard, gamepads and fingers. The same buttons can be used with any of them.
  */
 #include "run/input.h"
+#include "run/inside.h"
 #include "base/settings.h"
 #include "base/window.h"
 #include "draw/ui.h"
@@ -251,6 +252,16 @@ void input_before(void) {
     }
 }
 
+static char pending[16][64]; ///< what input_act() has asked for
+static int pending_count; ///< how many
+
+/** @brief Does one thing of a script in the next picture. */
+void input_act(const char *what) {
+    if (pending_count < (int)SDL_arraysize(pending)) {
+        SDL_strlcpy(pending[pending_count++], what, sizeof pending[0]);
+    }
+}
+
 /**
  * @brief One thing of a test: ok, back, pause, left, right, up, down, move=X=Y, click=X=Y or stickN=X=Y.
  * @param what it, which goes on until a comma
@@ -289,6 +300,14 @@ static void act(const char *what, size_t n) {
             step(0, WAY[i].x, WAY[i].y);
         }
     }
+}
+
+/** @brief Does what input_act() has asked for. */
+void input_pending(void) {
+    for (int i = 0; i < pending_count; i++) {
+        act(pending[i], strlen(pending[i]));
+    }
+    pending_count = 0;
 }
 
 void input_script(const char *s, float t0, float t1) {

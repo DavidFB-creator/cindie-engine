@@ -1,5 +1,10 @@
 # Changelog
 
+## Next
+
+- An MCP server, `tools/mcp.py`, with which an AI agent makes, plays, looks at, listens to and tests games. See `docs/agents.md`.
+- `run/door.h`: what a game lets others read and change while it is open.
+
 ## 0.1.0
 
 The first version.

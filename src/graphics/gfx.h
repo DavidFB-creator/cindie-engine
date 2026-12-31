@@ -175,6 +175,8 @@ SDL_GPUDevice *gfx_device(void); ///< the graphics card, for SDL
 /** Waits until another picture can be drawn: before reading what the player does, so that it is the latest. */
 void gfx_wait(void);
 bool gfx_lost(void); ///< the graphics card has stopped answering, and nothing can be drawn any more
+/** Called with each text that is drawn, and where; NULL if nobody wants to know. */
+extern void (*text_drawn)(const char *text, Rect area);
 /** What time it is, in seconds, and whether nothing can move on its own: before each picture. */
 void gfx_moment(float time, bool calm);
 /** Where a point of the window, in pixels, is in design units: also with screen_effects.curve. */
