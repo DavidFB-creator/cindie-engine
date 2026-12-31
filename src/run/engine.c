@@ -441,9 +441,11 @@ static bool open_all(const Options *o) {
         return false;
     }
     SDL_SetWindowMinimumSize(main_window, game->gfx.tall ? LEAST_SIDE : 640, LEAST_SIDE);
+#if !defined SDL_PLATFORM_ANDROID && !defined SDL_PLATFORM_IOS // there it is that of the package
     if (game->icon) {
         image_icon(main_window, game->icon);
     }
+#endif
     return true;
 }
 

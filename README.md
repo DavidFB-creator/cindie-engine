@@ -114,7 +114,7 @@ Also [effects](examples/effects), [hello](examples/hello) and [blank](examples/b
 
 ## Is it for you?
 
-It is version 0.1, and nobody has sold a game made with it yet. There is no editor: you write code and look at the result. It does not do 3D for now. It runs on Windows, Linux and Mac; the Mac is the newest, and has only been tried in those of GitHub, which nobody plays with.
+It is version 0.1, and nobody has sold a game made with it yet. There is no editor: you write code and look at the result. It does not do 3D for now. It runs on Windows, Linux and Mac, and on Android and iPhone. Nobody has played on a Mac or on a phone yet: they have been tried in the Macs of GitHub, in an emulator of Android and in a simulator of iPhone.
 
 If you want to place things with the mouse, [Godot](https://godotengine.org) is great. If you prefer Lua, [LÖVE](https://love2d.org). If what you like is C and starting from nearly nothing, [raylib](https://www.raylib.com). This one is for whoever likes C, and wants the menus, the sound and the tests already done.
 
@@ -139,11 +139,9 @@ The same example can change by a fifth from one time to the next.
 
 ## What comes next
 
-- [ ] Physics
-- [ ] 3D
-- [ ] macOS, Android and iOS
-
-Each one will be a module that a game turns on only if it needs it.
+- [ ] 3D, as a module that a game turns on only if it needs it
+- [ ] Alphabets whose letters join, or that go from right to left: Arabic, Hebrew, Hindi and Thai
+- [ ] Trying it on real phones, on a Mac with somebody in front of it, and on old computers
 
 ## Contributing
 

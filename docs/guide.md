@@ -564,6 +564,7 @@ The name comes from `.name` in your `Game`, and the version, from `project(mygam
 ```sh
 python engine/tools/package.py mygame --android
 python engine/tools/package.py mygame --phone      # it also installs it and opens it in the phone that is plugged in
+python engine/tools/package.py mygame --iphone     # for iPhone and iPad, only on a Mac
 ```
 
 It is the same game: the finger already moves, and there is a place for each button, so `input_move()` and `input.ok` are enough. The first command leaves an `.apk` in `mygame/dist`, for Android 8 or later with Vulkan, and for the processors of phones and of emulators. It is made with the tools of [Android Studio](https://developer.android.com/studio), which has to be installed with its NDK, and without Gradle, so nothing else is downloaded.
@@ -574,6 +575,10 @@ It is the same game: the finger already moves, and there is a place for each but
 - `prompt_text()` draws fingers until something else is used, such as a gamepad.
 - A phone closes what is not in front, without saying anything: save after each thing, and not when leaving.
 - The `.apk` goes signed with a key that is only for trying. To give it to people, make yours once with `keytool`, never lose it, and say it with `--key mine.keystore`, with its password in `ANDROID_KEY_PASSWORD`: a new version with another key is not taken as the same game. Google Play asks for another format, `.aab`, which is not made for now.
+
+**On an iPhone**, the game is made on a Mac with Xcode, and it leaves an `.ipa` for iOS 15 or later. Apple only lets it be installed once it is signed, and for that each one needs an account of theirs: the `.ipa` comes without a signature, so that you put yours. It has been seen in a simulator, and not on a real one yet.
+
+![The same game on an iPhone, away from the hole of its camera](iphone.webp)
 
 ## What it needs
 
