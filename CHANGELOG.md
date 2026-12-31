@@ -7,7 +7,7 @@
 - A new skill, `plan-game`: choosing an idea, trying its biggest doubt with a toy, and a plan of one page that is checked by playing. `new_game` leaves it in each game, and `build` says what is missing.
 - A new example, `menus`: six first screens that are not a list of boxes, and a page about them in `game-ui`.
 - Phones as gamepads: the `phones` module, only for the games that ask for it. They point their camera at a code, the game itself gives the page, and nothing is installed. A new example, `floe`.
-- With each picture, agents are told which texts are cut, are one over another or cannot be read: `tools/review.py`.
+- With each picture, agents are told which texts are cut, half covered, are one over another or cannot be read: `tools/review.py`.
 - `ui_field()`, to write in a menu, and `--another yes`, to open the same game twice.
 - `draw/prompts.h`: the buttons, drawn, and not written. Those of the keyboard, Xbox, PlayStation, Nintendo, any other gamepad or a touch screen, by what was used last. The sticks say which one they are, and move as they have to be moved.
 - `input_look()`: the right stick, for aiming.

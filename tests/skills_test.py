@@ -75,6 +75,8 @@ with tempfile.TemporaryDirectory() as t:
     check("without saying what has been seen" in runs(planner, t)[1], "nothing is marked without saying what has been seen")
     plan.write_text(re.sub(r"What came out: .+", "What came out: Not played yet; the first build is the toy.", good), encoding="utf-8")
     check("make the toy" in runs(planner, t)[1], "not having tried it is not an answer")
+    plan.write_text(re.sub(r"What came out: .+", "What came out: *to be filled after playing the toy.*", good), encoding="utf-8")
+    check("make the toy" in runs(planner, t)[1], "nor is saying that it will be")
     done = re.sub(r"(?m)^- \[ \] (.+)$", r"- [x] \1 -> played", good)
     plan.write_text(done, encoding="utf-8")
     check("8 of 8" in (says := runs(planner, t)[1]) and "it is finished" in says, "with all of it seen, it is finished")

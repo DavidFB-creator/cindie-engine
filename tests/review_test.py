@@ -39,11 +39,11 @@ class Screen:
         self.said["drawn"].append({"says": says, "area": [x, y - size * 0.55, wide, size * 1.1], "size": size, "color": [*color, 255], "plain": plain})
         return wide
 
-    def look(self):
+    def look(self, before=()):
         with tempfile.TemporaryDirectory() as t:
             file = pathlib.Path(t) / "a.rgba"
             file.write_bytes(struct.pack("<II", 400, 200) + b"".join(bytes((*c, 255)) for row in self.pixels for c in row))
-            return review.look(self.said, file)
+            return review.look(self.said, file, before)
 
 
 def finds(what, words, *do, back=WHITE):
@@ -61,12 +61,18 @@ finds("white over white is not", "is not seen", ("text", "Continue", 40, 100, 30
 finds("nor where there is something of the same colour behind", "part of", ("box", 100, 60, 45, 80, WHITE), ("text", "Continue", 40, 100, 30, WHITE), back=GREEN)
 finds("grey over white, badly", "hard to read", ("text", "Continue", 40, 100, 20, (160, 160, 160)))
 finds("something that is drawn over a letter", "across", ("text", "Breakfast", 40, 100, 30, INK), ("box", 150, 90, 14, 20, (233, 196, 106)))
+finds("and something that covers its lower half", "across", ("text", "Breakfast", 40, 100, 30, INK), ("box", 0, 102, 400, 60, (233, 106, 60)))
 finds("what is covered whole is not there", "", ("text", "Continue", 40, 100, 30, INK), ("box", 0, 60, 400, 80, GREEN))
 finds("what does not fit in the screen", "cut on the right", ("text", "Continue", 330, 100, 30, INK))
 finds("what is wholly out is somewhere else", "", ("text", "Continue", 500, 100, 30, INK))
 finds("too small", "too small", ("text", "Continue", 40, 100, 10, INK))
 finds("two texts in the same place", "one over the other", ("text", "Continue", 40, 100, 30, INK), ("text", "Options", 60, 104, 30, INK))
 finds("two cards in a hand are not a mistake", "", ("text", "Continue", 40, 100, 30, INK, False), ("text", "Options", 60, 104, 30, INK, False))
+screen = Screen(WHITE)
+screen.text("Continue", 40, 100, 20, (190, 190, 190))
+screen.said["drawn"][0]["color"] = [60, 60, 60, 90]
+check(screen.look() == [], "what is half transparent may be coming in")
+check("hard to read" in "".join(screen.look(review.faint(screen.said))), "but if it is still the same later, it is like that")
 screen = Screen(WHITE)
 wide = screen.text("New game", 40, 100, 30, INK)
 screen.said["buttons"] = [{"id": 1, "says": "New game", "x": 50, "y": 80, "w": wide - 20, "h": 40}]
@@ -81,7 +87,9 @@ def example(job):
         with tempfile.TemporaryDirectory() as t:
             for order in before:
                 game.order(order)
-            return name, " ".join(before), review.look(game.order(f"inspect {t}/a.rgba"), f"{t}/a.rgba")
+            first = review.faint(game.order(f"inspect {t}/a.rgba"))
+            game.order("step 20")
+            return name, " ".join(before), review.look(game.order(f"inspect {t}/a.rgba"), f"{t}/a.rgba", first)
     finally:
         game.close()
 

@@ -108,7 +108,7 @@ check(now.get("lives") == 3 and now["slimes"] == was["slimes"] and now["coins"] 
 use("start", folder=str(ENGINE), which="hello")
 use("play", do=["wait 1"])
 mcp.game = mcp.Game(mcp.build_folder(ENGINE, False) / f"examples/hello/hello/hello{'.exe' if sys.platform == 'win32' else ''}", False, "1280x720")
-mcp.review.look, look = lambda screen, file: ["it is crooked"], mcp.review.look
+mcp.review.look, look = lambda screen, file, before: ["it is crooked"], mcp.review.look
 check("crooked" in mcp.wrong_on_screen() and mcp.wrong_on_screen() == "", "what is wrong on the screen is said with the picture, and only once")
 mcp.review.look = look
 mcp.game.close()

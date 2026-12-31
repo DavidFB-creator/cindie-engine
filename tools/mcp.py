@@ -58,7 +58,7 @@ class Game:
         args = [str(program), "--door", "shown" if shown else "hidden", "--size", size]
         self.shown, self.lines, self.there = shown, [], threading.Condition()
         self.done, self.size = [], size  # all that has been done since it was opened, for save_test
-        self.told = set()  # what has already been said of its screens
+        self.told, self.faint = set(), set()  # what has already been said of its screens, and what was half transparent in the last one
         self.process = subprocess.Popen(
             args, cwd=program.parent, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace"
         )
@@ -202,7 +202,9 @@ def wrong_on_screen():
     """What is wrong with what is seen now, told only once for each thing: whoever has decided to leave it does not have to read it again."""
     with tempfile.TemporaryDirectory() as t:
         file = pathlib.Path(t) / "seen.rgba"
-        told = [one for one in review.look(the_game().order(f"inspect {file}"), file) if one not in game.told]
+        screen = the_game().order(f"inspect {file}")
+        told = [one for one in review.look(screen, file, game.faint) if one not in game.told]
+        game.faint = review.faint(screen)
     game.told.update(told)
     return "Look at this in the picture:\n- " + "\n- ".join(told[:8]) if told else ""
 
