@@ -23,6 +23,8 @@ typedef struct {
     int language; ///< language, one of LANG_
     int effects_volume; ///< from 0 to 10
     int music_volume; ///< from 0 to 10
+    int rumble; ///< how much the gamepads shake, from 0 to 10
+    int press_once; ///< what has to be held is only pressed once: 0 or 1
 } Settings;
 
 extern Settings settings; ///< what the player has chosen

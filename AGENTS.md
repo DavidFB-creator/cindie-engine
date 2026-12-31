@@ -57,6 +57,7 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | change how pieces of a menu look or work | `src/draw/widgets.c`; the buttons under them, in `ui.c` |
 | change how things move, or go from one screen to another | `src/draw/motion.c` and `transition.c` |
 | change how it fits in each screen | `src/base/layout.c`, and `gfx_frame_begin()` in `src/graphics/gfx.c`; the tests of these three are in `tests/kit_test.c` |
+| change what the player can choose of the controls | `src/base/controls.c`, and its screen, `ui_controls()` in `src/draw/widgets.c`; its test is `tests/controls_test.c` |
 | change how the buttons are drawn | `src/draw/prompts.c`; which ones, in `kind_of()` |
 | change how input arrives | `src/run/input.c`, which fills in `input` |
 | change how packets are sent for sure | `modules/online/link.c`; its test is `tests/link_test.c` |

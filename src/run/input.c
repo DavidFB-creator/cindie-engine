@@ -4,6 +4,7 @@
  */
 #include "run/input.h"
 #include "run/inside.h"
+#include "base/controls.h"
 #include "base/settings.h"
 #include "base/window.h"
 #include "draw/prompts.h"
@@ -24,6 +25,7 @@ static const Game *game; ///< the one that is running
 static bool finger_gone; ///< the finger that works as a mouse has just been lifted
 
 void input_game(const Game *g) {
+    controls_back(&input.back);
     game = g;
 }
 
@@ -61,6 +63,7 @@ void input_clear(void) {
     input.step_x = input.step_y = 0;
     input.typed[0] = 0;
     input.erased = 0;
+    controls_clear();
 }
 
 /** @brief The keys that do something in a text. True if this was one of them. */
@@ -192,9 +195,11 @@ static void on_finger(Uint32 type, const SDL_TouchFingerEvent *f) {
         input.ok = true;
     }
     if (did.press && type == SDL_EVENT_FINGER_DOWN) {
+        controls_ok(true);
         input.ok_down = true;
         holds_ok = f->fingerID;
     } else if (f->fingerID == holds_ok && (type == SDL_EVENT_FINGER_UP || type == SDL_EVENT_FINGER_CANCELED)) {
+        controls_ok(false);
         input.ok_down = false;
     }
 }
@@ -220,6 +225,9 @@ static void on_mouse(const SDL_MouseButtonEvent *b, bool down) {
 
 bool input_event(const SDL_Event *e) {
     input.now_ms = (double)e->common.timestamp / 1e6;
+    if (controls_event(e, input.typing)) {
+        return true;
+    }
     switch (e->type) {
         case SDL_EVENT_QUIT:
             return false;
@@ -317,7 +325,7 @@ void input_act(const char *what) {
 }
 
 /**
- * @brief One thing of a test: ok, let_go, back, pause, left, right, up, down, move=X=Y, click=X=Y, stickN=X=Y, type=TEXT or erase.
+ * @brief One thing of a test: ok, let_go, back, pause, left, right, up, down, move=X=Y, click=X=Y, stickN=X=Y, type=TEXT, erase, control=NAME, which goes on until drop=NAME.
  * @param what it, which goes on until a comma
  * @param n how many letters
  */
@@ -336,12 +344,22 @@ static void act(const char *what, size_t n) {
     }
     if (n == 2 && !strncmp(what, "ok", 2)) {
         input.ok = input.ok_down = true; // as if it were held, until let_go
+        controls_ok(true);
     } else if (n == 6 && !strncmp(what, "let_go", 6)) {
+        controls_let_go(); // what was held with control= as well
         input.ok_down = false;
     } else if (n == 4 && !strncmp(what, "back", 4)) {
         input.back = true;
     } else if (n == 5 && !strncmp(what, "pause", 5)) {
         input.pause = true;
+    } else if (n > 8 && !strncmp(what, "control=", 8)) {
+        char name[40];
+        SDL_strlcpy(name, what + 8, SDL_min(n - 8 + 1, sizeof name));
+        control_act(name, true);
+    } else if (n > 5 && !strncmp(what, "drop=", 5)) {
+        char name[40];
+        SDL_strlcpy(name, what + 5, SDL_min(n - 5 + 1, sizeof name));
+        control_act(name, false);
     } else if (n > 5 && !strncmp(what, "type=", 5)) {
         SDL_strlcpy(input.typed, what + 5, SDL_min(n - 5 + 1, sizeof input.typed));
     } else if (n == 5 && !strncmp(what, "erase", 5)) {

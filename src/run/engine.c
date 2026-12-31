@@ -458,6 +458,7 @@ int engine_run(const Game *g, int argc, char **argv) {
         return 0; // the other one is already in front
     }
     SDL_srand(game_testing ? 7 : 0); // in tests, chance is always the same
+    controls_setup(g->controls, g->control_count);
     if (o.live) {
         live_start(o.live); // before the texts, which come with the settings
     }

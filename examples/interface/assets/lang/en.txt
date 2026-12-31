@@ -18,3 +18,7 @@ gem = Gem
 gem_is = A gem. It is only beautiful, which is not little.
 bomb = Bomb
 bomb_is = A bomb. It takes 40 of life from whoever touches it.
+jump = Jump
+use = Use
+run = Run
+throw = Throw

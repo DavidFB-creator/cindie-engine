@@ -3,6 +3,10 @@
  * @brief The pieces of a menu.
  */
 #include "draw/widgets.h"
+#include "base/controls.h"
+#include "base/layout.h"
+#include "base/text.h"
+#include "draw/prompts.h"
 #include "base/settings.h"
 #include "base/window.h"
 
@@ -122,9 +126,14 @@ static bool row_begin(int id, Rect area, const char *label, float *hot) {
     return hit;
 }
 
+/** @brief Is this the row that is being used? Never while they are blocked, though it is still the selected one. */
+static bool in_use(int id) {
+    return !ui_blocked() && ui_focus() == id;
+}
+
 /** @brief The arrows change the row that is selected, and do not go to another button. */
 static int row_step(int id) {
-    if (ui_focus() != id || !input.step_x) {
+    if (!in_use(id) || !input.step_x) {
         return 0;
     }
     int way = input.step_x;
@@ -157,7 +166,7 @@ bool ui_slider(int id, Rect area, const char *label, int *value, int least, int 
     Rect hand = {track.x - 14, area.y, track.w + 28, area.h}; // it can be touched without aiming
     int before = *value;
     *value += row_step(id) * SDL_max((most - least) / 20, 1);
-    if (input.click && ui_focus() == id && input.mouse.x >= hand.x && input.mouse.x <= hand.x + hand.w &&
+    if (input.click && in_use(id) && input.mouse.x >= hand.x && input.mouse.x <= hand.x + hand.w &&
         input.mouse.y >= hand.y && input.mouse.y <= hand.y + hand.h) {
         dragged = id;
     }
@@ -234,7 +243,7 @@ bool ui_field(int id, Rect area, const char *label, char *text, int room, bool c
     float hot;
     bool hit = row_begin(id, area, label, &hot);
     written = hit ? id : input.click && written == id ? 0 : written;
-    bool on = written == id || (ui_focus() == id && input.using_keys);
+    bool on = !ui_blocked() && (written == id || (ui_focus() == id && input.using_keys));
     written = on && input.step_y ? 0 : written;
     if (on) {
         input.typing = true;
@@ -282,15 +291,126 @@ void ui_tip(Rect near, const char *text) {
     text_block(FONT_REGULAR, size, area.x + 16, area.y + 11, wide + 2, ALIGN_LEFT, ui_style.panel, text, -1);
 }
 
+/** The first number of the screen of the controls when it is inside the one of the options. */
+#define CONTROLS_ID 9000
+/** How high each row of the controls is. */
+#define CONTROL_ROW 48
+
+/** @brief The key or the button of one of them, which is pressed to change it. */
+static void control_place(int id, Rect area, int which, bool of_gamepad, const char *does, const char *wait) {
+    int waiting;
+    bool pad;
+    bool now = control_waits(&waiting, &pad) && waiting == which && pad == of_gamepad;
+    float hot, press;
+    bool hit = ui_area(id, area, &hot, &press);
+    char name[96];
+    SDL_snprintf(name, sizeof name, "%s: %s", does, control_reads(which, of_gamepad));
+    ui_name(id, name);
+    draw_focus(area, hot);
+    draw_shape(area, ui_style.radius, now ? ui_style.accent : ui_style.button);
+    if (now) {
+        text_draw(FONT_BOLD, ui_style.size * .85f, 0, rect_middle(area).x, rect_middle(area).y, ALIGN_CENTER,
+            ui_style.on_accent, wait);
+    } else {
+        int before = prompts_forced; // each column is of its own, whatever is in the hands
+        prompts_forced = !of_gamepad                                                         ? WITH_KEYBOARD
+                         : prompts_with() == WITH_KEYBOARD || prompts_with() == WITH_FINGERS ? WITH_XBOX
+                                                                                             : (int)prompts_with();
+        float size = area.h * .92f,
+              wide = control_draw(which, -9000, 0, size, ui_style.letters); // out of sight, to know how wide it is
+        control_draw(which, rect_middle(area).x - wide / 2, rect_middle(area).y, size, ui_style.letters);
+        prompts_forced = before;
+    }
+    if (hit && !now) {
+        control_change(which, of_gamepad);
+    }
+}
+
+/** @brief The screen where the controls are changed. */
+bool ui_controls(int first_id, Rect area) {
+    enum { TITLE, KEYS, PAD, WAIT, RUMBLE, ONCE, RESET, DONE, UP, DOWN, LEFT, RIGHT, SAYS_COUNT };
+
+    static const char *const SAYS[LANG_COUNT][SAYS_COUNT] = {
+        [LANG_EN] = {"Controls", "Keyboard", "Gamepad", "Press one…", "Vibration", "Press once, without holding",
+            "As before", "Done", "Up", "Down", "Left", "Right"},
+        [LANG_ES] = {"Controles", "Teclado", "Mando", "Pulsa una…", "Vibración", "Pulsar una vez, sin mantener",
+            "Como antes", "Listo", "Arriba", "Abajo", "Izquierda", "Derecha"},
+        [LANG_CA] = {"Controls", "Teclat", "Comandament", "Prem-ne una…", "Vibració", "Prémer un cop, sense mantenir",
+            "Com abans", "Fet", "Amunt", "Avall", "Esquerra", "Dreta"}};
+    static int page;
+    const char *const *says = SAYS[SDL_clamp(settings.language, 0, LANG_COUNT - 1)];
+    int waiting;
+    bool pad, busy = control_waits(&waiting, &pad), changed = false;
+    ui_panel(area);
+    Rect in = rect_inset(area, 24), top = rect_top(&in, 58), low = rect_bottom(&in, 56), more = rect_bottom(&in, 104);
+    text_draw(FONT_BOLD, ui_style.size * 1.5f, 0, top.x + 12, top.y + 22, ALIGN_LEFT, ui_style.letters, says[TITLE]);
+    float column = SDL_min(in.w * .27f, 170);
+    text_draw(FONT_BOLD, ui_style.size * .85f, 0, in.x + in.w - column * 1.5f - 10, top.y + 26, ALIGN_CENTER,
+        ui_style.quiet, says[KEYS]);
+    text_draw(FONT_BOLD, ui_style.size * .85f, 0, in.x + in.w - column * .5f, top.y + 26, ALIGN_CENTER, ui_style.quiet,
+        says[PAD]);
+    int all = controls_count() + 4, fit = SDL_max((int)(in.h / CONTROL_ROW), 1), pages = (all + fit - 1) / fit;
+    page = SDL_clamp(page, 0, pages - 1);
+    for (int i = page * fit; i < SDL_min(all, (page + 1) * fit); i++) {
+        int which = i < controls_count() ? i : i - all; // first those of the game, and then those for moving
+        Rect row = rect_top(&in, CONTROL_ROW), button = rect_inset(rect_right(&row, column), 3),
+             key = rect_inset(rect_right(&row, column + 10), 3);
+        const char *does = which < 0 ? says[UP + which + 4] : text_get(control_name(which));
+        text_draw(FONT_REGULAR, ui_style.size, 0, row.x + 12, row.y + row.h / 2, ALIGN_LEFT, ui_style.letters, does);
+        control_place(first_id + 2 * i, key, which, false, does, says[WAIT]);
+        if (which >= 0) {
+            control_place(first_id + 2 * i + 1, button, which, true, does, says[WAIT]);
+        }
+    }
+    changed |= ui_slider(first_id + 70, rect_top(&more, 48), says[RUMBLE], &settings.rumble, 0, 10);
+    if (changed) {
+        input_rumble(0, .6f, .6f, .15f); // so that it is felt how much it is
+    }
+    changed |= ui_switch(first_id + 71, rect_top(&more, 48), says[ONCE], &settings.press_once);
+    if (changed) {
+        settings_save();
+    }
+    bool done = ui_press(first_id + 72, rect_right(&low, 160), says[DONE], true);
+    rect_right(&low, 12);
+    if (ui_press(first_id + 73, rect_right(&low, 180), says[RESET], false)) {
+        controls_reset();
+    }
+    if (pages > 1) {
+        char text[16];
+        SDL_snprintf(text, sizeof text, "%d/%d", page + 1, pages);
+        rect_right(&low, 12);
+        page = (page + ui_choice(first_id + 74, low, "", text) + pages) % pages;
+    }
+    if (input.back && !busy) {
+        input.back = false;
+        done = true;
+    }
+    if (done) {
+        control_change(CONTROLS_MOST, false); // nobody is waiting any more
+        page = 0;
+    }
+    return done;
+}
+
 /** @brief A whole screen of options. */
 bool ui_options(int first_id, Rect area) {
-    static const char *const SAYS[LANG_COUNT][8] = {
-        [LANG_EN] = {"Options", "Effects", "Music", "Full screen", "Less motion", "Language", "Smooth picture", "Done"},
+    static const char *const SAYS[LANG_COUNT][9] = {
+        [LANG_EN] = {"Options", "Effects", "Music", "Full screen", "Less motion", "Language", "Smooth picture", "Done",
+            "Controls"},
         [LANG_ES] = {"Opciones", "Efectos", "Música", "Pantalla completa", "Menos movimiento", "Idioma",
-            "Imagen sin cortes", "Listo"},
+            "Imagen sin cortes", "Listo", "Controles"},
         [LANG_CA] = {"Opcions", "Efectes", "Música", "Pantalla completa", "Menys moviment", "Idioma",
-            "Imatge sense talls", "Fet"}};
+            "Imatge sense talls", "Fet", "Controls"}};
     const char *const *says = SAYS[SDL_clamp(settings.language, 0, LANG_COUNT - 1)];
+    static bool in_controls;
+    if (in_controls) {
+        Rect whole = rect_place(area, SDL_max(area.w, 640), SDL_max(area.h, 560), .5f, .5f);
+        if (ui_controls(CONTROLS_ID, whole)) {
+            in_controls = false;
+            ui_select(first_id + 7);
+        }
+        return false;
+    }
     ui_panel(area);
     text_draw(FONT_BOLD, ui_style.size * 1.5f, 0, area.x + 42, area.y + 46, ALIGN_LEFT, ui_style.letters, says[0]);
     float high = (area.h - 88 - 84) / 6;
@@ -317,6 +437,11 @@ bool ui_options(int first_id, Rect area) {
     if (changed || screen) {
         audio_volume((float)settings.effects_volume / 10, (float)settings.music_volume / 10);
         settings_save();
+    }
+    if (controls_count() &&
+        ui_press(first_id + 7, (Rect){area.x + 24, area.y + area.h - 74, 180, 52}, says[8], false)) {
+        in_controls = true;
+        ui_select(CONTROLS_ID);
     }
     bool done = ui_press(first_id + 6, (Rect){area.x + area.w - 204, area.y + area.h - 74, 180, 52}, says[7], true);
     if (input.back) {

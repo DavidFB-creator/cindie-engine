@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "audio/audio.h"
+#include "base/controls.h"
 #include "graphics/gfx.h"
 #include <SDL3/SDL.h>
 #include <stdbool.h>
@@ -18,6 +19,9 @@ typedef struct {
     GfxSetup gfx; ///< its typefaces, and how much it draws
 
     AudioSetup audio; ///< its effects, its songs and its instruments
+
+    const Control *controls; ///< what the player can do, besides moving, such as jumping: see controls.h
+    int control_count; ///< how many
 
     void (*start)(void); ///< once, with everything open
     void (*frame)(void); ///< every picture: what happens and what is drawn, between ui_begin() and ui_end()

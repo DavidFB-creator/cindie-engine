@@ -134,7 +134,7 @@ if(PROJECT_IS_TOP_LEVEL) # when a game uses the engine, neither the example nor 
     endif()
     add_test(NAME ${T} COMMAND ${T}_test WORKING_DIRECTORY ${ENGINE_DIR})
   endforeach()
-  foreach(T pad kit) # these need the whole engine
+  foreach(T pad kit controls) # these need the whole engine
     add_executable(${T}_test tests/${T}_test.c)
     target_include_directories(${T}_test PRIVATE tests)
     target_link_libraries(${T}_test PRIVATE engine)

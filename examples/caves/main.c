@@ -39,6 +39,13 @@
 #define SAFE_S 1.2f
 /** How far over the hero the camera looks: there is more to see in the air than under the floor. */
 #define LOOK_UP 130.f
+
+/** @brief What can be done, in the order of CONTROLS. */
+enum { TO_JUMP };
+
+/** With which key and which button; whoever plays can change them. */
+static const Control CONTROLS[] = {{"jump", SDL_SCANCODE_SPACE, SDL_GAMEPAD_BUTTON_SOUTH}};
+
 /** The most slimes. */
 #define MAX_SLIMES 32
 
@@ -194,11 +201,11 @@ static void hurt(void) {
 static void move_hero(float dt) {
     Vec2 stick = input_move();
     bool was_on_floor = hero.on_floor;
-    since_jump = input.ok ? 0 : since_jump + dt;
+    since_jump = control_pressed(TO_JUMP) ? 0 : since_jump + dt;
     since_floor = hero.on_floor ? 0 : since_floor + dt;
     hero.speed_x += (stick.x * RUN - hero.speed_x) * SDL_min(dt * (hero.on_floor ? 16.f : 9.f), 1);
     hero.speed_y = SDL_min(hero.speed_y + GRAVITY * dt, FALL_MOST);
-    if (jumping && !input.ok_down && hero.speed_y < 0) {
+    if (jumping && !control_down(TO_JUMP) && hero.speed_y < 0) {
         hero.speed_y *= LET_GO;
         jumping = false;
     }
@@ -388,6 +395,8 @@ static const Game CAVES = {
         .sound_count = SDL_arraysize(SOUNDS),
         .songs = SONGS,
         .song_count = SDL_arraysize(SONGS)},
+    .controls = CONTROLS,
+    .control_count = SDL_arraysize(CONTROLS),
     .start = start,
     .frame = frame,
     .on_change = on_change,

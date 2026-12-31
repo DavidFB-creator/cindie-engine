@@ -205,7 +205,7 @@ ui_slider(3, row, "Volume", &volume, 0, 10);
 ui_field(4, row, "Name", name, sizeof name, false);      // to write in it; true when they press Enter
 ui_bar(area, life / 100, &late_life, COLOR_ORANGE);     // what has been lost stays for a moment, so that the blow is seen
 ui_tip(near, "What this is for");
-if (ui_options(40, area)) { ... }                       // the whole screen of options: volumes, full screen, less motion, language
+if (ui_options(40, area)) { ... }                       // the whole screen of options: volumes, full screen, less motion, language, controls
 ```
 
 They work with the mouse, the arrows, a gamepad and a finger. For any other button, `ui_area()` says how it is and you draw it: that is how the six first screens of [`menus`](../examples/menus) are made, and there is [a page about them](../skills/game-ui/references/menus.md). There are also three that do not follow the style: `ui_button()`, `ui_text_button()` and `ui_pixel_button()`, the one for pixel art, in [`draw/ui.h`](../src/draw/ui.h).
@@ -234,6 +234,34 @@ x = follow(x, goal, 8, input.dt);                       // goes after something,
 ## Input
 
 What the player is doing now is in `input`: `input.mouse`, `input.click`, `input.ok`, `input.back`, `input.step_x`... For moving a character, `input_move()`, in [`base/window.h`](../src/base/window.h), gives a direction from the arrows, WASD, a finger or any gamepad. `input.ok_down` says if the button is still held. For several people on the same computer, `input_stick()` gives that of each one.
+
+### Controls that can be changed
+
+If there is more to do than moving and one button, say what it is, with the usual key and button of each thing. It is in [`base/controls.h`](../src/base/controls.h), and `caves` and `interface` use it:
+
+```c
+enum { JUMP, RUN };
+
+static const Control CONTROLS[] = {
+    {"jump", SDL_SCANCODE_SPACE, SDL_GAMEPAD_BUTTON_SOUTH},
+    {"run", SDL_SCANCODE_LSHIFT, CONTROL_TRIGGER_RIGHT, .holds = true},
+};
+```
+
+They go in `.controls` and `.control_count` of your `Game`, and then you ask for what is done, and not for which key it was:
+
+```c
+if (control_pressed(JUMP)) { ... }
+float speed = control_down(RUN) ? 520 : 330;
+```
+
+With that, whoever plays can change every key and every button: `ui_options()` has the screen for it, which is also apart, in `ui_controls()`. No key is lost, because if another one had it, they change places. What `.holds` can be only pressed once, for whoever cannot hold a button for long. The name of each one is a text of `assets/lang`, such as `jump = Jump`, and `{jump}` in any text draws the button that it has now. The arrows always move.
+
+![The screen where the controls are changed: a row for each thing, with its key and its button, and how much the gamepad shakes](controls.webp)
+
+`input_rumble(0, .8f, .3f, .2f)`, in [`base/window.h`](../src/base/window.h), shakes the gamepad as in a blow, as much as the player has chosen.
+
+### Buttons, drawn
 
 To say which buttons are used, do not write them: draw them, with [`draw/prompts.h`](../src/draw/prompts.h).
 
@@ -394,7 +422,7 @@ Any game understands these, and does not open a window for the first four:
 | `--shot seen.png` | saves what is seen |
 | `--sound heard.wav` | saves what is heard until then |
 | `--at 3` | at which second |
-| `--keys "0.5:right,1:ok"` | plays: `ok`, `let_go`, `back`, `pause`, `left`, `right`, `up`, `down`, `click=640=360`, `move=X=Y`, `stick0=X=Y`, `type=Ana`, `erase` |
+| `--keys "0.5:right,1:ok"` | plays: `ok`, `let_go`, `back`, `pause`, `left`, `right`, `up`, `down`, `click=640=360`, `move=X=Y`, `stick0=X=Y`, `type=Ana`, `erase`, and `control=jump` until `drop=jump` |
 | `--size 1920x1080` | another size |
 | `--safe 0,90,0,60` | as if that many pixels could not be used at the left, the top, the right and the bottom |
 | `--live assets` | reads its files from that folder, and changes them while it is open |

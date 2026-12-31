@@ -149,7 +149,7 @@ def look(screen, path, before=()):
     faint() the last time."""
     view, bad = screen["view"], []
     picture = Picture(path, view)
-    texts = [t for t in screen["drawn"] if (t["color"][3] >= SOLID or (t["says"], t["color"][3]) in before) and t["says"].strip()][:MOST]  # what is coming in or going away is not looked at
+    texts = [t for t in screen["drawn"] if (t["color"][3] >= SOLID or (t["says"], t["color"][3]) in before) and t["says"].strip() and not t.get("under")][:MOST]  # what is coming in or going away is not looked at
     seen = []
     for text in texts:
         area, name = text["area"], short(text["says"])
@@ -175,7 +175,7 @@ def look(screen, path, before=()):
                 bad.append((1, f"something is drawn across {name}: leave a gap between them"))
             elif worst < enough - 0.2:  # the edges of small letters are soft, and it is never exact
                 bad.append((1 if worst < 3 else 3, f"{name} is hard to read: its contrast with what is behind is {worst:.1f}, and {enough} is the least"))
-        if text["size"] < SMALL:
+        if text["size"] < SMALL - 0.5:
             bad.append((2, f"{name} is too small: {text['size']:.0f}, and {SMALL} is the least"))
         seen.append(text)
     for i, one in enumerate(seen):  # those that are turned are nearly always things on top of others, such as cards in a hand

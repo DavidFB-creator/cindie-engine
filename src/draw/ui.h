@@ -92,6 +92,7 @@ void ui_select(int id); ///< selects a button, such as the first one when a scre
 int ui_focus(void); ///< the button that is selected
 Vec2 ui_gaze(void); ///< where the attention is: the mouse, or whatever is selected
 void ui_block(bool on); ///< the buttons that come next are drawn, but do nothing: there is something on top
+bool ui_blocked(void); ///< are they blocked now?
 void ui_mouse_only(bool on); ///< the arrows do not stop at the buttons that come next
 /** Where a button is that is over everything: nothing under it reacts there. Empty for none. */
 void ui_cover(Rect area);

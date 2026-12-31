@@ -83,6 +83,11 @@ void ui_block(bool on) {
     buttons_blocked = on;
 }
 
+/** @brief Do the buttons do nothing now? */
+bool ui_blocked(void) {
+    return buttons_blocked;
+}
+
 /** @brief The buttons that come next can only be used with the mouse: the arrows do not stop at them. */
 void ui_mouse_only(bool on) {
     mouse_only_buttons = on;

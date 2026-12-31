@@ -147,6 +147,24 @@ static void test_hidden_button(void) {
         "a button that has not come in cannot be pressed, nor selected, nor read");
 }
 
+/** @brief What is under something else does nothing, though it is still the one that was selected. */
+static void test_blocked(void) {
+    int value = 5;
+    ui_begin();
+    ui_select(3);
+    ui_slider(3, (Rect){0, 0, 400, 50}, "Music", &value, 0, 10);
+    ui_end();
+    ui_begin();
+    ui_block(true);
+    input.step_x = 1;
+    ui_slider(3, (Rect){0, 0, 400, 50}, "Music", &value, 0, 10);
+    bool still = value == 5 && input.step_x == 1; // the step is for what is on top
+    ui_block(false);
+    ui_slider(3, (Rect){0, 0, 400, 50}, "Music", &value, 0, 10);
+    ui_end();
+    check(still && value == 6, "a row that is blocked does not move, and the others do");
+}
+
 /** @brief All the tests of the kit. */
 int main(int argc, char **argv) {
     (void)argc, (void)argv;
@@ -155,6 +173,7 @@ int main(int argc, char **argv) {
     test_colors();
     test_transition();
     test_hidden_button();
+    test_blocked();
     test_own_prompts();
     return bad != 0;
 }

@@ -92,6 +92,7 @@ def highest(*do):
 
 
 check(highest("ok", "step 3", "let go") > highest("ok") + 60, "a short touch is a short jump")
+check(abs(highest("control jump") - highest("ok")) < 2, "a control is used by its name")
 use("play", do=["do begin", "wait 0.5"], see=False)
 use("change", values={"hero.x": 1200, "hero.y": 500}, see=False)
 now = caves("step 1")
