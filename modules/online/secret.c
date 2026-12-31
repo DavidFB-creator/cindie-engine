@@ -91,3 +91,14 @@ int secret_open(Secret *secret, const uint8_t *head, int head_size, const uint8_
 void secret_forget(void *what, int size) {
     crypto_wipe(what, (size_t)size);
 }
+
+/** @brief The first letters of a hash with key are as good as all of them for what lasts a minute. */
+uint64_t secret_stamp(const uint8_t key[SECRET_KEY], const void *data, int size) {
+    uint8_t hash[8];
+    uint64_t number = 0;
+    crypto_blake2b_keyed(hash, sizeof hash, key, SECRET_KEY, data, (size_t)size);
+    for (int i = 0; i < 8; i++) {
+        number = number << 8 | hash[i];
+    }
+    return number;
+}

@@ -4,6 +4,9 @@
  *
  * The first byte of a packet says what it is. A HELLO brings a new key, and the WELCOME another one: with the two, each one works out how
  * to close what they say (secret.h), and only they can. From then on all goes in DATA, closed, and so does the goodbye.
+ *
+ * Whoever says HELLO could be lying about where they are, and take the places of the room without ever coming. While there is somebody
+ * half way in, the next one is given a PROVE, with a number that only comes to who is really there, and has to bring it back.
  */
 #include "online.h"
 #include "link.h"
@@ -11,7 +14,17 @@
 #include <SDL3/SDL.h>
 
 /** What each packet is. */
-enum { HELLO = 'H', WELCOME = 'W', NO = 'N', DATA = 'D', BYE = 'B', PUNCH = 'P', ANYBODY = 'L', HERE = 'A' };
+enum {
+    HELLO = 'H',
+    WELCOME = 'W',
+    NO = 'N',
+    DATA = 'D',
+    BYE = 'B',
+    PUNCH = 'P',
+    ANYBODY = 'L',
+    HERE = 'A',
+    PROVE = 'V'
+};
 
 /** What each message inside DATA is. */
 enum { FROM_GAME, WHO_IS_HERE, MY_NAME };
@@ -22,6 +35,8 @@ enum { FROM_GAME, WHO_IS_HERE, MY_NAME };
 #define CUT_S 10
 /** Seconds that somebody who has been let in can take to say something. */
 #define SHY_S 5
+/** Seconds that a number of PROVE lasts, at least. */
+#define PROOF_S 30
 /** Seconds that one tries to get in. */
 #define JOIN_S 10
 /** Seconds that one tries directly before going through the server. */
@@ -48,6 +63,8 @@ enum { FROM_GAME, WHO_IS_HERE, MY_NAME };
 #define HEAD 9
 /** What can go in a DATA packet, with room for its seal and for going through the server. */
 #define INSIDE (UDP_MOST - 9 - HEAD - SECRET_MORE)
+/** What goes before the texts of a HELLO: what it is, the key, and the number of PROVE, or 0. */
+#define HELLO_HEAD (1 + SECRET_KEY + 8)
 /** The shortest that a HELLO is: the answer is not longer, so nobody can use a host to flood somebody else. */
 #define HELLO_LEAST 80
 
@@ -64,6 +81,8 @@ typedef struct {
 typedef struct {
     bool here; ///< this place is taken
     bool known; ///< they have closed something with the key: they are really there
+    bool proved; ///< they have not, but at least they are where they say
+    bool gone; ///< something that had to arrive for sure did not fit: they cannot go on as if nothing had happened
     float age; ///< seconds since they came
     Way way; ///< how to get to them
     uint64_t id; ///< the number of this connection, which goes in each packet
@@ -120,7 +139,8 @@ struct Online {
     Way ways[3]; ///< how the host can be got to
     int way_count; ///< how many of them
     Way slow_way; ///< through the server, for when the others do not work
-    SecretPair keys; ///< new ones, to get in
+    SecretPair keys; ///< new ones, to get in; for the host, its secret for the numbers of PROVE
+    uint64_t proof; ///< the number that the host has asked for
     float joining; ///< seconds since it began
     float since_try; ///< seconds since the last try
 
@@ -373,7 +393,7 @@ static void tell_who_is_here(Online *o) {
     }
     for (int i = 1; i < ONLINE_MOST; i++) {
         if (o->players[i].here) {
-            link_send(o->peers[i].link, text, n, true);
+            o->peers[i].gone |= !link_send(o->peers[i].link, text, n, true);
         }
     }
 }
@@ -433,15 +453,46 @@ static int cut(char *text, char mark, char **fields, int most) {
     return n;
 }
 
+/** @brief The number that proves that somebody is there: in this time, or in the one before. */
+static uint64_t proof_of(const Online *o, Way way, const uint8_t *theirs, int before) {
+    uint8_t all[8 + 8 + 8 + SECRET_KEY];
+    put64(all, (uint64_t)way.at.ip << 16 | way.at.port);
+    put64(all + 8, way.route);
+    put64(all + 16, SDL_GetTicks() / (PROOF_S * 1000) + 1 - (uint64_t)before);
+    SDL_memcpy(all + 24, theirs, SECRET_KEY);
+    return secret_stamp(o->keys.mine, all, sizeof all) | 1; // never 0, which is to have none
+}
+
+/** @brief Asks somebody to prove that they are there. It is much shorter than what they have sent. */
+static void ask_to_prove(Online *o, Way way, const uint8_t *theirs) {
+    uint8_t packet[17] = {PROVE};
+    SDL_memcpy(packet + 1, theirs, 8);
+    put64(packet + 9, proof_of(o, way, theirs, 0));
+    send_by(o, way, packet, sizeof packet);
+}
+
+/** @brief Who can leave their place to somebody that is really there: of those that have said nothing else, one that has not even proved it. */
+static int who_leaves(const Online *o) {
+    int place = 0;
+    for (int i = 1; i < o->most; i++) {
+        const Peer *p = &o->peers[i];
+        if (p->here && !p->known && !p->proved && (!place || p->age > o->peers[place].age)) {
+            place = i;
+        }
+    }
+    return place;
+}
+
 /** @brief Somebody wants to come in. */
 static void on_hello(Online *o, Way way, uint8_t *packet, int size) {
     char *f[2];
     const uint8_t *theirs = packet + 1;
-    if (!o->host || size < HELLO_LEAST || cut((char *)packet + 1 + SECRET_KEY, '\t', f, 2) < 2 ||
+    if (!o->host || size < HELLO_LEAST || cut((char *)packet + HELLO_HEAD, '\t', f, 2) < 2 ||
         SDL_strcmp(f[0], o->game)) {
         return;
     }
     int place = 0;
+    bool half_way = false;
     for (int i = o->most - 1; i > 0; i--) {
         if (o->peers[i].here && !SDL_memcmp(o->peers[i].theirs, theirs, SECRET_KEY)) { // the answer got lost: again
             if (!o->peers[i].known) {
@@ -451,18 +502,29 @@ static void on_hello(Online *o, Way way, uint8_t *packet, int size) {
             return;
         }
         place = o->peers[i].here ? place : i;
+        half_way = half_way || (o->peers[i].here && !o->peers[i].known);
     }
     if (SDL_strcmp(f[1], o->version)) {
         refuse(o, way, theirs, ONLINE_OTHER_VERSION);
         return;
     }
+    uint64_t proof = get64(packet + 1 + SECRET_KEY);
+    bool proved = proof && (proof == proof_of(o, way, theirs, 0) || proof == proof_of(o, way, theirs, 1));
+    if (half_way && !proved) {
+        ask_to_prove(o, way, theirs);
+        return;
+    }
+    place = place ? place : who_leaves(o);
     if (!place) {
         refuse(o, way, theirs, ONLINE_FULL);
         return;
     }
+    if (o->peers[place].here) {
+        drop(o, place);
+    }
     Peer *p = &o->peers[place];
     SecretPair ours;
-    *p = (Peer){.way = way, .id = new_number()};
+    *p = (Peer){.way = way, .id = new_number(), .proved = proved};
     SDL_memcpy(p->theirs, theirs, SECRET_KEY);
     if (p->id && secret_pair(&ours) && secret_agree(&p->secret, &ours, theirs, true) && (p->link = link_new())) {
         SDL_memcpy(p->ours, ours.open, SECRET_KEY);
@@ -691,6 +753,12 @@ static void on_packet(Online *o, Way way, uint8_t *packet, int size) {
                 go_off(o, packet[9] == ONLINE_OTHER_VERSION ? ONLINE_OTHER_VERSION : ONLINE_FULL);
             }
             break;
+        case PROVE:
+            if (o->state == ONLINE_JOINING && size == 17 && !SDL_memcmp(packet + 1, o->keys.open, 8)) {
+                o->since_try = o->proof ? o->since_try : TRY_S; // the first time, at once
+                o->proof = get64(packet + 9);
+            }
+            break;
         case DATA:
             on_data(o, way, packet, size);
             break;
@@ -776,9 +844,9 @@ static void keep_joining(Online *o, float dt) {
     } else if (o->since_try >= TRY_S && !o->peers[0].here) {
         uint8_t packet[160] = {HELLO};
         SDL_memcpy(packet + 1, o->keys.open, SECRET_KEY);
-        int n = 1 + SECRET_KEY +
-                SDL_snprintf(
-                    (char *)packet + 1 + SECRET_KEY, sizeof packet - 1 - SECRET_KEY, "%s\t%s", o->game, o->version) +
+        put64(packet + 1 + SECRET_KEY, o->proof);
+        int n = HELLO_HEAD +
+                SDL_snprintf((char *)packet + HELLO_HEAD, sizeof packet - HELLO_HEAD, "%s\t%s", o->game, o->version) +
                 1;
         n = SDL_max(n, HELLO_LEAST);
         for (int i = 0; i < o->way_count; i++) {
@@ -821,7 +889,7 @@ static void keep_links(Online *o, float dt) {
         o->players[i].ping = link_ping(p->link);
         p->age += dt;
         bool was_here = o->players[i].here;
-        if (link_quiet(p->link) > CUT_S || (o->host && !was_here && p->age > SHY_S)) {
+        if (p->gone || link_quiet(p->link) > CUT_S || (o->host && !was_here && p->age > SHY_S)) {
             say_bye(o, p, ONLINE_CUT);
             if (!o->host) {
                 go_off(o, ONLINE_CUT);
@@ -840,11 +908,11 @@ static void keep_links(Online *o, float dt) {
     }
 }
 
-/** @brief Sends something to one that is connected. If there is so much waiting that it does not fit, they are gone. */
+/** @brief Sends something to one that is connected. False if there is so much waiting that it does not fit. */
 static bool send_to_peer(Online *o, int peer, int who, const void *data, int size, bool sure) {
     Peer *p = &o->peers[peer];
     uint8_t *text = o->message;
-    if (!p->known || (o->host && !o->players[peer].here)) {
+    if (!p->known || p->gone || (o->host && !o->players[peer].here)) {
         return false;
     }
     text[0] = FROM_GAME;
@@ -857,7 +925,10 @@ static bool send_to_peer(Online *o, int peer, int who, const void *data, int siz
 static void pass_on(Online *o, int from, int to, int size, bool sure) {
     for (int i = 1; i < ONLINE_MOST; i++) {
         if (i != from && o->players[i].here && (to == 255 || to == i)) {
-            send_to_peer(o, i, from, o->message + 2, size, sure);
+            bool fits = send_to_peer(o, i, from, o->message + 2, size, sure);
+            o->peers[i].gone |=
+                sure &&
+                !fits; // whoever sent it has been told that it arrives: they are cut, instead of losing it quietly
         }
     }
 }
@@ -1011,6 +1082,9 @@ bool online_host(Online *o, const char *name, bool open) {
     online_leave(o);
     copy_clean(o->room, sizeof o->room, name && *name ? name : o->name);
     o->open = open;
+    if (!secret_pair(&o->keys)) {
+        return false;
+    }
     o->host = true;
     o->state = ONLINE_IN;
     o->since_beat = 60;
@@ -1025,6 +1099,7 @@ static void start_joining(Online *o) {
     o->state = ONLINE_JOINING;
     o->joining = 0;
     o->since_try = TRY_S;
+    o->proof = 0;
     if (!secret_pair(&o->keys)) { // without chance there are no secrets: better not to go
         go_off(o, ONLINE_NO_ANSWER);
     }

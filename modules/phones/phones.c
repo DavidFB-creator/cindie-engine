@@ -2,8 +2,9 @@
  * @file phones.c
  * @brief Phones as gamepads: who there is, what they do and what they see.
  *
- * What a phone says is a letter and what goes with it: "i ID NAME" is who it is, "s X Y" the stick, from -100 to 100, "d N" and "u N" a button
- * that goes down and up, "c N" a choice, "w TEXT" what has been written, and "p" that it is still there. What it is told is JSON.
+ * What a phone says is a letter and what goes with it: "i ID NAME" is who it is, "s X Y" the stick, from -100 to 100, "d N SCREEN" and "u N" a
+ * button that goes down and up, "c N SCREEN" a choice, "w SCREEN TEXT" what has been written, and "p" asks if the game is still there. SCREEN
+ * is the number of the one that they were looking at. What it is told is JSON.
  */
 #include "../net.h"
 #include "../../third_party/qrcodegen/qrcodegen.h"
@@ -22,6 +23,8 @@
 #define SECRET_LONG 5
 /** The longest thing that a phone is told. */
 #define SAYS_LONG 2048
+/** What is always left free in it, so that whatever is not a text fits. */
+#define CLOSES 200
 /** An address that nobody has, kept for documents: only to know which way things go out. Nothing is sent. */
 #define ANYWHERE 0xC0000201u
 
@@ -33,6 +36,8 @@ typedef struct {
     float gone; ///< seconds since their phone was lost
     Color color; ///< of their phone
     char shows[SAYS_LONG]; ///< what they see, already written, to send it only when it changes
+    char has[SAYS_LONG]; ///< the same without its sentence: what can be touched
+    int number; ///< which screen it is: another one each time that `has` changes
 } Seat;
 
 /** @brief All of them: see phones.h. */
@@ -57,15 +62,21 @@ static void add(Writing *w, const char *text) {
     w->size = SDL_min(w->size + SDL_strlcpy(w->text + w->size, text, sizeof w->text - w->size), sizeof w->text - 1);
 }
 
-/** @brief Adds a text between quotes, as JSON wants it. */
+/** @brief Adds a text between quotes, as JSON wants it. A browser hangs up if a single letter is broken, so those become another one. */
 static void add_text(Writing *w, const char *text) {
     add(w, "\"");
-    for (const char *at = text ? text : ""; *at && w->size + 8 < sizeof w->text; at++) {
-        char one[8] = {*at};
-        if (*at == '"' || *at == '\\') {
-            SDL_snprintf(one, sizeof one, "\\%c", *at);
-        } else if ((unsigned char)*at < 32) {
-            SDL_snprintf(one, sizeof one, "\\u%04x", *at);
+    for (const char *at = text ? text : ""; w->size + CLOSES < sizeof w->text;) {
+        char one[8] = "";
+        Uint32 letter = SDL_StepUTF8(&at, NULL);
+        if (!letter) {
+            break;
+        }
+        if (letter == '"' || letter == '\\') {
+            SDL_snprintf(one, sizeof one, "\\%c", (char)letter);
+        } else if (letter < 32) {
+            SDL_snprintf(one, sizeof one, "\\u%04x", (unsigned)letter);
+        } else {
+            *SDL_UCS4ToUTF8(letter, one) = 0;
         }
         add(w, one);
     }
@@ -82,12 +93,18 @@ static void add_list(Writing *w, const char *name, const char *const *list, int 
     add(w, "]");
 }
 
-/** @brief Copies a text that somebody has written, without what cannot be drawn. */
+/** @brief Copies a text that somebody has written, without what cannot be drawn, and with no letter cut in half. */
 static void copy_clean(char *to, size_t room, const char *from) {
-    SDL_utf8strlcpy(to, from, room);
-    for (char *c = to; *c; c++) {
-        *c = (unsigned char)*c < 32 || *c == 127 ? ' ' : *c;
+    size_t size = 0;
+    for (Uint32 letter; (letter = SDL_StepUTF8(&from, NULL)) != 0;) {
+        char one[8] = "";
+        SDL_UCS4ToUTF8(letter < 32 || letter == 127 ? ' ' : letter, one);
+        if (size + strlen(one) >= room) {
+            break;
+        }
+        size += SDL_strlcpy(to + size, one, room - size);
     }
+    to[size] = 0;
 }
 
 /** @brief Whose phone it is, or -1. */
@@ -142,6 +159,7 @@ static void come_in(Phones *p, int guest, const char *text) {
     if (seat->taken && seat->guest >= 0) { // the same page again, before knowing that it had left
         int old = seat->guest;
         seat->guest = -1;
+        web_say(p->web, old, "{\"moved\":true}"); // or it would come back, and take the place again
         web_close(p->web, old);
     } else if (!seat->taken) {
         *seat = (Seat){.taken = true, .color = color_hex(COLORS[place % 8])};
@@ -160,8 +178,14 @@ static void come_in(Phones *p, int guest, const char *text) {
     }
 }
 
+/** @brief Was it done in the screen of now? It says so in its second number: a tap that was on its way when the screen changed is not for this one. */
+static bool of_now(const Seat *seat, const char *text) {
+    int which, number;
+    return sscanf(text, "%d %d", &which, &number) == 2 && number == seat->number;
+}
+
 /** @brief A player does something. */
-static void does(Phone *player, const char *text) {
+static void does(Phone *player, const Seat *seat, const char *text) {
     int x = 0, y = 0, which = SDL_atoi(text[0] ? text + 1 : "");
     switch (text[0]) {
         case 's':
@@ -172,7 +196,7 @@ static void does(Phone *player, const char *text) {
             }
             break;
         case 'd':
-            if (which >= 0 && which < PHONE_BUTTONS) {
+            if (which >= 0 && which < PHONE_BUTTONS && of_now(seat, text + 1)) {
                 player->pressed[which] = player->down[which] = true;
             }
             break;
@@ -182,10 +206,15 @@ static void does(Phone *player, const char *text) {
             }
             break;
         case 'c':
-            player->chosen = which >= 0 && which < PHONE_CHOICES ? which : -1;
+            if (of_now(seat, text + 1)) {
+                player->chosen = which >= 0 && which < PHONE_CHOICES ? which : -1;
+            }
             break;
         case 'w':
-            copy_clean(player->wrote, sizeof player->wrote, text[1] ? text + 2 : "");
+            if (which == seat->number) {
+                text = SDL_strchr(text + 1 + (text[1] == ' '), ' ');
+                copy_clean(player->wrote, sizeof player->wrote, text ? text + 1 : "");
+            }
             break;
         default: // it is only still there
             break;
@@ -217,7 +246,10 @@ void phones_update(Phones *p, float dt) {
         if (what == WEB_SAID && text[0] == 'i') {
             come_in(p, guest, text[1] ? text + 2 : "");
         } else if (what == WEB_SAID && player >= 0) {
-            does(&p->players[player], text);
+            does(&p->players[player], &p->seats[player], text);
+            if (text[0] == 'p') { // it asks if there is somebody here
+                web_say(p->web, guest, "{\"p\":1}");
+            }
         } else if (what == WEB_LEFT && player >= 0) {
             p->seats[player].guest = -1;
             p->seats[player].gone = 0;
@@ -234,17 +266,32 @@ void phones_show(Phones *p, int player, const PhoneScreen *screen) {
     }
     Writing w = {0};
     Seat *seat = &p->seats[player];
-    add(&w, "{\"says\":");
-    add_text(&w, screen->says);
-    add(&w, screen->stick ? ",\"stick\":true" : ",\"stick\":false");
+    char question[24], number[24];
+    add(&w, screen->stick ? "\"stick\":true" : "\"stick\":false");
     add(&w, screen->writes ? ",\"writes\":true" : ",\"writes\":false");
+    SDL_snprintf(question, sizeof question, ",\"question\":%d", screen->question);
+    add(&w, question);
     add_list(&w, ",\"buttons\":[", screen->buttons, PHONE_BUTTONS);
     add_list(&w, ",\"choices\":[", screen->choices, PHONE_CHOICES);
+    bool same = seat->number && !SDL_strcmp(w.text, seat->has);
+    if (!same) { // another screen, and not only another sentence
+        SDL_strlcpy(seat->has, w.text, sizeof seat->has);
+        seat->number++;
+        SDL_zeroa(p->players[player].down); // what they were holding may not be there any more
+        if (!screen->stick) {
+            p->players[player].stick = (Vec2){0, 0};
+        }
+    }
+    w = (Writing){0};
+    SDL_snprintf(number, sizeof number, "{\"n\":%d,", seat->number);
+    add(&w, number);
+    add(&w, seat->has);
+    add(&w, ",\"says\":");
+    add_text(&w, screen->says);
     add(&w, "}");
     if (SDL_strcmp(w.text, seat->shows) != 0) {
         SDL_strlcpy(seat->shows, w.text, sizeof seat->shows);
         web_say(p->web, seat->guest, w.text);
-        let_go(&p->players[player]); // what they were holding may not be there any more
     }
 }
 
@@ -299,7 +346,7 @@ Phones *phones_new(const PhonesSetup *setup) {
         SDL_free(p);
         return NULL;
     }
-    SDL_strlcpy(p->title, setup->title ? setup->title : "", sizeof p->title);
+    copy_clean(p->title, sizeof p->title, setup->title ? setup->title : "");
     p->most = SDL_clamp(setup->most ? setup->most : 8, 1, PHONES_MOST);
     for (int i = 0; i < PHONES_MOST; i++) {
         p->seats[i].guest = -1;

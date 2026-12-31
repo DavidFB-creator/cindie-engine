@@ -17,6 +17,8 @@
 #include <string.h>
 #include <time.h>
 
+/** Packets that are answered before looking at whether it has to close. */
+#define AT_ONCE 1000
 /** The most rooms at once. */
 #define MAX_ROOMS 4096
 /** The most pairs that talk through here. */
@@ -164,6 +166,21 @@ static void copy(char *to, size_t room, const char *from) {
     to[n] = 0;
 }
 
+/** @brief Can this address only be of somebody's house, or of the net of their company? */
+static bool of_a_house(uint32_t ip) {
+    return ip >> 24 == 10 || ip >> 20 == 0xAC1 || ip >> 16 == 0xC0A8 || ip >> 16 == 0xA9FE || ip >> 22 == 0x191;
+}
+
+/** @brief Where somebody says that they are inside their house. It is told to others, who send there: if it could be anywhere, it would be
+ * a way to make them bother whoever one wants. */
+static UdpAddress local_of(const char *text, UdpAddress who) {
+    UdpAddress local;
+    return udp_read(text, who.port, &local) &&
+                   (of_a_house(local.ip) || local.ip == who.ip || (local.ip >> 24 == 127 && who.ip >> 24 == 127))
+               ? local
+               : who;
+}
+
 /** @brief Somebody opens a room, or says that it is still there. */
 static void open_room(UdpAddress who, char **f, time_t now) {
     Room *mine = NULL, *free_one = NULL;
@@ -195,9 +212,7 @@ static void open_room(UdpAddress who, char **f, time_t now) {
     mine->most = atoi(f[6]) & 63;
     mine->open = f[7][0] == '1';
     mine->hides = f[8][0] == '-';
-    if (!udp_read(f[8], who.port, &mine->local)) {
-        mine->local = who;
-    }
+    mine->local = local_of(f[8], who);
     mine->seen = now;
     char text[32];
     snprintf(text, sizeof text, "ROOM\t%s", mine->code);
@@ -239,12 +254,9 @@ static void tell_where(
 
 /** @brief Tells two of them where the other one is. */
 static void introduce(UdpAddress who, const char *local, const Room *r, time_t now) {
-    UdpAddress mine;
+    UdpAddress mine = local_of(local, who);
     uint64_t route = new_route(r->host, who, now);
     bool hides = r->hides || local[0] == '-';
-    if (!udp_read(local, who.port, &mine)) {
-        mine = who;
-    }
     tell_where(who, "HOST", r->host, r->local, route, hides);
     tell_where(r->host, "COMES", who, mine, route, hides);
 }
@@ -364,14 +376,14 @@ int main(int argc, char **argv) {
     }
     printf("listening on UDP port %d\n", port);
     fflush(stdout);
-    while (!closes) {
+    while (!closes) { // it is looked at every AT_ONCE packets, though they never stop coming
         if (!udp_wait(door, 500)) {
             continue;
         }
         static uint8_t packet[UDP_MOST + 1];
         UdpAddress who;
-        time_t now = time(NULL);
-        for (int size; (size = udp_receive(door, &who, packet, UDP_MOST)) > 0;) {
+        for (int i = 0, size; i < AT_ONCE && (size = udp_receive(door, &who, packet, UDP_MOST)) > 0; i++) {
+            time_t now = time(NULL); // each time: with a flood, this does not end
             packet[size] = 0;
             if (packet[0] == RELAY_MARK) {
                 pass_on(who, packet, size, now);

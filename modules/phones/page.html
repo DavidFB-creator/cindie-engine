@@ -48,35 +48,47 @@ input{font:inherit;font-size:22px;padding:14px;border-radius:14px;border:3px sol
 <script>
 "use strict";
 const T = {
-  en: {name: "What are you called?", go: "Play", send: "Send", lost: "The connection has been lost. Coming back…", full: "There is no room for anybody else", over: "The game has closed", wait: "Look at the big screen", big: "Full screen"},
-  es: {name: "¿Cómo te llamas?", go: "Jugar", send: "Enviar", lost: "Se ha perdido la conexión. Volviendo…", full: "Ya no cabe nadie más", over: "El juego se ha cerrado", wait: "Mira la pantalla grande", big: "Pantalla completa"},
-  ca: {name: "Com et dius?", go: "Jugar", send: "Enviar", lost: "S'ha perdut la connexió. Tornant…", full: "Ja no hi cap ningú més", over: "El joc s'ha tancat", wait: "Mira la pantalla gran", big: "Pantalla completa"}
+  en: {name: "What are you called?", go: "Play", send: "Send", lost: "The connection has been lost. Coming back…", full: "There is no room for anybody else", over: "The game has closed", moved: "You are playing in another tab", wait: "Look at the big screen", big: "Full screen"},
+  es: {name: "¿Cómo te llamas?", go: "Jugar", send: "Enviar", lost: "Se ha perdido la conexión. Volviendo…", full: "Ya no cabe nadie más", over: "El juego se ha cerrado", moved: "Estás jugando en otra pestaña", wait: "Mira la pantalla grande", big: "Pantalla completa"},
+  ca: {name: "Com et dius?", go: "Jugar", send: "Enviar", lost: "S'ha perdut la connexió. Tornant…", full: "Ja no hi cap ningú més", over: "El joc s'ha tancat", moved: "Estàs jugant en una altra pestanya", wait: "Mira la pantalla gran", big: "Pantalla completa"}
 };
 const t = T[(navigator.language || "en").slice(0, 2)] || T.en, $ = id => document.getElementById(id);
 const keep = {get: k => { try { return localStorage.getItem(k) || "" } catch { return "" } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch { } }};
-let id = keep.get("id");
+const mine = "id" + location.hash; // to try a game alone: the same address with #2 at the end is another player
+let id = keep.get(mine);
 if (!/^[a-z0-9]{16}$/.test(id)) {
   id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => "abcdefghijklmnopqrstuvwxyz012345"[b & 31]).join("");
-  keep.set("id", id);
+  keep.set(mine, id);
 }
-let line = null, name = null, ended = false, tries = 0, screen = {}, beat = 0;
+let line = null, name = null, ended = false, tries = 0, screen = {}, beat = 0, again = 0, heard = 0;
+const QUIET = 6000; // milliseconds without hearing anything until it is taken as lost
 
 const say = text => { if (line && line.readyState === 1) line.send(text) };
 const cover = text => { $("cover").textContent = text || ""; $("cover").hidden = !text };
 
 function connect() {
+  clearTimeout(again);
+  heard = performance.now();
   line = new WebSocket(`ws://${location.host}${location.pathname.replace(/\/$/, "")}/talk`);
-  line.onopen = () => { say(`i ${id} ${name}`); clearInterval(beat); beat = setInterval(() => say("p"), 1000) };
-  line.onmessage = e => { tries = 0; hear(JSON.parse(e.data)) };
-  line.onclose = () => {
-    clearInterval(beat);
-    letGo();
-    if (!ended) { cover(t.lost); setTimeout(connect, Math.min(300 * 2 ** tries++, 4000)) }
-  };
+  line.onopen = () => { screen = {}; heard = performance.now(); say(`i ${id} ${name}`) };
+  line.onmessage = e => { tries = 0; heard = performance.now(); hear(JSON.parse(e.data)) };
+  line.onclose = lost;
+  clearInterval(beat);
+  beat = setInterval(() => { say("p"); if (performance.now() - heard > QUIET) lost() }, 1000); // some connections die without a word
+}
+
+function lost() {
+  clearInterval(beat);
+  clearTimeout(again);
+  line.onclose = line.onmessage = line.onopen = null;
+  line.close();
+  letGo();
+  if (!ended) { cover(t.lost); again = setTimeout(connect, Math.min(300 * 2 ** tries++, 4000)) }
 }
 
 function hear(m) {
-  if (m.full || m.over) { ended = true; cover(m.full ? t.full : t.over); return }
+  if (m.p) return;
+  if (m.full || m.over || m.moved) { ended = true; cover(m.full ? t.full : m.moved ? t.moved : t.over); return }
   cover("");
   if (m.buzz) { if (navigator.vibrate) navigator.vibrate(m.buzz); return }
   if (m.title !== undefined) {
@@ -102,27 +114,28 @@ function button(says, into, down, up) {
 }
 
 function show(m) {
-  letGo();
-  screen = m;
-  const nothing = !m.stick && !m.buttons.length && !m.choices.length && !m.writes;
+  const same = m.n === screen.n, nothing = !m.stick && !m.buttons.length && !m.choices.length && !m.writes;
   $("says").textContent = m.says || (nothing ? t.wait : "");
+  if (same) return; // only the sentence is another one: what is held is still held
+  if (!m.stick) letGo();
+  screen = m;
   $("play").hidden = !m.stick && !m.buttons.length;
   $("left").hidden = !m.stick;
   $("right").replaceChildren();
-  m.buttons.forEach((says, i) => button(says, $("right"), () => say("d " + i), () => say("u " + i)));
+  m.buttons.forEach((says, i) => button(says, $("right"), () => say(`d ${i} ${m.n}`), () => say("u " + i)));
   $("choices").hidden = !m.choices.length;
   $("choices").replaceChildren();
   m.choices.forEach((says, i) => button(says, $("choices"), b => {
     for (const other of $("choices").children) other.classList.toggle("chosen", other === b);
-    say("c " + i);
+    say(`c ${i} ${m.n}`);
   }));
   $("write").hidden = !m.writes;
   $("text").value = "";
-  rest();
+  if (finger === null) rest();
 }
 
 // ---- the stick: its middle is wherever the thumb is put
-let finger = null, from = [0, 0], sent = "", next = 0;
+let finger = null, from = [0, 0], sent = "", next = 0, late = 0;
 const REACH = 62;
 function place(x, y, dx, dy) {
   $("ring").style.left = $("cap").style.left = x + "px";
@@ -136,7 +149,12 @@ function rest() {
 }
 function push(x, y, now) {
   const text = `s ${Math.round(x * 100)} ${Math.round(y * 100)}`;
-  if (text === sent || (!now && performance.now() < next)) return;
+  clearTimeout(late);
+  if (text === sent) return;
+  if (!now && performance.now() < next) { // not so often; but the last one always goes, or the stick would stay halfway
+    late = setTimeout(() => push(x, y, true), next - performance.now());
+    return;
+  }
   sent = text;
   next = performance.now() + 16;
   say(text);
@@ -169,7 +187,7 @@ $("left").onpointermove = e => {
 $("left").onpointerup = $("left").onpointercancel = e => { if (e.pointerId === finger) letGo() };
 
 // ---- the rest
-$("write").onsubmit = e => { e.preventDefault(); if ($("text").value.trim()) { say("w " + $("text").value.trim()); $("text").value = ""; $("text").blur() } };
+$("write").onsubmit = e => { e.preventDefault(); if ($("text").value.trim()) { say(`w ${screen.n} ${$("text").value.trim()}`); $("text").value = ""; $("text").blur() } };
 $("hello").onsubmit = e => {
   e.preventDefault();
   name = $("name").value.trim();
@@ -193,7 +211,7 @@ addEventListener("resize", rest);
 addEventListener("contextmenu", e => e.preventDefault());
 document.addEventListener("visibilitychange", () => { // when it wakes up, it does not wait to be told that nobody was there
   if (document.hidden) letGo();
-  else if (name !== null && !ended && line && line.readyState > 1) { tries = 0 }
+  else if (name !== null && !ended && line && line.readyState > 1) { tries = 0; connect() }
 });
 </script>
 </html>

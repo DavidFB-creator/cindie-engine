@@ -3,7 +3,7 @@
  * @brief Sumo on a piece of ice that melts, for up to eight, each one with their own phone.
  *
  * The big screen is what everybody looks at; a phone only has a stick, a button and one sentence, which change with what is going on. To try
- * it without a phone, open its address in a browser of this computer, in several tabs.
+ * it without a phone, open its address in a browser of this computer, in several tabs, with #1, #2... at its end.
  */
 #include "base/settings.h"
 #include "base/text.h"

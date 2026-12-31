@@ -3,6 +3,8 @@
  * @brief Several games in this computer that play with each other, directly and with the server: online_test PATH_OF_THE_SERVER
  */
 #include "online/online.h"
+#include "online/meet.h"
+#include "online/udp.h"
 #include "check.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -175,6 +177,72 @@ static void test_wrong(void) {
     close_all();
 }
 
+/** @brief Somebody who says hello again and again, each time as if it were another one, and never comes in. */
+static void test_liar(void) {
+    static uint8_t hello[80] = "H";
+    memcpy(hello + 1 + 32 + 8, "dev.example.test\t1", 19);
+    game(0, "Ana", (OnlineSetup){.most = 2});
+    game(1, "Ben", (OnlineSetup){.most = 2});
+    online_host(games[0], "", true);
+    int64_t door = udp_open(0, true);
+    UdpAddress host;
+    udp_read(address(0), 0, &host);
+    int longest = 0, bytes = 0;
+    for (int i = 0; i < 300 && online_state(games[1]) != ONLINE_IN; i++) {
+        for (int k = 0; k < 5; k++) {
+            for (int b = 1; b < 33; b++) {
+                hello[b] = (uint8_t)SDL_rand(256);
+            }
+            udp_send(door, host, hello, sizeof hello);
+        }
+        if (i == 10) { // the only place is already taken by one that is not real
+            online_join(games[1], address(0));
+        }
+        picture();
+        uint8_t answer[UDP_MOST];
+        UdpAddress from;
+        for (int size; (size = udp_receive(door, &from, answer, sizeof answer)) > 0; bytes += size) {
+            longest = SDL_max(longest, size);
+        }
+    }
+    check(online_state(games[1]) == ONLINE_IN, "who only pretends to come does not take the place of who does");
+    check(longest <= 80 && bytes > 0, "and what they are answered is not longer than what they send");
+    udp_close(door);
+    close_all();
+}
+
+/** @brief One that does not read for a while, though what they are told has to arrive. */
+static void test_stuck(void) {
+    for (int i = 0; i < 3; i++) {
+        game(i, (const char *[]){"Ana", "Ben", "Cleo"}[i], (OnlineSetup){.most = 3});
+    }
+    online_host(games[0], "", true);
+    for (int i = 1; i < 3; i++) {
+        online_join(games[i], address(0));
+        WAIT(online_state(games[i]) != ONLINE_JOINING, 12);
+    }
+    WAIT(online_count(games[1]) == 3 && online_count(games[2]) == 3, 5);
+    Online *stuck = games[2];
+    games[2] = NULL;
+    int sent = 0;
+    for (int i = 0; i < 400; i++) { // less than it takes to be cut for saying nothing
+        sent += online_send(games[1], 2, &sent, sizeof sent, true);
+        picture();
+    }
+    games[2] = stuck;
+    int next = 0, who;
+    bool order = true;
+    for (int i = 0; i < 600; i++) {
+        picture();
+        for (int v; online_receive(games[2], &who, &v, sizeof v) == sizeof v; next++) {
+            order = order && v == next;
+        }
+    }
+    check(order && (next == sent || online_state(games[2]) == ONLINE_OFF),
+        "of what has to arrive nothing is missing: if it does not fit, they are cut, and they know");
+    close_all();
+}
+
 /** @brief Is this text in those bytes? */
 static bool has(const uint8_t *data, int size, const char *text) {
     int n = (int)strlen(text);
@@ -262,6 +330,46 @@ static void test_near(void) {
     close_all();
 }
 
+/** @brief Asks the server something as it is, and gives what it says, or "". */
+static const char *ask_server(int64_t door, const char *word, const char *rest) {
+    static char text[UDP_MOST + 1];
+    static char cookie[20];
+    UdpAddress server = {0x7F000001, TEST_SERVER}, from;
+    for (int tries = 0; tries < 2; tries++) {
+        memset(text, 0, sizeof text);
+        SDL_snprintf(
+            text, sizeof text, "%c%s\t%s%s%s\t", MEET_MARK, word, tries ? cookie : "0", *rest ? "\t" : "", rest);
+        udp_send(door, server, text, SDL_max((int)strlen(text), MEET_LEAST));
+        int size = udp_wait(door, 1000) ? udp_receive(door, &from, text, UDP_MOST) : 0;
+        text[size] = 0;
+        if (strncmp(text + 1, "COOKIE\t", 7) != 0) {
+            break;
+        }
+        SDL_strlcpy(cookie, text + 8, sizeof cookie);
+    }
+    return text;
+}
+
+/** @brief Somebody who says that they are where they are not, so that others send there. */
+static void test_reflection(void) {
+    udp_start(); // no game is open here, and it is them who do it
+    int64_t host = udp_open(0, true), liar = udp_open(0, true);
+    char mine[24], comes[UDP_MOST + 1] = "";
+    udp_write((UdpAddress){0x7F000001, udp_port(liar)}, mine, sizeof mine);
+    UdpAddress from;
+    bool open = strstr(ask_server(host, "OPEN", "dev.liar\t1\tRoom\t1\t4\t1\t192.168.1.5:900"), "ROOM");
+    const char *told = ask_server(liar, "QUICK", "dev.liar\t1\t8.8.8.8:53");
+    bool house = strstr(told, "192.168.1.5:900");
+    if (udp_wait(host, 1000)) {
+        comes[udp_receive(host, &from, comes, UDP_MOST)] = 0;
+    }
+    check(open && house && strstr(comes, "COMES") && !strstr(comes, "8.8.8.8") && strstr(comes, mine),
+        "the server passes on an address of a house, but not one of somebody else");
+    udp_close(host);
+    udp_close(liar);
+    udp_stop();
+}
+
 /** @brief With the server, which is another program. */
 static void test_server(const char *path) {
     char port[8], where[32];
@@ -273,6 +381,7 @@ static void test_server(const char *path) {
         return;
     }
     SDL_Delay(300);
+    test_reflection();
     OnlineSetup with = {.server = where, .most = 3};
     for (int i = 0; i < 4; i++) {
         game(i, (const char *[]){"Ana", "Ben", "Cleo", "Dan"}[i], with);
@@ -339,6 +448,8 @@ static void test_server(const char *path) {
 int main(int argc, char **argv) {
     test_direct();
     test_wrong();
+    test_liar();
+    test_stuck();
     test_spy();
     test_near();
     if (argc > 1) {

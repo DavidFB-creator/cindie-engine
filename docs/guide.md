@@ -383,11 +383,11 @@ phones_show(phones, 0, &(PhoneScreen){.stick = true, .buttons = {"Jump"}}); // w
 phones_buzz(phones, 0, 80);
 ```
 
-Nothing is installed, and there is no server of anybody: the game itself gives the page. A phone can show a stick and buttons, things to choose from, a place to write in, or only a sentence. If it sleeps, it comes back to its place.
+Nothing is installed, and there is no server of anybody: the game itself gives the page. A phone can show a stick and buttons, things to choose from, a place to write in, or only a sentence. If it sleeps, it comes back to its place. In a quiz, give each `question` another number: an answer that comes late is then not for the next one.
 
 **The phones have to be on the same network** as the computer, and Windows asks once if the game can use it. Only whoever has the address gets in, but what is said is not encrypted: do not ask for anything secret. A phone cannot be tilted to play, nor kept awake, because browsers only let pages with a certificate do that. It has been tried with a browser of the size of a phone, and not yet with real ones.
 
-[`floe`](../examples/floe) is a whole game made like this. Without a phone, open its address in several tabs.
+[`floe`](../examples/floe) is a whole game made like this. Without a phone, open its address in several tabs, each with something else at its end: `#1`, `#2`... With the same address, they are the same player.
 
 ## Files
 
