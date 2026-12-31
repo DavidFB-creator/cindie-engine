@@ -131,6 +131,22 @@ static void test_own_prompts(void) {
     prompts_forced = -1;
 }
 
+/** @brief A button that has not come in yet is not there, for anybody. */
+static void test_hidden_button(void) {
+    UiButton seen[4];
+    const Rect area = {-5000, 0, 100, 50};
+    ui_begin();
+    ui_select(7);
+    input.ok = true;
+    bool pressed = ui_button(7, area, 0, COLOR_INK, COLOR_WHITE, 20, "Again", 0) ||
+                   ui_pixel_button(7, area, 4, COLOR_INK, COLOR_WHITE, 20, "Again", 0) ||
+                   ui_text_button(7, -5000, 0, 20, "Again", 0);
+    input.ok = false;
+    ui_end();
+    check(!pressed && ui_buttons(seen, 4) == 0,
+        "a button that has not come in cannot be pressed, nor selected, nor read");
+}
+
 /** @brief All the tests of the kit. */
 int main(int argc, char **argv) {
     (void)argc, (void)argv;
@@ -138,6 +154,7 @@ int main(int argc, char **argv) {
     test_motion();
     test_colors();
     test_transition();
+    test_hidden_button();
     test_own_prompts();
     return bad != 0;
 }

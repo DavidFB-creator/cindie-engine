@@ -8,6 +8,9 @@ import sys
 
 PARTS = ("In one line", "Why this one", "The loop", "The biggest doubt", "What there is", "How it grows", "How it looks and sounds", "Screens", "Done when")
 VAGUE = r"\b(good|nice|fun|great|polished|smooth|satisfying|engaging|intuitive|juicy|responsive|beautiful|works? (?:well|correctly|properly|fine)|as expected|etc)\b"
+# numbers and endings, also in Spanish and in Catalan: a plan is written in the language of whoever makes the game
+NUMBER = r"\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|una?|uno|dos|dues|tres|cuatro|quatre|cinco|cinc|seis|sis|siete|set|ocho|vuit|nueve|nou|diez|deu)\b"
+ENDING = r"\b(again|lose|losing|lost|ends?|over|dies?|dead|win|won|perd\w+|pierd\w+|termin\w+|acab\w+|gan\w+|guany\w+|otra vez|reinici\w+|empezar|un altre cop)\b"
 LONGEST = 150  # lines
 # what comes out when nobody thinks twice: the three games that a small model made for us without being given an idea were about these
 FIRST = r"\b(stars?|constellations?|moon\w*|lanterns?|lamps?|lighthouse\w*|firefl\w+|shadows?|dark\w*|light|dawn|night|guardians?|keepers?|shepherds?|spirits?|crystals?|last)\b"
@@ -65,7 +68,7 @@ def look(text):
             wrong.append('"What there is" needs a list under "Will not have:": what is left out is what lets it be finished')
         if len(there["must"]) > 12:
             wrong.append(f'there are {len(there["must"])} things that it must have: with more than 12, some of them would be nice')
-        better += [f'how many? "{one}"' for one in there["must"] if not re.search(r"\d|\b(one|two|three|four|five|six|seven|eight|nine|ten)\b", one, re.I)]
+        better += [f'how many? "{one}"' for one in there["must"] if not re.search(NUMBER, one, re.I)]
     asked = re.findall(r"(?m)^[-*] \[( |x|X)\] +(.+)$", parts.get("done when", ""))
     if parts.get("done when") and len(asked) < 5:
         wrong.append(f'"Done when" has {len(asked)} things: with fewer than 5, too much is left without checking')
@@ -75,7 +78,7 @@ def look(text):
             better.append(f'this cannot be checked by playing: "{promise.strip()}"')
         if mark != " " and not seen.strip():
             wrong.append(f'marked without saying what has been seen, after "->": "{promise.strip()}"')
-    if asked and not any(re.search(r"\b(again|lose|losing|lost|ends?|over|dies?|dead)\b", says, re.I) for _, says in asked):
+    if asked and not any(re.search(ENDING, says, re.I) for _, says in asked):
         better.append('nothing in "Done when" is about losing, ending or starting again: it is where games are left half made')
     if len(text.splitlines()) > LONGEST:
         better.append(f"it has {len(text.splitlines())} lines: what does not fit in {LONGEST} is better decided by playing")

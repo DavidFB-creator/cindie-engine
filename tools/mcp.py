@@ -30,7 +30,7 @@ PATIENCE_S = 45  # the most that a tool takes to answer while something is being
 HOW = """C-Indie Engine is a small 2D game engine in C. A game is a folder with a main.c, which has a function that is called once per picture.
 
 How to work:
-1. new_game makes a folder that already builds. read_docs gives the guide and the headers: read them before writing code.
+1. new_game makes a folder that is ready for build. read_docs gives the guide and the headers: read them before writing code.
 2. Write the code of the game with your own tools for files, and then build it. What is wrong comes with its file and its line.
 3. start opens it without a window. Time stands still until you say so: play does things and goes on, and answers with what is on the \
 screen, as text and as a picture. The same steps always give the same result.
@@ -287,7 +287,10 @@ def start(folder, shown=False, debug=False, size="1280x720", which=None):
     program = max(found, key=lambda p: p.stat().st_mtime)
     game = Game(program, shown, size)
     game.folder, game.program = folder, program
-    return seen(True)
+    out = seen(True)
+    if '"buttons"' not in out[0]:  # nearly always because they come in little by little
+        out.insert(1, 'Nothing can be pressed yet: this is the very first moment. If there should be buttons, let them come in: play with "wait 1".')
+    return out
 
 
 WAYS = {"right": "1=0", "left": "-1=0", "up": "0=-1", "down": "0=1", "nothing": "0=0"}
@@ -507,7 +510,7 @@ TEXT, YES_NO = {"type": "string"}, {"type": "boolean"}
 FOLDER = {**TEXT, "description": "Its whole path is the safest; if not, from the folder where the agent was started"}
 SEE = {**YES_NO, "description": "Send also the picture. Usually yes; no when the texts and the values are enough"}
 TOOLS = {
-    "new_game": (new_game, "Starts a new game in a folder that does not exist or is empty. It already builds and works, and has no style on purpose: decide yours first, with the skill art-direction. letters is smooth or pixel, to go with it.", {"folder": FOLDER, "name": TEXT, "letters": {**TEXT, "enum": ["smooth", "pixel"]}}, ["folder", "name", "letters"]),
+    "new_game": (new_game, "Starts a new game in a folder that does not exist or is empty. It is ready to be built with build, and has no style on purpose: decide yours first, with the skill art-direction. letters is smooth or pixel, to go with it.", {"folder": FOLDER, "name": TEXT, "letters": {**TEXT, "enum": ["smooth", "pixel"]}}, ["folder", "name", "letters"]),
     "build": (build, "Builds a game, and says what is wrong with its file and its line. The first time it takes a few minutes, because it also builds SDL: if it has not ended, it says how it goes, and you call it again.", {"folder": FOLDER, "debug": {**YES_NO, "description": "With what a debugger needs"}}, ["folder"]),
     "start": (start, "Opens a game that is built, and answers with what is seen. Without a window, time only goes by with play. With shown, a window opens for a person and time goes by on its own.", {"folder": FOLDER, "shown": YES_NO, "debug": YES_NO, "size": {**TEXT, "description": "1280x720 if it is not said"}, "which": {**TEXT, "description": "Its name, if the folder makes several programs"}}, ["folder"]),
     "play": (play, 'Does things, one after the other, and answers with what is seen after them: the buttons, the texts, the values that the game shows, and the picture. Each one is a text: "wait 1.5" (seconds), "step 1" (a sixtieth of a second), "press Play" (a button, by what it says or by its id), "click 640 360", "move 640 360" (the mouse), "ok" (as if it were held, until "let go"), "back", "pause", "left", "right", "up", "down" (one step, for menus), "hold right" or "hold 1 0" (the stick or the arrows, for moving somebody, until "hold nothing"), "use playstation" (draws the buttons as if that were in the hands: keyboard, xbox, playstation, nintendo, gamepad or fingers), "type Ana" (in the field that is selected; "erase" takes a letter back), "do next_level" (an action of the game), and "until hero.x > 500 20" (goes on until a value is like that, 20 seconds at most). To see how something moves, film gives some pictures of the way there, in order; the last one is always how it is now.', {"do": {"type": "array", "items": TEXT}, "see": SEE, "film": {"type": "integer", "minimum": 0, "maximum": 8}}, ["do"]),

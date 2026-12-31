@@ -205,12 +205,12 @@ int ui_buttons(UiButton *out, int most) {
 
 /** @brief A button with a background. */
 bool ui_button(int id, Rect area, float radius, Color back, Color letters, float size, const char *text, float shown) {
+    if (shown <= 0) { // it is not there yet: nobody can select it, nor be told of it
+        return false;
+    }
     float hot, press;
     bool hit = ui_area(id, area, &hot, &press);
     ui_name(id, text);
-    if (shown <= 0) {
-        return false;
-    }
     float grow = (1 + .045f * hot - .07f * press) * appear_wide(shown, area.w);
     transform_push();
     transform_move(area.x + area.w / 2, area.y + area.h / 2 - 3 * hot + 5 * press);
@@ -229,12 +229,12 @@ bool ui_button(int id, Rect area, float radius, Color back, Color letters, float
 /** @brief A button in pixel art. */
 bool ui_pixel_button(
     int id, Rect area, float step, Color back, Color letters, float size, const char *text, float shown) {
+    if (shown <= 0) { // it is not there yet: nobody can select it, nor be told of it
+        return false;
+    }
     float hot, press;
     bool hit = ui_area(id, area, &hot, &press);
     ui_name(id, text);
-    if (shown <= 0) {
-        return false;
-    }
     float deep = 2 * step, down = SDL_clamp(press, 0, 1) * deep, comes = (1 - appear_wide(shown, area.w)) * 60;
     float x = area.x, y = area.y + down + comes, w = area.w, h = area.h - deep;
     Color edge = hot > .5f ? COLOR_WHITE : COLOR_INK, light = color_mix(back, COLOR_WHITE, .45f),
@@ -249,13 +249,13 @@ bool ui_pixel_button(
 
 /** @brief A text-only button, which gets underlined. */
 bool ui_text_button(int id, float x, float center_y, float size, const char *text, float shown) {
+    if (shown <= 0) { // the same
+        return false;
+    }
     float width = text_width(FONT_BOLD, size, 0, text), hot, press;
     Rect area = {x - 14, center_y - size * 1.1f, width + 28, size * 2.2f};
     bool hit = ui_area(id, area, &hot, &press);
     ui_name(id, text);
-    if (shown <= 0) {
-        return false;
-    }
     float grow = (1 + .08f * hot - .08f * press) * shown;
     transform_push();
     transform_move(x + width / 2, center_y - 2 * hot);
