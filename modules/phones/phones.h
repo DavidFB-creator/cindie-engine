@@ -2,6 +2,8 @@
  * @file phones.h
  * @brief Phones as gamepads: whoever is in the same house opens an address, and plays with their own phone. Nothing is installed.
  *
+ * Or they point their camera at the code of phones_draw_code(), which is the same address.
+ *
  * The game itself gives the page, so there is no server of anybody. Each phone shows only what is needed at each moment, which the game says
  * with phones_show(): a stick, some buttons, things to choose or a place to write in. What everybody looks at goes on the big screen.
  *
@@ -59,6 +61,12 @@ void phones_free(Phones *phones); ///< they are told that it is over
 void phones_update(Phones *phones, float dt); ///< once per picture, with input.dt, before looking at them
 const char *phones_address(
     const Phones *phones); ///< what has to be opened on the phone, such as "http://192.168.1.20:27480/K7MPQ"
+/**
+ * @brief Draws the address as a code that the camera of a phone reads. Always dark over light, which is what all of them understand.
+ * @param phones all of them
+ * @param area where; it is square, and goes in the middle. From two metres away, 250 units are enough
+ */
+void phones_draw_code(const Phones *phones, Rect area);
 const Phone *phones_player(
     const Phones *phones, int player); ///< one of them, from 0 to PHONES_MOST - 1; each one keeps their number
 int phones_count(const Phones *phones); ///< how many are playing

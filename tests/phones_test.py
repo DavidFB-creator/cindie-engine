@@ -10,6 +10,7 @@ import re
 import socket
 import struct
 import sys
+import tempfile
 
 ENGINE = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ENGINE / "tools"))
@@ -60,6 +61,34 @@ def question(path, **more):
     return f"GET {path} HTTP/1.1\r\n" + "".join(f"{k}: {v}\r\n" for k, v in lines.items() if v) + "\r\n"
 
 
+def read_code(picture, w, area):
+    """What the code that is in an area of a picture says, as a camera would read it, but without mending what is badly seen."""
+    x0, y0, x1, y1 = area
+    dark = lambda x, y: not any(picture[8 + (y * w + x) * 4 + i] for i in range(3))
+    ys = [y for y in range(y0, y1) if any(dark(x, y) for x in range(x0, x1))]
+    xs = [x for x in range(x0, x1) if any(dark(x, y) for y in range(ys[0], ys[-1]))]
+    run = next(i for i in range(1, 200) if not dark(xs[0] + i, ys[0]))  # the corner is seven squares wide
+    n, side = round((xs[-1] - xs[0] + 1) * 7 / run), run / 7
+    at = lambda row, col: dark(int(xs[0] + (col + 0.5) * side), int(ys[0] + (row + 0.5) * side))
+    if (n - 17) % 4 or not 1 <= (n - 17) // 4 <= 3:  # an address does not need a bigger one
+        return f"{n} squares"
+    form = sum(at(8, c) << (14 - i) for i, c in enumerate((0, 1, 2, 3, 4, 5, 7, 8))) ^ 0x5412
+    mask = (lambda r, c: (r + c) % 2, lambda r, c: r % 2, lambda r, c: c % 3, lambda r, c: (r + c) % 3, lambda r, c: (r // 2 + c // 3) % 2,
+            lambda r, c: r * c % 2 + r * c % 3, lambda r, c: (r * c % 2 + r * c % 3) % 2, lambda r, c: ((r + c) % 2 + r * c % 3) % 2)[form >> 10 & 7]  # fmt: skip
+    taken = lambda r, c: (r < 9 and (c < 9 or c > n - 9)) or (r > n - 9 and c < 9) or r == 6 or c == 6 or (n > 21 and n - 9 <= r <= n - 5 and n - 9 <= c <= n - 5)
+    bits, up, col = [], True, n - 1
+    while col > 0:
+        col -= col == 6
+        for row in range(n - 1, -1, -1) if up else range(n):
+            bits += [at(row, c) ^ (not mask(row, c)) for c in (col, col - 1) if not taken(row, c)]
+        up, col = not up, col - 2
+    if half := {3: 17, 2: 13}.get(form >> 13) if n == 29 else None:  # with more against mistakes, it comes in two parts, a piece of each in turns
+        pieces = [bits[i : i + 8] for i in range(0, 16 * half, 8)]
+        bits = sum(pieces[::2] + pieces[1::2], [])
+    number = lambda i, size: sum(b << (size - 1 - k) for k, b in enumerate(bits[i : i + size]))
+    return bytes(number(12 + 8 * i, 8) for i in range(number(4, 8))).decode() if number(0, 4) == 4 else f"kind {number(0, 4)}"
+
+
 class Phone:
     def __init__(self, name, who=None):
         self.line = socket.create_connection(("127.0.0.1", PORT), 2)
@@ -106,6 +135,12 @@ class Phone:
 
 
 try:
+    with tempfile.TemporaryDirectory() as t:
+        go_on(30)
+        game.order(f"inspect {t}/a.rgba")
+        picture = pathlib.Path(f"{t}/a.rgba").read_bytes()
+        said = read_code(picture, struct.unpack("<I", picture[:4])[0], (480, 170, 800, 490))
+    check(said == notes[0], f"a camera reads the address in the code: {said}")
     page = ask(question(f"/{secret}"))
     check(page.startswith(b"HTTP/1.1 200") and page.rstrip().endswith(b"</html>") and page == ask(question(f"/{secret}/")), "whoever has the address gets the page")
     check(b"200" not in ask(question("/ABCDE"))[:15] and b"200" not in ask(question("/"))[:15], "without the secret, nothing")

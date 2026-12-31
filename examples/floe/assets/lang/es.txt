@@ -1,6 +1,6 @@
 title = Témpano
-open = En tu móvil, abre
-same = Tiene que estar en la misma wifi que este ordenador
+open = Apunta con el móvil, o abre
+same = En la misma wifi que este ordenador
 start = Empezar
 more = Falta uno más
 dash = Embestir

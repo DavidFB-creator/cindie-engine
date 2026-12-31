@@ -1,6 +1,6 @@
 title = Panna de glaç
-open = Al teu mòbil, obre
-same = Ha d'estar a la mateixa wifi que aquest ordinador
+open = Apunta-hi amb el mòbil, o obre
+same = A la mateixa wifi que aquest ordinador
 start = Començar
 more = En falta un més
 dash = Envestir

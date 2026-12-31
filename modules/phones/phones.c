@@ -6,6 +6,7 @@
  * that goes down and up, "c N" a choice, "w TEXT" what has been written, and "p" that it is still there. What it is told is JSON.
  */
 #include "../net.h"
+#include "../../third_party/qrcodegen/qrcodegen.h"
 #include "phones.h"
 #include "phones_page.h"
 #include "web.h"
@@ -13,6 +14,10 @@
 
 /** Seconds that the place of somebody is kept when their phone is lost. */
 #define KEPT_S 60
+/** The biggest code that is made: with this one, up to 122 letters fit. */
+#define CODE_SIZE 7
+/** How much empty space a code needs around, in squares: without it, some cameras do not see where it starts. */
+#define CODE_AIR 4
 /** Letters of the secret of the address. Without those that look like others, because some will write it by hand. */
 #define SECRET_LONG 5
 /** The longest thing that a phone is told. */
@@ -35,6 +40,7 @@ struct Phones {
     Web *web; ///< the server
     char title[64]; ///< of the game
     char address[64]; ///< what has to be opened
+    uint8_t code[qrcodegen_BUFFER_LEN_FOR_VERSION(CODE_SIZE)]; ///< the same, as a code for the cameras
     int most; ///< how many can play
     Phone players[PHONES_MOST]; ///< what the game sees
     Seat seats[PHONES_MOST]; ///< and what is behind
@@ -303,6 +309,9 @@ Phones *phones_new(const PhonesSetup *setup) {
     ip = ip ? ip : 0x7F000001;
     SDL_snprintf(p->address, sizeof p->address, "http://%u.%u.%u.%u:%u/%s", ip >> 24, ip >> 16 & 255, ip >> 8 & 255,
         ip & 255, web_port(p->web), secret);
+    uint8_t work[qrcodegen_BUFFER_LEN_FOR_VERSION(CODE_SIZE)];
+    qrcodegen_encodeText(p->address, work, p->code, qrcodegen_Ecc_MEDIUM, 1, CODE_SIZE, qrcodegen_Mask_AUTO,
+        true); // an address always fits
     return p;
 }
 
@@ -320,6 +329,27 @@ void phones_free(Phones *p) {
 /** @brief What has to be opened. */
 const char *phones_address(const Phones *p) {
     return p->address;
+}
+
+/** @brief Draws the address as a code. Each square is a whole number of pixels, or some would be wider than others and it would be read badly. */
+void phones_draw_code(const Phones *phones, Rect area) {
+    const uint8_t *code = phones->code;
+    int size = qrcodegen_getSize(code), all = size + 2 * CODE_AIR;
+    float side = SDL_max(SDL_floorf(SDL_min(area.w, area.h) * pixels_per_unit / (float)all), 1) / pixels_per_unit;
+    float x = area.x + (area.w - side * (float)all) / 2, y = area.y + (area.h - side * (float)all) / 2;
+    draw_sharp_rect(x, y, side * (float)all, side * (float)all, COLOR_WHITE);
+    x += side * CODE_AIR;
+    y += side * CODE_AIR;
+    for (int row = 0; row < size; row++) {
+        for (int from = 0, to; from < size; from = to + 1) { // those that are together go in one piece
+            for (to = from; to < size && qrcodegen_getModule(code, to, row); to++) {
+            }
+            if (to > from) {
+                draw_sharp_rect(x + side * (float)from, y + side * (float)row, side * (float)(to - from), side,
+                    color_hex(0x000000));
+            }
+        }
+    }
 }
 
 /** @brief One of them. */

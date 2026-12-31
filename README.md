@@ -137,7 +137,6 @@ The same example can change by a fifth from one time to the next.
 
 ## What comes next
 
-- [ ] A code to scan, for the phones that are used as gamepads
 - [ ] Physics
 - [ ] 3D
 - [ ] macOS, Android and iOS

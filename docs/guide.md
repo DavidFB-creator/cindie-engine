@@ -345,8 +345,9 @@ while ((size = online_receive(online, &from, &move, sizeof move)) > 0) { ... }
 [`phones/phones.h`](../modules/phones/phones.h), another module that a game has only if it asks for it, with `MODULES phones`. It is for playing together in front of a television, when there are not enough gamepads.
 
 ```c
-phones = phones_new(&(PhonesSetup){.title = "My game", .most = 8}); // from here on, whoever opens its address comes in
-text_draw(..., phones_address(phones));          // http://192.168.1.20:27480/K7MPQ
+phones = phones_new(&(PhonesSetup){.title = "My game", .most = 8}); // from here on, whoever has its address comes in
+phones_draw_code(phones, (Rect){480, 170, 320, 320}); // for their cameras
+text_draw(..., phones_address(phones));          // and for those who write it: http://192.168.1.20:27480/K7MPQ
 
 phones_update(phones, input.dt);                 // in every picture
 const Phone *who = phones_player(phones, 0);     // who->here, who->name, who->stick, who->pressed[0], who->chosen, who->wrote

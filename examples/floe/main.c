@@ -335,19 +335,18 @@ static void draw_people(void) {
     }
 }
 
-/** @brief Before playing: how to come in. */
+/** @brief Before playing: how to come in. The code is for the camera and, for whoever cannot use it, the address is under it. */
 static void draw_waiting(void) {
-    Rect sign = {390, 216, 500, 330};
-    ui_panel(sign);
-    text_draw(FONT_BOLD, 24, 0, 640, 258, ALIGN_CENTER, ui_style.letters, text_get("open"));
+    ui_panel((Rect){380, 116, 520, 560});
+    text_draw(FONT_BOLD, 24, 0, 640, 150, ALIGN_CENTER, ui_style.letters, text_get("open"));
+    phones_draw_code(phones, (Rect){480, 170, 320, 320});
     const char *address = phones_address(phones) + 7; // without http://, which nobody writes
-    float size = SDL_min(38, 38 * 440 / text_width(FONT_BOLD, 38, 0, address));
-    draw_rect(410, 290, 460, 74, 14, color_hex(0x17384A));
-    text_draw(FONT_BOLD, size, 0, 640, 327, ALIGN_CENTER, COLOR_WHITE, address);
-    text_block(FONT_REGULAR, 19, 640, 382, 440, ALIGN_CENTER, ui_style.letters, text_get("same"), -1);
+    float size = SDL_min(30, 30 * 460 / text_width(FONT_BOLD, 30, 0, address));
+    text_draw(FONT_BOLD, size, 0, 640, 510, ALIGN_CENTER, ui_style.letters, address);
+    text_draw(FONT_REGULAR, 18, 0, 640, 544, ALIGN_CENTER, ui_style.letters, text_get("same"));
     if (playing < 2) {
-        text_draw(FONT_BOLD, 24, 0, 640, 482, ALIGN_CENTER, ui_style.letters, text_get("more"));
-    } else if (ui_press(B_START, (Rect){530, 450, 220, 66}, text_get("start"), true)) {
+        text_draw(FONT_BOLD, 24, 0, 640, 616, ALIGN_CENTER, ui_style.letters, text_get("more"));
+    } else if (ui_press(B_START, (Rect){530, 578, 220, 70}, text_get("start"), true)) {
         begin();
     }
 }

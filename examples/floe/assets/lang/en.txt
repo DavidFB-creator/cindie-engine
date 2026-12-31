@@ -1,6 +1,6 @@
 title = Floe
-open = On your phone, open
-same = It has to be on the same Wi-Fi as this computer
+open = Point your phone at it, or open
+same = On the same Wi-Fi as this computer
 start = Start
 more = One more is needed
 dash = Dash
