@@ -90,7 +90,7 @@ int main(int argc, char **argv) {
 }
 ```
 
-Save a drawing, a map or a sound, and it changes with the game open. The [guide](docs/guide.md) has the rest: buttons that are drawn like those of the gamepad in your hands, maps, enemies that find the way, a camera, particles, menus, transitions, music that follows the game, playing online, phones and televisions.
+Save a drawing, a map or a sound, and it changes with the game open. The [guide](docs/guide.md) has the rest: buttons that are drawn like those of the gamepad in your hands, maps, enemies that find the way, a camera, lights with soft shadows, particles, effects of your own, menus, transitions, music that follows the game, playing online, phones and televisions.
 
 ## Examples
 
@@ -105,8 +105,8 @@ Save a drawing, a map or a sound, and it changes with the game open. The [guide]
 
 | <img src="docs/tag.png" alt="Five round players with eyes run round a court"> | <img src="docs/menus.webp" alt="Six menus: a cable car, a poster, a board of trains, a hand of cards, the dial of a safe and one in pixels"> |
 | [**tag**](examples/tag), online, for eight | [**menus**](examples/menus), six first screens |
-| <img src="docs/floe.png" alt="Penguins with scarves push each other on a piece of ice"> | |
-| [**floe**](examples/floe), each one with their phone | |
+| <img src="docs/floe.png" alt="Penguins with scarves push each other on a piece of ice"> | <img src="docs/museum.png" alt="A guard with a torch in a museum at night, with the red light of an alarm"> |
+| [**floe**](examples/floe), each one with their phone | [**museum**](examples/museum), lights and shadows |
 
 Also [effects](examples/effects), [hello](examples/hello) and [blank](examples/blank), where new games start.
 

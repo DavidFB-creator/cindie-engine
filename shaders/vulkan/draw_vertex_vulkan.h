@@ -1,4 +1,4 @@
-// Made by tools/vulkan_shaders.py from shaders/draw.vert: do not change it by hand. 7e0de74cf645ebf5
+// Made by tools/vulkan_shaders.py from shaders/draw.vert: do not change it by hand. 5ae07f307e5e0e08
 static const unsigned draw_vertex_vulkan[] = {
     0x07230203, 0x00010000, 0x0008000b, 0x0000004f, 0x00000000, 0x00020011, 0x00000001, 0x0006000b, 0x00000001, 0x4c534c47,
     0x6474732e, 0x3035342e, 0x00000000, 0x0003000e, 0x00000000, 0x00000001, 0x000d000f, 0x00000000, 0x00000004, 0x6e69616d,

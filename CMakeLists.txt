@@ -66,10 +66,33 @@ endif()
 add_subdirectory(modules/online)
 add_subdirectory(modules/phones)
 
-# engine_game(NAME ASSETS folder SOURCES a.c b.c ICON a.ico MODULES online): a program, with its files closed in assets/data.pak next to it.
+# The effects of a game, which are those of shaders/draw.h with its file inside: for Direct3D 12 here, and for Vulkan next to the file.
+function(engine_effects NAME FILE)
+  get_filename_component(FILE ${FILE} ABSOLUTE)
+  set(OUT ${CMAKE_CURRENT_BINARY_DIR}/${NAME}_effects)
+  file(MAKE_DIRECTORY ${OUT})
+  set(WINDOWS "")
+  if(WIN32)
+    add_custom_command(OUTPUT ${OUT}/own_direct3d.h
+      COMMAND ${CMAKE_COMMAND} -E copy ${FILE} ${OUT}/own_effects.h
+      COMMAND ${FXC} /nologo /O3 /T ps_5_1 /E ps_main /D OWN /I ${OUT} /Vn own_direct3d /Fh ${OUT}/own_direct3d.h ${ENGINE_DIR}/shaders/draw.hlsl
+      DEPENDS ${FILE} ${SHADER_FILES} VERBATIM)
+    set(WINDOWS ${OUT}/own_direct3d.h)
+  endif()
+  add_custom_command(OUTPUT ${OUT}/vulkan.stamp BYPRODUCTS ${FILE}.vulkan.h
+    COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tools/vulkan_shaders.py own ${FILE}
+    COMMAND ${CMAKE_COMMAND} -E touch ${OUT}/vulkan.stamp
+    DEPENDS ${FILE} ${SHADER_FILES} ${ENGINE_DIR}/tools/vulkan_shaders.py VERBATIM)
+  file(WRITE ${OUT}/made.c "#include \"graphics/gfx.h\"\n#ifdef _WIN32\ntypedef unsigned char BYTE;\n#include \"own_direct3d.h\"\n#define FOR_DIRECT3D own_direct3d, sizeof own_direct3d\n#else\n#define FOR_DIRECT3D NULL, 0\n#endif\n#include \"${FILE}.vulkan.h\"\nconst GfxEffects own_effects = {FOR_DIRECT3D, sizeof own_vulkan > 4 ? own_vulkan : NULL, sizeof own_vulkan};\n")
+  target_sources(${NAME} PRIVATE ${OUT}/made.c ${WINDOWS} ${OUT}/vulkan.stamp)
+  target_include_directories(${NAME} PRIVATE ${OUT})
+  set_source_files_properties(${OUT}/made.c PROPERTIES OBJECT_DEPENDS "${WINDOWS};${OUT}/vulkan.stamp")
+endfunction()
+
+# engine_game(NAME ASSETS folder SOURCES a.c b.c ICON a.ico EFFECTS effects.h MODULES online): a program, with its files closed in assets/data.pak next to it.
 # What is in open/ inside that folder is copied as it is, for what a licence asks to leave readable.
 function(engine_game NAME)
-  cmake_parse_arguments(G "" "ASSETS;ICON" "SOURCES;MODULES" ${ARGN})
+  cmake_parse_arguments(G "" "ASSETS;ICON;EFFECTS" "SOURCES;MODULES" ${ARGN})
   get_filename_component(FROM ${G_ASSETS} ABSOLUTE)
   set(OUT ${CMAKE_CURRENT_BINARY_DIR}/${NAME})
   add_executable(${NAME} WIN32 ${G_SOURCES})
@@ -81,6 +104,9 @@ function(engine_game NAME)
     get_filename_component(ICON ${G_ICON} ABSOLUTE)
     file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/${NAME}.rc "1 ICON \"${ICON}\"\n")
     target_sources(${NAME} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/${NAME}.rc)
+  endif()
+  if(G_EFFECTS)
+    engine_effects(${NAME} ${G_EFFECTS})
   endif()
   target_link_options(${NAME} PRIVATE $<$<CONFIG:Release>:-s>) # without what is only for a debugger, it takes less
   target_compile_options(${NAME} PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers)

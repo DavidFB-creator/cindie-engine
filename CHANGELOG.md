@@ -22,6 +22,9 @@
   - somebody who only pretended to come could keep a room full: now they have to prove where they are;
   - `meet` stopped answering while it was flooded, and passed on addresses that could be of anybody;
   - on the phones, a new sentence took the stick out of the hand, two tabs threw each other out, a late tap counted for the next question, and a name with broken letters disconnected all of them.
+- Lights: `draw/lights.h`, with soft shadows of the map and of whatever is said, torches and dust in the air. It goes over what is drawn, without preparing it. What is seen from a place is in `rules/sight.h`. A new example, `museum`.
+- Effects of each game: a file, written once for Direct3D and Vulkan, with `EFFECTS` in `engine_game()`.
+- `ImageStyle.multiply`, to darken as a coloured glass.
 - Phones as gamepads: the `phones` module, only for the games that ask for it. They point their camera at a code, the game itself gives the page, and nothing is installed. A new example, `floe`.
 - With each picture, agents are told which texts are cut, half covered, are one over another or cannot be read: `tools/review.py`.
 - `ui_field()`, to write in a menu, and `--another yes`, to open the same game twice.

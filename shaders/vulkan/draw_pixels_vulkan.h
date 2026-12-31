@@ -1,4 +1,4 @@
-// Made by tools/vulkan_shaders.py from shaders/draw.frag: do not change it by hand. 474de934627cfbc4
+// Made by tools/vulkan_shaders.py from shaders/draw.frag: do not change it by hand. 5be6c5b38f0f874b
 static const unsigned draw_pixels_vulkan[] = {
     0x07230203, 0x00010000, 0x0008000b, 0x00000453, 0x00000000, 0x00020011, 0x00000001, 0x0006000b, 0x00000001, 0x4c534c47,
     0x6474732e, 0x3035342e, 0x00000000, 0x0003000e, 0x00000000, 0x00000001, 0x0009000f, 0x00000004, 0x00000004, 0x6e69616d,

@@ -16,3 +16,5 @@ bloom = Light
 corners = Corners
 grain = Grain
 blur = Blur
+water = Water
+signal = Bad signal

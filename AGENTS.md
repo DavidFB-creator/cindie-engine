@@ -51,6 +51,8 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | change how maps stop whoever moves | `src/rules/tiles.c`; its test is `tests/tiles_test.c` |
 | change how maps, animations, the camera or particles look | `src/draw/tile_set.c`, `sprite.c`, `camera.c` and `particles.c` |
 | add an effect to images | `Effect` in `src/graphics/images.h`, and `shaders/draw.h` |
+| change the lights | `src/draw/lights.c`, and what is seen from each one, `src/rules/sight.c`; its test is `tests/sight_test.c` |
+| change how the effects of a game are compiled | `engine_effects()` in `CMakeLists.txt`, `tools/vulkan_shaders.py`, and the end of `shaders/draw.h` |
 | add an effect to the screen | `ScreenEffects` in `src/graphics/screen.h`, `screen.c` and `shaders/screen.h` |
 | change how a picture is sent | `src/graphics/batches.c` and `gfx.c` |
 | change how it is mixed | `src/audio/audio.c`; songs in `songs.c`, instruments in `instruments.c` |

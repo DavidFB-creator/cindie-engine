@@ -131,8 +131,27 @@ vec3 painted(vec3 c, vec2 at) {
     return c;
 }
 
+#ifdef OWN
+// The effects of a game, which come in its own file: see "Effects of your own" in docs/guide.md. This is what it can use.
+#define AMOUNT how.y
+#define SECONDS how.z
+#define SEED how.w
+#define COLOR tone
+#define SIZE shape.xy
+
+// the image at a place, from 0, 0 to 1, 1; out of it there is nothing. Its colours come multiplied by how much they cover
+vec4 picture(vec2 at) {
+    vec2 inside = step(vec2(0.0, 0.0), at) * step(at, vec2(1.0, 1.0));
+    return image_near(mix(part.xy, part.zw, clamp(at, 0.0, 1.0))) * inside.x * inside.y;
+}
+#include "own_effects.h"
+#endif
+
 // an image with its effect. `at` is where: 0, 0 is its top left corner, and 1, 1 the opposite one
 vec4 with_effect(vec2 in_texture, vec2 at, vec2 pixel) {
+#ifdef OWN
+    return own_effect(int(how.x - 99.5), at) * edge(at, pixel);
+#else
     if (is(WAVE)) {
         float t = how.z * 3.0 + how.w * 6.0;
         at.y += sin(at.x * 6.0 + t) * 0.045 * how.y * at.x;
@@ -149,4 +168,5 @@ vec4 with_effect(vec2 in_texture, vec2 at, vec2 pixel) {
         result = vec4(clamp(painted(image.rgb / max(image.a, 0.0001), at), 0.0, 1.0) * image.a, image.a);
     }
     return result;
+#endif
 }

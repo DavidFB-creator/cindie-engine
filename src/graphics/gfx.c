@@ -38,6 +38,8 @@ static int unsafe[4]; ///< see gfx_safe()
 float pixels_per_unit = 1;
 static SDL_Window *window; ///< where it is shown
 static SDL_GPUGraphicsPipeline *draw_pipelines[ON_COUNT][JOIN_COUNT]; ///< to draw
+static SDL_GPUGraphicsPipeline
+    *own_pipelines[ON_COUNT][JOIN_COUNT]; ///< the same with the effects of the game, if it has any
 static SDL_GPUGraphicsPipeline *screen_pipelines[ON_COUNT][2]; ///< for the effects of the screen; the second ones add
 static SDL_GPUSampler *samplers[2]; ///< how a texture is read: smoothly, and with its pixels seen
 static bool direct3d; ///< it is Direct3D 12, and not Vulkan
@@ -97,8 +99,25 @@ static SDL_GPUGraphicsPipeline *make_pipeline(
                            .target_info = {.color_target_descriptions = &target, .num_color_targets = 1}});
 }
 
+/** @brief And with the effects of the game. Without them it can be played the same: what has one is drawn as it is. */
+static void make_own_pipelines(SDL_GPUShader *vertex, const GfxEffects *own, const SDL_GPUTextureFormat *formats) {
+    Code code = direct3d ? (Code){own->direct3d, own->direct3d_size} : (Code){own->vulkan, own->vulkan_size};
+    SDL_GPUShader *pixels = code.bytes ? shader(code, 1) : NULL;
+    if (!pixels) {
+        SDL_Log("The effects of the game are not there: %s",
+            code.bytes ? SDL_GetError() : "they were not compiled for this card");
+        return;
+    }
+    for (int on = 0; on < ON_COUNT; on++) {
+        for (Join join = 0; join < JOIN_COUNT; join++) {
+            own_pipelines[on][join] = make_pipeline(vertex, pixels, formats[on], join);
+        }
+    }
+    SDL_ReleaseGPUShader(inside.device, pixels);
+}
+
 /** @brief Prepares all the ways of drawing. */
-static bool make_pipelines(void) {
+static bool make_pipelines(const GfxEffects *own) {
     const SDL_GPUTextureFormat FORMATS[ON_COUNT] = {
         SDL_GetGPUSwapchainTextureFormat(inside.device, window), OWN_FORMAT, LIGHT_FORMAT};
     SDL_GPUShader *vertex = shader(SHADER(draw_vertex), -1), *draw = shader(SHADER(draw_pixels), 1),
@@ -114,6 +133,9 @@ static bool make_pipelines(void) {
             ok = draw_pipelines[on][join];
         }
     }
+    if (ok && own) {
+        make_own_pipelines(vertex, own, FORMATS);
+    }
     SDL_ReleaseGPUShader(inside.device, vertex);
     SDL_ReleaseGPUShader(inside.device, draw);
     SDL_ReleaseGPUShader(inside.device, screen);
@@ -121,8 +143,8 @@ static bool make_pipelines(void) {
 }
 
 /** @brief The way of drawing on the window or on OWN_FORMAT. */
-SDL_GPUGraphicsPipeline *pipeline_for(int on, Join join) {
-    return draw_pipelines[on][join];
+SDL_GPUGraphicsPipeline *pipeline_for(int on, Join join, bool own_effect) {
+    return own_effect && own_pipelines[on][join] ? own_pipelines[on][join] : draw_pipelines[on][join];
 }
 
 /** @brief The way of putting the effects of the screen. */
@@ -205,7 +227,7 @@ bool gfx_init(SDL_Window *main, const GfxSetup *setup) {
                                .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
                                .max_lod = 1000});
     }
-    return samplers[0] && samplers[1] && make_pipelines() &&
+    return samplers[0] && samplers[1] && make_pipelines(setup->effects) &&
            batches_init(setup->triangles > 0 ? setup->triangles : DEFAULT_TRIANGLES) && letters_init(setup->font);
 }
 

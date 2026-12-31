@@ -30,7 +30,8 @@ typedef enum {
     EFFECT_FLASH, ///< it is covered with that color, such as when it is hit
     EFFECT_GRAY, ///< without colours
     EFFECT_WAVE, ///< it moves like a flag
-    EFFECT_COUNT ///< how many there are
+    EFFECT_COUNT, ///< how many there are
+    EFFECT_OWN = 100 ///< the first one of the file of effects of the game: EFFECT_OWN + 1 is the second one
 } Effect;
 
 /** @brief How an image is drawn. Whatever is not said stays as usual, so it is enough with (ImageStyle){.effect = EFFECT_HOLO}. */

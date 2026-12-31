@@ -22,6 +22,11 @@ enum { S_HOVER, S_PRESS };
 /** Their files. */
 static const SoundFile SOUNDS[] = {{"hover", .tuned = true}, {"press", .tuned = true}};
 
+/** Seen through water: the first effect of effects.h, which are only of this example. */
+#define OWN_WATER (EFFECT_OWN + 0)
+/** A bad signal: the second one. */
+#define OWN_SIGNAL (EFFECT_OWN + 1)
+
 /** @brief A stamp of the wall. */
 typedef struct {
     const char *name; ///< key of its text
@@ -30,10 +35,10 @@ typedef struct {
 } Stamp;
 
 /** The stamps, by rows. The first one is an image that comes from a file. */
-static const Stamp STAMPS[10] = {{"png", EFFECT_NONE, 0}, {"shine", EFFECT_SHINE, 0}, {"holo", EFFECT_HOLO, 0},
+static const Stamp STAMPS[] = {{"png", EFFECT_NONE, 0}, {"shine", EFFECT_SHINE, 0}, {"holo", EFFECT_HOLO, 0},
     {"foil", EFFECT_FOIL, 0xFFD48A}, {"dissolve", EFFECT_DISSOLVE, 0xFF7A1F}, {"glow", EFFECT_GLOW, 0x8FC0FF},
     {"outline", EFFECT_OUTLINE, 0xFFC93C}, {"flash", EFFECT_FLASH, 0}, {"gray", EFFECT_GRAY, 0},
-    {"wave", EFFECT_WAVE, 0}};
+    {"wave", EFFECT_WAVE, 0}, {"water", OWN_WATER, 0}, {"signal", OWN_SIGNAL, 0}};
 
 /** @brief A button of the effects of the screen. */
 typedef struct {
@@ -100,7 +105,8 @@ static float amount_of(Effect effect) {
 /** @brief One of the stamps, tilted towards the mouse, with its shadow and its name. */
 static void draw_one(int k, Image picture) {
     const Stamp *stamp = &STAMPS[k];
-    float x = 640 + ((float)(k % 5) - 2) * 236, y = k < 5 ? 196 : 446, in_ = appear(input.time, .05f * (float)k, .5f);
+    float x = 640 + ((float)(k % 6) - 2.5f) * 202, y = k < 6 ? 196 : 446,
+          in_ = appear(input.time, .05f * (float)k, .5f);
     if (in_ <= 0) {
         return;
     }
@@ -157,7 +163,7 @@ static void frame(void) {
             x, y, 1.2f + (float)(i % 3) * .6f, color_fade(COLOR_WHITE, .25f + .2f * SDL_sinf(input.time + (float)i)));
     }
     text_draw(FONT_BOLD, 50, 0, 640, 46, ALIGN_CENTER, COLOR_WHITE, text_get("title"));
-    for (int k = 0; k < 10; k++) {
+    for (int k = 0; k < (int)SDL_arraysize(STAMPS); k++) {
         draw_one(k, stamp_image);
     }
     draw_switches();
@@ -181,7 +187,7 @@ static const Game EFFECTS = {
     .id = "dev.cindie.effects",
     .version = "0.1.0",
     .icon = "art/icon.png",
-    .gfx = {.font = {"fonts/CindiePixel-Regular.ttf", "fonts/CindiePixel-Bold.ttf"}},
+    .gfx = {.font = {"fonts/CindiePixel-Regular.ttf", "fonts/CindiePixel-Bold.ttf"}, .effects = &own_effects},
     .audio = {.sounds = SOUNDS, .sound_count = SDL_arraysize(SOUNDS)},
     .start = start,
     .frame = frame,

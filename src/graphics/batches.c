@@ -177,8 +177,9 @@ static void run(
         if (pen->clip.w <= 0 || pen->clip.h <= 0 || !batches[i].count) {
             continue;
         }
-        if (!before || before->join != pen->join) {
-            SDL_BindGPUGraphicsPipeline(pass, pipeline_for(on_what, pen->join));
+        bool own = pen->look.effect >= EFFECT_OWN;
+        if (!before || before->join != pen->join || own != (before->look.effect >= EFFECT_OWN)) {
+            SDL_BindGPUGraphicsPipeline(pass, pipeline_for(on_what, pen->join, own));
         }
         if (!before || before->texture != pen->texture || before->pixelated != pen->pixelated) {
             SDL_BindGPUFragmentSamplers(

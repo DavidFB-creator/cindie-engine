@@ -114,7 +114,8 @@ void batches_cover(SDL_GPURenderPass *pass);
 /** What a pipeline draws on: the window, OWN_FORMAT, or numbers that can go over 1. */
 enum { ON_WINDOW, ON_OWN, ON_LIGHT, ON_COUNT };
 
-SDL_GPUGraphicsPipeline *pipeline_for(int on, Join join); ///< to draw on one of those
+/** To draw on one of those, with the effects of the engine or with those of the game. */
+SDL_GPUGraphicsPipeline *pipeline_for(int on, Join join, bool own_effect);
 SDL_GPUGraphicsPipeline *pipeline_screen(int on, bool add); ///< the same for the effects of the screen
 SDL_GPUSampler *sampler_for(bool pixelated); ///< how a texture is read
 /** Creates a texture that can be drawn on and then read, without anything in it. */
