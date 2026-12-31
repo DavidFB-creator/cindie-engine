@@ -78,10 +78,13 @@ jobs:
       - name: And for iPhone
         run: |
           python3 tools/package.py ../first --iphone
-          python3 tools/package.py ../first --simulator
-      - name: Look at it in a simulator
+      - name: Look at one in a simulator
         continue-on-error: true
         run: |
+          # SDL does not want to draw in a simulator, which says that it is an older iPhone than what it asks for. Only here, it is let
+          sed -i '' 's/MTLGPUFamilyApple3/MTLGPUFamilyApple2/' third_party/SDL/src/gpu/metal/SDL_gpu_metal.m
+          cp examples/caves/main.c ../first/main.c; rm -rf ../first/assets; cp -R examples/caves/assets ../first/assets
+          python3 tools/package.py ../first --simulator
           DEVICE=$(xcrun simctl list devices available | grep -m1 -oE "iPhone [^(]*\([0-9A-F-]{36}\)" | grep -oE "[0-9A-F-]{36}")
           xcrun simctl boot "$DEVICE"; xcrun simctl bootstatus "$DEVICE" -b
           APP=$(ls -d ../first/dist/*simulator.app)
