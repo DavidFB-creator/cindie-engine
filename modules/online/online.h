@@ -18,7 +18,7 @@
 #define ONLINE_MOST 16
 /** To send something to all the others. */
 #define ONLINE_ALL (-1)
-/** The longest message, in bytes, if it is for sure. */
+/** The longest message, in bytes, if it is for sure. It goes in pieces of 1000, and up to 256 pieces can be waiting for each player. */
 #define ONLINE_LONG 32000
 /** The longest one if it is not. */
 #define ONLINE_SHORT 990
@@ -108,8 +108,8 @@ const OnlinePlayer *online_player(const Online *online, int player); ///< one of
 int online_count(const Online *online); ///< how many there are
 const char *online_code(
     const Online *online); ///< the code of the room, or "" if there is no server or it has not answered yet
-void online_address(
-    const Online *online, char *out, int room); ///< where the others of the same network can join, to show it
+void online_address(const Online *online, char *out,
+    int room); ///< where the others of the same network can join, to show it; with only_here, those of this computer
 
 /**
  * @brief Sends a message.
@@ -121,5 +121,8 @@ void online_address(
  * @return false if it could not be sent
  */
 bool online_send(Online *online, int to, const void *data, int size, bool sure);
-/** The next message that has arrived: how long it is, or 0 if there is none. `from` is the player that has sent it, which cannot be faked. */
+/**
+ * The next message that has arrived: how long it is, or 0 if there is none. `from` is the player that has sent it, which cannot be faked.
+ * What is given has to be as big as the longest message of the game: one that does not fit is thrown away.
+ */
 int online_receive(Online *online, int *from, void *data, int room);

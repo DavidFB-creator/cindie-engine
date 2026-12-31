@@ -10,7 +10,8 @@
 
 Rect layout_screen(
     float margin); ///< all of the screen that can be used, with a margin inside; around it there may be more to see
-bool layout_tall(void); ///< is the screen higher than wide? Then what goes side by side has to go one over the other
+bool layout_tall(
+    void); ///< is the space higher than wide? Then what goes side by side has to go one over the other. Only with GfxSetup.tall: without it, the space is always wide, whatever the window is
 /** The least that something has to measure so that a finger does not miss, on this screen: 48 dp, which are some 9 mm. */
 float layout_finger(void);
 
