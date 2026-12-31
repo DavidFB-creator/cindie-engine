@@ -24,6 +24,7 @@ import names  # noqa: E402
 ENGINE = pathlib.Path(__file__).resolve().parent.parent
 PRESET = "default" if os.name == "nt" else "linux"
 LONG = 20000  # letters: the most that is answered at once
+HEARD_S = 10  # how much of what has been heard is sent, from the end
 PATIENCE_S = 45  # the most that a tool takes to answer while something is being built
 HOW = """C-Indie Engine is a small 2D game engine in C. A game is a folder with a main.c, which has a function that is called once per picture.
 
@@ -274,6 +275,9 @@ def start(folder, shown=False, debug=False, size="1280x720", which=None):
     return seen(True)
 
 
+WAYS = {"right": "1=0", "left": "-1=0", "up": "0=-1", "down": "0=1", "nothing": "0=0"}
+
+
 def order_of(one):
     """What the door understands, from what an agent writes."""
     word, _, rest = one.partition(" ")
@@ -288,6 +292,8 @@ def order_of(one):
     if word in ("ok", "back", "pause", "left", "right", "up", "down"):
         return f"act {word}"
     two = re.fullmatch(r"(-?[\d.]+) (-?[\d.]+)", rest)
+    if word == "hold" and rest in WAYS:
+        return f"act stick0={WAYS[rest]}"
     if word == "hold" and two:
         return f"act stick0={two[1]}={two[2]}"
     if word in ("click", "move") and two:
@@ -297,12 +303,12 @@ def order_of(one):
 
 def until(what):
     """Goes on until a value of the game is what is asked for, or time is over."""
-    asked = re.fullmatch(r"(.+?) (<=|>=|!=|=|<|>) (-?[\d.]+|true|false)(?: (\d+))?", what)
+    asked = re.fullmatch(r"(.+?) (<=|>=|!=|==|=|<|>) (-?[\d.]+|true|false)(?: (\d+))?", what)
     if not asked:
         raise Wrong('until is like "until hero.x > 500 20": a value of the game, what it has to be, and how many seconds at most')
     name, how, value, seconds = asked[1], asked[2], asked[3], int(asked[4] or 20)
     value = float({"true": 1, "false": 0}.get(value, value))
-    good = {"<": float.__lt__, ">": float.__gt__, "<=": float.__le__, ">=": float.__ge__, "=": float.__eq__, "!=": float.__ne__}[how]
+    good = {"<": float.__lt__, ">": float.__gt__, "<=": float.__le__, ">=": float.__ge__, "=": float.__eq__, "==": float.__eq__, "!=": float.__ne__}[how]
     notes = []
     for _ in range(seconds * 15):
         now = the_game().order("look")
@@ -440,8 +446,10 @@ def listen():
         "something_starts_at": starts[:60],
     }
     out = [json.dumps(says)]
-    if len(data) < 4_000_000:
-        out.append({"type": "audio", "data": base64.b64encode(data).decode(), "mimeType": "audio/wav"})
+    if samples:  # only the last seconds: all of it would not fit in the answer of many agents
+        last = samples[-HEARD_S * 2 * 48000 :].tobytes()
+        head = data[:4] + (36 + len(last)).to_bytes(4, "little") + data[8:40] + len(last).to_bytes(4, "little")
+        out.append({"type": "audio", "data": base64.b64encode(head + last).decode(), "mimeType": "audio/wav"})
     return out
 
 
@@ -453,6 +461,7 @@ def stop():
 
 
 def read_docs(about="guide"):
+    about = re.sub(r"^(the )?(skill|header|page)s? +|\.h$", "", about.strip())
     pages = {"guide": "docs/guide.md", "rules": "AGENTS.md", "readme": "README.md", "blank": "examples/blank/main.c", "example": "examples/hello/main.c", "ghost": "examples/ghost/main.c", "platforms": "examples/caves/main.c", "neon": "examples/neon/main.c", "cards": "examples/cards/main.c", "interface": "examples/interface/main.c", "input": "src/draw/ui.h"}
     skills = {p.parent.name: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "skills").glob("*/SKILL.md"))}
     if about in skills:
@@ -482,9 +491,9 @@ TOOLS = {
     "new_game": (new_game, "Starts a new game in a folder that does not exist or is empty. It already builds and works, and has no style on purpose: decide yours first, with the skill art-direction. letters is smooth or pixel, to go with it.", {"folder": FOLDER, "name": TEXT, "letters": {**TEXT, "enum": ["smooth", "pixel"]}}, ["folder", "name", "letters"]),
     "build": (build, "Builds a game, and says what is wrong with its file and its line. The first time it takes a few minutes, because it also builds SDL: if it has not ended, it says how it goes, and you call it again.", {"folder": FOLDER, "debug": {**YES_NO, "description": "With what a debugger needs"}}, ["folder"]),
     "start": (start, "Opens a game that is built, and answers with what is seen. Without a window, time only goes by with play. With shown, a window opens for a person and time goes by on its own.", {"folder": FOLDER, "shown": YES_NO, "debug": YES_NO, "size": {**TEXT, "description": "1280x720 if it is not said"}, "which": {**TEXT, "description": "Its name, if the folder makes several programs"}}, ["folder"]),
-    "play": (play, 'Does things, one after the other, and answers with what is seen after them: the buttons, the texts, the values that the game shows, and the picture. Each one is a text: "wait 1.5" (seconds), "step 1" (a sixtieth of a second), "press Play" (a button, by what it says or by its id), "click 640 360", "move 640 360" (the mouse), "ok" (as if it were held, until "let go"), "back", "pause", "left", "right", "up", "down", "hold 1 0" (the stick or the arrows, until "hold 0 0"), "do next_level" (an action of the game), and "until hero.x > 500 20" (goes on until a value is like that, 20 seconds at most). To see how something moves, film gives some pictures of the way there.', {"do": {"type": "array", "items": TEXT}, "see": SEE, "film": {"type": "integer", "minimum": 0, "maximum": 8}}, ["do"]),
+    "play": (play, 'Does things, one after the other, and answers with what is seen after them: the buttons, the texts, the values that the game shows, and the picture. Each one is a text: "wait 1.5" (seconds), "step 1" (a sixtieth of a second), "press Play" (a button, by what it says or by its id), "click 640 360", "move 640 360" (the mouse), "ok" (as if it were held, until "let go"), "back", "pause", "left", "right", "up", "down" (one step, for menus), "hold right" or "hold 1 0" (the stick or the arrows, for moving somebody, until "hold nothing"), "do next_level" (an action of the game), and "until hero.x > 500 20" (goes on until a value is like that, 20 seconds at most). To see how something moves, film gives some pictures of the way there, in order; the last one is always how it is now.', {"do": {"type": "array", "items": TEXT}, "see": SEE, "film": {"type": "integer", "minimum": 0, "maximum": 8}}, ["do"]),
     "change": (change, "Changes values that the game shows with door_number(), door_whole() or door_flag(): put anybody anywhere, give lives, open doors. play and start say which ones there are.", {"values": {"type": "object", "additionalProperties": {"type": ["number", "boolean"]}}, "see": SEE}, ["values"]),
-    "listen": (listen, "What has been heard since the last time, up to two minutes: how loud it is, when things start, and the sound itself. Only without a window.", {}, []),
+    "listen": (listen, "What has been heard since the last time, up to two minutes: how loud it is, when things start, and the sound of the last 10 seconds. Only without a window.", {}, []),
     "save_test": (save_test, "Turns all that has been done since start into a test, with the texts, the buttons and the values that there are now. It goes in the folder tests of the game.", {"name": TEXT}, ["name"]),
     "run_tests": (run_tests, "Plays all the tests of a game again, and says what is not as it was. Do it after each change.", {"folder": FOLDER}, ["folder"]),
     "stop": (stop, "Closes the game.", {}, []),

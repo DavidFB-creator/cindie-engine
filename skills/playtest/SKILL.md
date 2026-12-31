@@ -15,6 +15,8 @@ Time stands still while you think, and the same steps always give the same resul
 3. `play` with `film` if it moves. One picture does not say whether it trembles.
 4. Then break it: press two things at once, press for the whole time, do nothing for a minute, go to the corners, lose with the last life at the moment of winning, press "again" ten times.
 
+After putting somebody far away, a camera that follows takes a second to get there: `wait 1` before the picture. `film` gives its pictures in order, and the last one is how it is now.
+
 `until lives < 3 20` waits until something happens, and says so if it does not.
 
 ## When something is wrong
