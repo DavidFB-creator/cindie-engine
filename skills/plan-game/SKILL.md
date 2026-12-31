@@ -12,7 +12,7 @@ A plan does not make a game fun. It keeps you from spending all the time on one 
 
 ## 1. Three ideas, not one
 
-The first idea is the one that everybody has. Write three that are really different, with one line each, and choose with `references/ideas.md`. If the person already has theirs, do not change it: look for three ways of doing it.
+The first idea is the one that everybody has, and the one that you already have in your head while you read this too. Write three that are really different, with one line each, and choose with `references/ideas.md`. If the person already has theirs, do not change it: look for three ways of doing it.
 
 The one that you choose needs:
 - **a line:** who you are, what you do over and over, and what stops you.
@@ -31,7 +31,7 @@ You cannot feel whether it is fun, and it is honest to say so. You can count: ho
 
 ## 3. The page
 
-Copy `references/template.md` to `PLAN.md`, in the folder of the game, and fill it in. There is one already filled in in `references/example.md`: that game does not exist, and it is there for its size and its tone, not to be copied.
+`new_game` has left `PLAN.md` in the folder of the game, with its gaps. If it is not there, copy `references/template.md`. It is part of the game, like its code: fill it in there, and not in notes of your own, because whoever comes after you will need it. There is one already filled in in `references/example.md`: that game does not exist, and it is there for its size and its tone, not to be copied.
 
 What costs the most to get right:
 - **What there is, with numbers.** "Enemies" is not a plan; "3 enemies: one follows, one shoots, one blocks the way" is. Each one asks the player for something different, or it is left out.
@@ -46,7 +46,7 @@ Then:
 python skills/plan-game/scripts/check_plan.py path/of/the/game
 ```
 
-It says what is empty, vague or missing. If the person is there, show them the page before going on: changing a line now costs a minute.
+It says what is empty, vague or missing, and `build` reminds you. If the person is there, show them the page before going on: changing a line now costs a minute.
 
 ## 4. One piece, as good as at the end
 

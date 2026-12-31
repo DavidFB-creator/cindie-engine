@@ -10,7 +10,7 @@ You can build it, play it, look at it and listen to it yourself. So the person d
 
 ## The way
 
-1. **Plan it.** Use `plan-game`: three ideas, the biggest doubt tried with a toy, and `PLAN.md`, one page with what has to be true at the end. Ask one question at most, and only if the answer changes the game.
+1. **Plan it.** Use `plan-game`: three ideas, the biggest doubt tried with a toy, and `PLAN.md`, one page with what has to be true at the end, which `new_game` leaves in the folder with its gaps. Ask one question at most, and only if the answer changes the game.
    While you write it, read `genres`, and its page: the loop, the first numbers, and what goes wrong nearly always.
 2. **Start from something that works.** `new_game`, with `smooth` or `pixel` letters, then `build` and `start`. The engine has to be beside it, with its submodules; the tool says what to do if it is not.
 3. **Read before writing.** `read_docs` with `guide`, and then a whole game: the one that is most like yours: `ghost` (one screen), `platforms` (a map, a hero, a camera), `neon` (from above, with hordes), `cards` (by turns), `tag` (online) or `interface` (menus). They are in `examples`. Most of what you need is already there. Do not guess the name of a function: ask `read_docs` for it, and if it does not exist it says which one does.

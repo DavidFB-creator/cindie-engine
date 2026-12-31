@@ -13,7 +13,11 @@ Take three of these, one for each idea. If two of the ideas would have the same 
 | a place or a job that you know well | what does nobody know about it from outside? | details that nobody else would put |
 | a feeling | what should they say when they put it down? "one more", "poor thing", "I am so clever" | what everything else has to serve |
 
-Leave out what comes on its own: zombies, a knight and a dungeon, a ship that shoots at asteroids, a farm. They can be good, but then they need twice as much of something new.
+**What comes on its own.** Leave it out, or it needs twice as much of something new:
+- of people: zombies, a knight and a dungeon, a ship that shoots at asteroids, a farm.
+- of agents: light against the dark, stars and constellations, lanterns and lighthouses, shadows that follow you, the last keeper of something, gentle spirits in a garden. We asked two for a surprise, on their own: both came back with somebody who gathers stars and runs from shadows.
+
+If yours is there, it is not that it is bad. It is that you have not begun to look yet: do the table again without that place.
 
 ## To choose
 

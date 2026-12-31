@@ -3,6 +3,7 @@ import json
 import pathlib
 import subprocess
 import sys
+import tempfile
 import time
 
 ENGINE = pathlib.Path(__file__).resolve().parent.parent
@@ -56,6 +57,19 @@ before = time.monotonic()
 wrong, says, _ = use("play", do=["press Quit"], see=False)
 check(wrong and "code 0" in says, "a game that closes does not take the server with it")
 check(time.monotonic() - before < 5, "and it closes at once")
+
+sys.path.insert(0, str(ENGINE / "tools"))
+import mcp  # noqa: E402
+
+with tempfile.TemporaryDirectory() as t:
+    made = pathlib.Path(t) / "one"
+    subprocess.run([sys.executable, str(ENGINE / "tools/new_game.py"), str(made), "One"], check=True, stdout=subprocess.DEVNULL)
+    check((made / "PLAN.md").read_text(encoding="utf-8").startswith("# One\n") and "is not ready" in mcp.plan_of(made), "a new game has its plan, and who builds it is told that it is empty")
+    (made / "PLAN.md").write_text((ENGINE / "skills/plan-game/references/example.md").read_text(encoding="utf-8"), encoding="utf-8")
+    check("0 of 8" in mcp.plan_of(made) and "The next one" in mcp.plan_of(made), "and once it is filled in, what has not been seen yet")
+    (made / "PLAN.md").unlink()
+    check(mcp.plan_of(made) == "", "a game without a plan is left alone")
+
 
 def caves(*do):
     wrong, says, _ = use("play", do=list(do), see=False)

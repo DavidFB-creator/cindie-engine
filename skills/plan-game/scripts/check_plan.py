@@ -9,6 +9,8 @@ import sys
 PARTS = ("In one line", "Why this one", "The loop", "The biggest doubt", "What there is", "How it grows", "How it looks and sounds", "Screens", "Done when")
 VAGUE = r"\b(good|nice|fun|great|polished|smooth|satisfying|engaging|intuitive|juicy|responsive|beautiful|works? (?:well|correctly|properly|fine)|as expected|etc)\b"
 LONGEST = 150  # lines
+# what comes out when nobody thinks twice: the three games that a small model made for us without being given an idea were about these
+FIRST = r"\b(stars?|constellations?|moon\w*|lanterns?|lamps?|lighthouse\w*|firefl\w+|shadows?|dark\w*|light|dawn|night|guardians?|keepers?|shepherds?|spirits?|crystals?|last)\b"
 
 
 def parts_of(text):
@@ -29,6 +31,11 @@ def lists_of(body):
     return out
 
 
+def not_seen(text):
+    """What was promised and nobody has seen yet."""
+    return re.findall(r"(?m)^[-*] \[ \] +(.+)$", parts_of(text).get("done when", ""))
+
+
 def look(text):
     """What is wrong with a plan, what could be better, and how much of it is done."""
     wrong, better, parts = [], [], parts_of(text)
@@ -41,6 +48,12 @@ def look(text):
     line = parts.get("in one line", "")
     if len(line.split()) > 40:
         wrong.append(f'"In one line" has {len(line.split())} words: with more than 40 it is not one line')
+    common = sorted({w.lower() for w in re.findall(FIRST, (text.splitlines() or [""])[0] + " " + line, re.I)})
+    if len(common) > 1:
+        better.append(f"{', '.join(common)}: this is the first idea that comes out to any agent. Another place and another verb would be told apart: see references/ideas.md")
+    left = re.search(r"(?mi)^[-*] *left out: *(.+)$", parts.get("why this one", ""))
+    if parts.get("why this one") and not left:
+        wrong.append('"Why this one" does not say which other two ideas were left out, and why')
     doubt = parts.get("the biggest doubt", "")
     if doubt and not re.search(r"(?mi)^[-*] *what came out: *\S", doubt):
         wrong.append('"The biggest doubt" does not say what came out: make the toy, and play it')

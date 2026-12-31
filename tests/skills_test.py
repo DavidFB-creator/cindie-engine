@@ -75,6 +75,8 @@ with tempfile.TemporaryDirectory() as t:
     done = re.sub(r"(?m)^- \[ \] (.+)$", r"- [x] \1 -> played", good)
     plan.write_text(done, encoding="utf-8")
     check("8 of 8" in (says := runs(planner, t)[1]) and "it is finished" in says, "with all of it seen, it is finished")
+    plan.write_text(good.replace("A crab moves house on a beach", "A keeper gathers the last stars before the shadows"), encoding="utf-8")
+    check("the first idea" in runs(planner, t)[1], "an idea that any agent has is told so")
     plan.write_text(re.sub(r"(?s)Will not have:.*?(?=\n## )", "", good).replace("What came out: with", "What came: with"), encoding="utf-8")
     wrong, says = runs(planner, t)
     check(wrong == 1 and "Will not have" in says and "make the toy" in says, "without the toy, or without leaving anything out, it is not ready")

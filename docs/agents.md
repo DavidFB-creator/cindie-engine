@@ -32,7 +32,7 @@ Then ask for a game: *"Make a game in ../moon where a ghost jumps between planet
 
 | Tool | What it does |
 |---|---|
-| `new_game` | makes a game that is ready to be built, and has no style yet |
+| `new_game` | makes a game that is ready to be built, without a style yet, and with a `PLAN.md` to fill in |
 | `read_docs` | gives the guide, the rules, any header, or looks for a word in all of them |
 | `build` | builds it, and says what is wrong with its file and its line. The first time takes minutes, so it says how it goes instead of making the agent wait |
 | `start` | opens it: without a window for the agent, or with one for you |

@@ -18,7 +18,8 @@ import tempfile
 import threading
 import time
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent), str(pathlib.Path(__file__).resolve().parent.parent / "skills/plan-game/scripts")]
+import check_plan  # noqa: E402
 import names  # noqa: E402
 
 ENGINE = pathlib.Path(__file__).resolve().parent.parent
@@ -227,7 +228,19 @@ def new_game(folder, name, letters):
     code, says = run([sys.executable, str(engine / "tools/new_game.py"), folder, name, letters], engine, 60)
     if code:
         raise Wrong(says.strip())
-    return [says.strip() + "\nIts code is in main.c, and its files in assets. It is only a circle that moves: what kind of game it is, and how it looks, is up to you. Next: build."]
+    return [says.strip() + "\nIts code is in main.c, and its files in assets. It is only a circle that moves: what kind of game it is, and how it looks, is up to you.\nPLAN.md is already there with its gaps: it is part of the game, and it is filled in before writing its code, as plan-game says (read_docs). build tells you what is missing in it.\nNext: build, which takes a while the first time, and the three ideas of the plan in the meantime."]
+
+
+def plan_of(folder):
+    """How the plan of a game is: whoever builds is told, because a page that nobody asks about is a page that nobody fills in."""
+    plan = folder / "PLAN.md"
+    if not plan.exists():  # it is a game without one, and that is up to them
+        return ""
+    wrong, _, (done, asked) = check_plan.look(plan.read_text(encoding="utf-8", errors="replace"))
+    if wrong:
+        return f"\n\nPLAN.md is part of this game, and is not ready: {len(wrong)} things. The first one: {wrong[0]}. Do it before writing more code: read_docs with plan-game says how."
+    left = check_plan.not_seen(plan.read_text(encoding="utf-8", errors="replace"))
+    return f"\n\nOf PLAN.md, {done} of {asked} things have been seen by playing." + (f" The next one: {left[0]}" if left else "")
 
 
 def build(folder, debug=False):
@@ -254,7 +267,7 @@ def build(folder, debug=False):
     if code:
         said = names.help_with(says)
         raise Wrong((says or "\n".join(lines[-30:])) + ("\n\nWhat the engine has:\n  - " + "\n  - ".join(said) if said else ""))
-    return ["It is built." + (f" But look at this:\n{says}" if says else " Next: start.")]
+    return ["It is built." + (f" But look at this:\n{says}" if says else " Next: start.") + plan_of(folder)]
 
 
 def start(folder, shown=False, debug=False, size="1280x720", which=None):
