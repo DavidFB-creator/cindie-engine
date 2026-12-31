@@ -50,7 +50,7 @@ Will not have:
 ## How it looks and sounds
 
 - Three words: warm, wet, tiny
-- Colours: what can be taken is coral; the sea and its danger, dark blue; the sand is pale and has nothing that shines
+- Colours: those of a beach towel left in the sun. What can be taken is a washed coral; the sea and its danger, petrol; the sand is the pale stripe, and has nothing that shines
 - Sound: the sea, louder as the wave comes near, so that it can be played by ear; a wooden click for each shell
 
 ## Screens

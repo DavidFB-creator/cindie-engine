@@ -45,7 +45,7 @@ Will not have:
 ## How it looks and sounds
 
 - Three words: <>
-- Colours: <what is good, what is bad and what is behind, each with its own>
+- Colours: <the thing that exists they are taken from, and which one is for what is good, what is bad and what is behind>
 - Sound: <what is heard most of the time, and what is heard when something important happens>
 
 ## Screens
