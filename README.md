@@ -120,15 +120,18 @@ A game is one program of 4.4 MB, plus its own files, and takes about 160 MB of m
 
 ## Made for people, and for AI agents
 
-An agent can build a game here without ever seeing a window, because everything that it needs is text or a file:
-
-- [`AGENTS.md`](AGENTS.md) has the rules, the units and where to look for each thing.
-- Every function is explained in its header, and the build fails if one is not.
-- `--keys` plays, `--shot` saves what is seen, and `--sound` what is heard.
+The engine has an MCP server, so an AI agent can make a game from beginning to end: write it, build it, **play it**, look at it, listen to it, and open a window for you when it wants your opinion.
 
 ```sh
-game --keys "0.5:right,1:ok" --shot after.png --sound after.wav --at 3
+claude mcp add cindie -- python /path/to/cindie-engine/tools/mcp.py
 ```
+
+- **It sees without looking:** each answer has the buttons, the texts and the values of the game, and also the picture.
+- **Time stands still while it thinks,** and the same steps always give the same result.
+- **It can put anybody anywhere,** instead of playing for ten minutes to test the end.
+- **What it plays becomes a test,** that is played again after each change.
+
+[Making games with an AI agent](docs/agents.md) says how. And for any person or agent who writes code here, [`AGENTS.md`](AGENTS.md) has the rules on one page.
 
 ## Where it is going
 
@@ -137,7 +140,7 @@ The core stays small. What only some games need will be a module that each game 
 - [x] Shapes, text, images, layers and effects
 - [x] Effects, recorded songs, and scores with instruments
 - [x] Windows and Linux
-- [ ] A door for agents (MCP): start the game, play it, move anything, change the world, and show somebody a preview
+- [x] An MCP server, so that an AI agent can make, play and test games
 - [ ] Sprites with animation, particles, tile maps and a camera
 - [ ] Module: physics
 - [ ] Module: phones as gamepads, with a QR code

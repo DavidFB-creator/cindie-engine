@@ -12,12 +12,6 @@
 Input input;
 Sound ui_hover_sound = -1; // until the game says it, none
 
-/** @brief A button declared in this frame. */
-typedef struct {
-    int id; ///< its number
-    Rect area; ///< where it is
-} Item;
-
 /** @brief What is remembered about a button from one frame to the next. */
 typedef struct {
     int id; ///< of which button, or 0 if this place is free
@@ -26,7 +20,7 @@ typedef struct {
     Uint64 seen; ///< last frame in which it was seen
 } Animation;
 
-static Item items[512]; ///< the buttons of this picture
+static UiButton items[512]; ///< the buttons of this picture
 static int item_count; ///< how many of them there are
 static int focused_id = -1; ///< the one that is selected
 static int held_id = -1; ///< the one that is held down with the mouse, or -1
@@ -156,7 +150,7 @@ bool ui_area(int id, Rect area, float *hot, float *press) {
                 input.mouse.x <= area.x + area.w && input.mouse.y >= area.y && input.mouse.y <= area.y + area.h,
          pressed = false;
     if (!buttons_blocked && !mouse_only_buttons && item_count < 512) {
-        items[item_count++] = (Item){id, area};
+        items[item_count++] = (UiButton){.id = id, .area = area};
     }
     if (over && input.mouse_moved && focused_id != id && !mouse_only_buttons) {
         focused_id = id;
@@ -234,10 +228,25 @@ void ui_end(void) {
     }
 }
 
+/** @brief Notes what the last button says: for whoever cannot see it. */
+static void name_button(int id, const char *text) {
+    if (item_count && items[item_count - 1].id == id) {
+        SDL_strlcpy(items[item_count - 1].says, text, sizeof items[0].says);
+    }
+}
+
+/** @brief The buttons of the last picture. */
+int ui_buttons(UiButton *out, int most) {
+    int count = SDL_min(item_count, most);
+    memcpy(out, items, (size_t)count * sizeof *out);
+    return count;
+}
+
 /** @brief A button with a background. */
 bool ui_button(int id, Rect area, float radius, Color back, Color letters, float size, const char *text, float shown) {
     float hot, press;
     bool hit = ui_area(id, area, &hot, &press);
+    name_button(id, text);
     if (shown <= 0) {
         return false;
     }
@@ -261,6 +270,7 @@ bool ui_text_button(int id, float x, float center_y, float size, const char *tex
     float width = text_width(FONT_BOLD, size, 0, text), hot, press;
     Rect area = {x - 14, center_y - size * 1.1f, width + 28, size * 2.2f};
     bool hit = ui_area(id, area, &hot, &press);
+    name_button(id, text);
     if (shown <= 0) {
         return false;
     }

@@ -1,0 +1,394 @@
+/**
+ * @file door.c
+ * @brief The door for agents: an order in each line that arrives, and an answer, in JSON, in each line that leaves.
+ *
+ * tools/mcp.py talks to it. The orders are in the function obey().
+ */
+#include "run/door.h"
+#include "draw/ui.h"
+#include "graphics/gfx.h"
+#include "run/engine.h"
+#include "run/inside.h"
+#include <SDL3/SDL.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+
+/** The most things that a game can show. */
+#define MAX_SHOWN 256
+/** The most texts of a picture that are remembered. */
+#define MAX_TEXTS 200
+/** The longest order. */
+#define ORDER_LONG 1024
+/** How many orders can wait. */
+#define MAX_WAITING 64
+/** The most steps in one order: ten minutes. */
+#define MAX_STEPS 36000
+
+/** @brief Something that the game shows. */
+typedef struct {
+    const char *name; ///< what it is called
+    float *number; ///< only one of these is not NULL
+    int *whole; ///< see number
+    bool *flag; ///< see number
+    void (*action)(void); ///< see number
+} Shown;
+
+/** @brief A text that is on the screen. */
+typedef struct {
+    char says[96]; ///< what it says
+    Rect area; ///< where it is
+} Text;
+
+static Shown shown[MAX_SHOWN]; ///< what the game shows
+static int shown_count; ///< how many
+static Text texts[MAX_TEXTS]; ///< the texts of the last picture
+static int text_count; ///< how many
+static char waiting[MAX_WAITING][ORDER_LONG]; ///< orders that have arrived, round and round
+static int waiting_first; ///< the next one to obey
+static int waiting_count; ///< how many there are
+static bool gone; ///< whoever gave the orders is not there any more
+static SDL_Mutex *lock; ///< for all of the above, since they arrive in another thread
+static SDL_Condition *arrived; ///< an order has arrived, or whoever gives them has gone
+static char *answer; ///< the answer that is being written
+static size_t answer_long; ///< how much there is of it
+static size_t answer_room; ///< how much fits
+static char notes[4096]; ///< what has been told since the last answer, one in each line
+static bool running; ///< in a window, time goes by on its own
+
+/** @brief Shows something. One with the same name takes the place of the one before. */
+static void show(Shown what) {
+    for (int i = 0; i < shown_count; i++) {
+        if (!strcmp(shown[i].name, what.name)) {
+            shown[i] = what;
+            return;
+        }
+    }
+    if (shown_count < MAX_SHOWN) {
+        shown[shown_count++] = what;
+    }
+}
+
+/** @brief Shows a number. */
+void door_number(const char *name, float *value) {
+    show((Shown){.name = name, .number = value});
+}
+
+/** @brief Shows a whole number. */
+void door_whole(const char *name, int *value) {
+    show((Shown){.name = name, .whole = value});
+}
+
+/** @brief Shows a yes or no. */
+void door_flag(const char *name, bool *value) {
+    show((Shown){.name = name, .flag = value});
+}
+
+/** @brief Something that can be asked for. */
+void door_action(const char *name, void (*action)(void)) {
+    show((Shown){.name = name, .action = action});
+}
+
+/** @brief Tells something. When there is too much, the last ones are lost. */
+void door_note(const char *text) {
+    size_t n = strlen(notes);
+    if (n + strlen(text) + 2 < sizeof notes) {
+        SDL_snprintf(notes + n, sizeof notes - n, "%s\n", text);
+    }
+}
+
+// ---------- the answers
+
+/** @brief Adds to the answer, as printf() would. */
+static void say(const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    char *more = NULL;
+    int n = SDL_vasprintf(&more, format, args);
+    va_end(args);
+    if (n >= 0 && answer_long + (size_t)n + 1 > answer_room) {
+        size_t room = (answer_long + (size_t)n + 1) * 2;
+        char *bigger = SDL_realloc(answer, room);
+        n = bigger ? n : -1;
+        answer = bigger ? bigger : answer;
+        answer_room = bigger ? room : answer_room;
+    }
+    if (n >= 0) {
+        memcpy(answer + answer_long, more, (size_t)n + 1);
+        answer_long += (size_t)n;
+    }
+    SDL_free(more);
+}
+
+/** @brief Adds a text between quotes, with whatever JSON does not take written in its way. */
+static void say_text(const char *text, size_t most) {
+    say("\"");
+    for (size_t i = 0; text[i] && i < most; i++) {
+        unsigned char c = (unsigned char)text[i];
+        if (c == '"' || c == '\\') {
+            say("\\%c", c);
+        } else if (c < 32) {
+            say("\\u%04x", c);
+        } else {
+            say("%c", c);
+        }
+    }
+    say("\"");
+}
+
+/** @brief Adds a value of the game. */
+static void say_value(const Shown *s) {
+    if (s->number) {
+        float v = *s->number;
+        say(SDL_isnanf(v) || SDL_isinff(v) ? "null" : "%g", (double)v);
+    } else if (s->whole) {
+        say("%d", *s->whole);
+    } else {
+        say(*s->flag ? "true" : "false");
+    }
+}
+
+/** @brief Adds the notes, and forgets them. */
+static void say_notes(void) {
+    say(",\"notes\":[");
+    char *rest;
+    int n = 0;
+    for (char *line = SDL_strtok_r(notes, "\n", &rest); line; line = SDL_strtok_r(NULL, "\n", &rest)) {
+        say(n++ ? "," : "");
+        say_text(line, 300);
+    }
+    say("]");
+    notes[0] = 0;
+}
+
+/** @brief Adds all that can be known without looking at the picture. */
+static void say_all(void) {
+    UiButton buttons[128];
+    int count = ui_buttons(buttons, SDL_arraysize(buttons));
+    say(",\"time\":%.3f,\"running\":%s,\"buttons\":[", (double)input.time, running ? "true" : "false");
+    for (int i = 0; i < count; i++) {
+        const UiButton *b = &buttons[i];
+        say("%s{\"id\":%d,\"says\":", i ? "," : "", b->id);
+        say_text(b->says, sizeof b->says);
+        say(",\"x\":%.0f,\"y\":%.0f,\"w\":%.0f,\"h\":%.0f,\"selected\":%s}", (double)b->area.x, (double)b->area.y,
+            (double)b->area.w, (double)b->area.h, b->id == ui_focus() ? "true" : "false");
+    }
+    say("],\"texts\":[");
+    for (int i = 0; i < text_count; i++) {
+        say("%s{\"says\":", i ? "," : "");
+        say_text(texts[i].says, sizeof texts[i].says);
+        say(",\"x\":%.0f,\"y\":%.0f}", (double)texts[i].area.x, (double)texts[i].area.y);
+    }
+    say("],\"values\":{");
+    int n = 0;
+    for (int i = 0; i < shown_count; i++) {
+        if (!shown[i].action) {
+            say(n++ ? "," : "");
+            say_text(shown[i].name, 100);
+            say(":");
+            say_value(&shown[i]);
+        }
+    }
+    say("},\"actions\":[");
+    n = 0;
+    for (int i = 0; i < shown_count; i++) {
+        if (shown[i].action) {
+            say(n++ ? "," : "");
+            say_text(shown[i].name, 100);
+        }
+    }
+    say("]");
+}
+
+// ---------- the orders
+
+/** @brief A text is being drawn. The same one twice in the same place, such as with a shadow, is only noted once. */
+static void text_seen(const char *text, Rect area) {
+    if (text_count < MAX_TEXTS && (!text_count || strcmp(texts[text_count - 1].says, text) != 0)) {
+        SDL_strlcpy(texts[text_count].says, text, sizeof texts[text_count].says);
+        texts[text_count++].area = area;
+    }
+}
+
+/** @brief What the game shows with this name, or NULL. */
+static Shown *find(const char *name) {
+    for (int i = 0; i < shown_count; i++) {
+        if (!strcmp(shown[i].name, name)) {
+            return &shown[i];
+        }
+    }
+    return NULL;
+}
+
+/** @brief Some steps, one after the other. False if the game has closed. */
+static bool steps(const DoorHost *host, int count) {
+    for (int i = 0; i < count; i++) {
+        text_count = 0;
+        if (!host->step()) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** @brief Changes a value: "NAME VALUE". What was wrong, or NULL. */
+static const char *change(char *what) {
+    char *value = strrchr(what, ' ');
+    if (!value) {
+        return "set needs a name and a value";
+    }
+    *value++ = 0;
+    Shown *s = find(what);
+    if (!s || s->action) {
+        return "the game does not show that value";
+    }
+    if (s->number) {
+        *s->number = (float)SDL_atof(value);
+    } else if (s->whole) {
+        *s->whole = SDL_atoi(value);
+    } else {
+        *s->flag = !strcmp(value, "true") || !strcmp(value, "1");
+    }
+    return NULL;
+}
+
+/** @brief Presses a button by its number or by what it says. What was wrong, or NULL. */
+static const char *press(const char *which) {
+    UiButton buttons[128];
+    int count = ui_buttons(buttons, SDL_arraysize(buttons));
+    for (int i = 0; i < count; i++) {
+        char number[16], act[64];
+        SDL_snprintf(number, sizeof number, "%d", buttons[i].id);
+        if (!strcmp(number, which) || !SDL_strcasecmp(buttons[i].says, which)) {
+            Rect a = buttons[i].area;
+            SDL_snprintf(act, sizeof act, "click=%.1f=%.1f", (double)(a.x + a.w / 2), (double)(a.y + a.h / 2));
+            input_act(act);
+            return NULL;
+        }
+    }
+    return "there is no button with that number or that text now";
+}
+
+/** @brief Does what an order says, and writes the answer. False if the game has to close. */
+static bool obey(const DoorHost *host, char *order) {
+    char *rest = strchr(order, ' ');
+    if (rest) {
+        *rest++ = 0;
+    } else {
+        rest = order + strlen(order);
+    }
+    const char *wrong = NULL;
+    bool goes_on = true;
+    if (!strcmp(order, "step")) { // some sixtieths of a second
+        goes_on = steps(host, SDL_clamp(SDL_atoi(rest), 1, MAX_STEPS));
+    } else if (!strcmp(order, "act")) { // something that a player does: see input_act()
+        input_act(rest);
+    } else if (!strcmp(order, "press")) { // a button, by its number or by what it says
+        wrong = press(rest);
+    } else if (!strcmp(order, "set")) {
+        wrong = change(rest);
+    } else if (!strcmp(order, "do")) {
+        Shown *s = find(rest);
+        if (s && s->action) {
+            s->action();
+        } else {
+            wrong = "the game has no action with that name";
+        }
+    } else if (!strcmp(order, "shot")) {
+        wrong = host->shot(rest) ? NULL : "the picture cannot be saved";
+    } else if (!strcmp(order, "sound")) {
+        wrong = host->sound(rest) >= 0 ? NULL : "the sound cannot be saved: it is only kept without a window";
+    } else if (!strcmp(order, "run") || !strcmp(order, "pause")) {
+        running = order[0] == 'r' && host->shown;
+        wrong = host->shown ? NULL : "without a window, time only goes by with step";
+    } else if (!strcmp(order, "quit")) {
+        goes_on = false;
+    } else if (strcmp(order, "look") != 0) {
+        wrong = "that order does not exist";
+    }
+    answer_long = 0;
+    if (wrong) {
+        say("{\"ok\":false,\"wrong\":");
+        say_text(wrong, 300);
+    } else {
+        say("{\"ok\":true,\"open\":%s", goes_on ? "true" : "false");
+    }
+    if (!strcmp(order, "look")) {
+        say_all();
+    }
+    say_notes();
+    say("}\n");
+    fputs(answer, stdout);
+    fflush(stdout);
+    return goes_on;
+}
+
+/** @brief Reads the orders as they arrive. */
+static int SDLCALL listen(void *unused) {
+    (void)unused;
+    char line[ORDER_LONG];
+    while (fgets(line, sizeof line, stdin)) {
+        line[strcspn(line, "\r\n")] = 0;
+        SDL_LockMutex(lock);
+        if (waiting_count < MAX_WAITING && line[0]) {
+            SDL_strlcpy(waiting[(waiting_first + waiting_count++) % MAX_WAITING], line, ORDER_LONG);
+        }
+        SDL_SignalCondition(arrived);
+        SDL_UnlockMutex(lock);
+    }
+    SDL_LockMutex(lock);
+    gone = true;
+    SDL_SignalCondition(arrived);
+    SDL_UnlockMutex(lock);
+    return 0;
+}
+
+/** @brief The next order. False if there is none; with wait, only when there will not be any more. */
+static bool next_order(char *order, bool wait) {
+    SDL_LockMutex(lock);
+    while (wait && !waiting_count && !gone) {
+        SDL_WaitConditionTimeout(arrived, lock, 100);
+        if (wait) {
+            SDL_PumpEvents(); // so that Windows does not think that the game has stopped answering
+        }
+    }
+    bool there = waiting_count > 0;
+    if (there) {
+        SDL_strlcpy(order, waiting[waiting_first], ORDER_LONG);
+        waiting_first = (waiting_first + 1) % MAX_WAITING;
+        waiting_count--;
+    }
+    SDL_UnlockMutex(lock);
+    return there;
+}
+
+/** @brief SDL says something: whoever is looking has to know. */
+static void SDLCALL logged(void *unused, int category, SDL_LogPriority priority, const char *message) {
+    (void)unused, (void)category, (void)priority;
+    door_note(message);
+}
+
+/** @brief Does what it is told. */
+void door_run(const DoorHost *host) {
+    char order[ORDER_LONG];
+    lock = SDL_CreateMutex();
+    arrived = SDL_CreateCondition();
+    SDL_SetLogOutputFunction(logged, NULL);
+    text_drawn = text_seen;
+    running = host->shown;
+    SDL_DetachThread(SDL_CreateThread(listen, "door", NULL));
+    bool open = steps(host, 1); // so that there is already something to look at
+    puts("{\"ok\":true,\"open\":true,\"ready\":true}");
+    fflush(stdout);
+    while (open) {
+        if (next_order(order, !running)) {
+            open = obey(host, order);
+        } else if (running) {
+            text_count = 0;
+            open = host->live() && !gone;
+        } else {
+            open = false; // nobody is there to give more orders
+        }
+    }
+    text_drawn = NULL;
+}
