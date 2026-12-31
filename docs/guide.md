@@ -559,6 +559,22 @@ The name comes from `.name` in your `Game`, and the version, from `project(mygam
 - On [itch.io](https://itch.io/docs/butler/pushing), each file goes in its own channel, `windows`, `linux` and `mac`.
 - Windows says that it does not know who has made a program that is not signed. It is so with nearly all small games: "More info", and "Run anyway". Signing costs money. A Mac says the same, and then it is opened from its settings, in Privacy and Security.
 
+### On a phone
+
+```sh
+python engine/tools/package.py mygame --android
+python engine/tools/package.py mygame --phone      # it also installs it and opens it in the phone that is plugged in
+```
+
+It is the same game: the finger already moves, and there is a place for each button, so `input_move()` and `input.ok` are enough. The first command leaves an `.apk` in `mygame/dist`, for Android 8 or later with Vulkan, and for the processors of phones and of emulators. It is made with the tools of [Android Studio](https://developer.android.com/studio), which has to be installed with its NDK, and without Gradle, so nothing else is downloaded.
+
+![Caves on a phone, with the drawings of the fingers](phone.webp)
+
+- A game is held lying down, unless its `.gfx.tall` is `true`: then it is also played standing up. What is read goes in `safe_area`, where neither the camera nor the round corners get in the way.
+- `prompt_text()` draws fingers until something else is used, such as a gamepad.
+- A phone closes what is not in front, without saying anything: save after each thing, and not when leaving.
+- The `.apk` goes signed with a key that is only for trying. To give it to people, make yours once with `keytool`, never lose it, and say it with `--key mine.keystore`, with its password in `ANDROID_KEY_PASSWORD`: a new version with another key is not taken as the same game. Google Play asks for another format, `.aab`, which is not made for now.
+
 ## What it needs
 
 **To play:** Windows 10 or later, with a card that has Direct3D 12 (Intel, from 2013) or Vulkan; or Linux with Vulkan, also the one that works without a graphics card (`lavapipe`); or a Mac with macOS 11 or later.

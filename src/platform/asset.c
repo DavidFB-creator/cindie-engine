@@ -101,7 +101,11 @@ const char *asset_changed(void) {
 /** @brief A file from the folder of the game. */
 static void *read_open_file(const char *name, size_t *len) {
     char path[1200];
+#ifdef SDL_PLATFORM_ANDROID
+    const char *base = ""; // they are inside the package, which is not a folder
+#else
     const char *base = SDL_GetBasePath();
+#endif
     SDL_snprintf(path, sizeof path, "%sassets/%s", base ? base : "", name);
     return SDL_LoadFile(path, len);
 }

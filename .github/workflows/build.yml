@@ -88,3 +88,5 @@ jobs:
       - run: |
           python3 tools/new_game.py ../first "First game" smooth
           xvfb-run -a python3 tools/package.py ../first
+      - name: And for Android
+        run: python3 tools/package.py ../first --android
