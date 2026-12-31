@@ -1,6 +1,6 @@
 """What the engine has, by name: for whoever does not remember how something is called, or has made it up.
 
-It reads the headers of src, so it never says anything that is not there. mcp.py uses it; to try it: python tools/names.py DrawCircleFilled
+It reads the headers of src and of modules, so it never says anything that is not there. mcp.py uses it; to try it: python tools/names.py DrawCircleFilled
 """
 import difflib
 import functools
@@ -9,8 +9,9 @@ import re
 import sys
 
 SRC = pathlib.Path(__file__).resolve().parent.parent / "src"
+MODULES = SRC.parent / "modules"
 # these are not for games
-ONLY_ENGINE = {"audio/inside.h", "graphics/inside.h", "run/inside.h", "run/input.h", "audio/score.h", "platform/pack.h", "platform/single_copy.h"}
+ONLY_ENGINE = {"audio/inside.h", "graphics/inside.h", "run/inside.h", "run/input.h", "audio/score.h", "platform/pack.h", "platform/single_copy.h", "online/link.h", "online/meet.h", "online/secret.h"}
 # how other engines call what is here in another way
 SAME = {"rectangle": "rect", "sprite": "image", "texture": "image", "picture": "image", "load": "load", "colour": "color", "print": "text", "string": "text", "write": "text", "sfx": "sound", "volume": "volume", "tilemap": "tile", "map": "tile", "emit": "throw", "spawn": "throw", "emitter": "particles", "particle": "particles", "translate": "move", "outline": "ring", "key": "input", "keyboard": "input", "joystick": "stick", "axis": "stick", "rand": "chance", "random": "chance", "centre": "center"}
 
@@ -25,16 +26,19 @@ def words(name):
 def names():
     """Every name of the headers: where it is, and what is written there about it."""
     out, members = {}, {}
-    for path in sorted(SRC.rglob("*.h")):
-        if path.relative_to(SRC).as_posix() in ONLY_ENGINE:
+    for path in sorted(SRC.rglob("*.h")) + sorted(MODULES.rglob("*.h")):
+        where = path.relative_to(SRC if SRC in path.parents else MODULES).as_posix()  # as it is written in an #include
+        if where in ONLY_ENGINE:
             continue
-        where, lines = path.relative_to(SRC).as_posix(), path.read_text(encoding="utf-8").splitlines()
+        lines = path.read_text(encoding="utf-8").splitlines()
         i = 0
         while i < len(lines):
             line, start = lines[i], i
             made = re.match(r"(?:static inline |extern )?(?:const )?[A-Za-z_][\w ]*[ *]+(\w+)\(", line)
             macro = re.match(r"#define (\w+)", line)
-            if re.match(r"typedef (struct|enum)", line):
+            if hidden := re.match(r"typedef struct \w+ (\w+);", line):  # what it has is not for games
+                out[hidden[1]] = (where, line)
+            elif re.match(r"typedef (struct|enum)", line):
                 while i < len(lines) and not (lines[i].startswith("}") or (i == start and "}" in line)):
                     i += 1
                 if kind := re.search(r"\} (\w+);", lines[min(i, len(lines) - 1)]):

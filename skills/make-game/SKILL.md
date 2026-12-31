@@ -13,7 +13,7 @@ You can build it, play it, look at it and listen to it yourself. So the person d
 1. **One sentence.** Write what the player does over and over, and why it is hard: "a ghost catches coins and runs away from bombs, that come faster and faster". If you cannot, the idea is not ready. Ask one question at most, and only if the answer changes the game.
    Then read `genres`, and its page: the loop, the first numbers, and what goes wrong nearly always.
 2. **Start from something that works.** `new_game`, with `smooth` or `pixel` letters, then `build` and `start`. The engine has to be beside it, with its submodules; the tool says what to do if it is not.
-3. **Read before writing.** `read_docs` with `guide`, and then a whole game: the one that is most like yours: `ghost` (one screen), `platforms` (a map, a hero, a camera), `neon` (from above, with hordes), `cards` (by turns) or `interface` (menus). They are in `examples`. Most of what you need is already there. Do not guess the name of a function: ask `read_docs` for it, and if it does not exist it says which one does.
+3. **Read before writing.** `read_docs` with `guide`, and then a whole game: the one that is most like yours: `ghost` (one screen), `platforms` (a map, a hero, a camera), `neon` (from above, with hordes), `cards` (by turns), `tag` (online) or `interface` (menus). They are in `examples`. Most of what you need is already there. Do not guess the name of a function: ask `read_docs` for it, and if it does not exist it says which one does.
 4. **The toy first.** Only the thing that is done over and over, with squares for drawings. Play it. If moving a square is not nice yet, drawings will not save it.
 5. **Then a game around it:** how it starts, how it gets harder, how it is won or lost, and how to play again without waiting.
 6. **Then how it looks, sounds and feels.** Not before, and with a style of its own: `art-direction`.
@@ -32,6 +32,7 @@ Do 4 to 6 in small steps, and after each one: `build`, `play`, look at the pictu
 | maps, jumps, how hard it is | `level-design` |
 | it works, but it is dull to touch | `game-feel` |
 | effects and music | `sound` |
+| playing with others, from another computer | `online` |
 | finding what is wrong, bots, tests | `playtest` |
 | it grows, or something is written twice | `clean-code` |
 

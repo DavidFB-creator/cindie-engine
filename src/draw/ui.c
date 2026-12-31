@@ -57,7 +57,7 @@ static Animation *animation_of(int id) {
 /** @brief Starts declaring the buttons of this frame. */
 void ui_begin(void) {
     item_count = 0;
-    buttons_blocked = mouse_only_buttons = false;
+    buttons_blocked = mouse_only_buttons = input.typing = false; // whoever is written in says so in every picture
     frame_number++;
     if (input.step_x || input.step_y || input.ok) {
         input.using_keys = true;

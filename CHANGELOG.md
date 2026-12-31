@@ -3,6 +3,8 @@
 ## Next
 
 - An MCP server, `tools/mcp.py`, with which an AI agent makes, plays, looks at, listens to and tests games. See `docs/agents.md`.
+- Playing with others: the `online` module, with a player who is the host; by address, local network, code, list of rooms or quick match. `meet`, a server for whoever wants one: the engine brings none in use. What the players say goes encrypted. A new example, `tag`, and a new skill, `online`.
+- `ui_field()`, to write in a menu, and `--another yes`, to open the same game twice.
 - `draw/prompts.h`: the buttons, drawn, and not written. Those of the keyboard, Xbox, PlayStation, Nintendo, any other gamepad or a touch screen, by what was used last. The sticks say which one they are, and move as they have to be moved.
 - `input_look()`: the right stick, for aiming.
 - Texts can be as long as they want, and `\n` ends a line. Before, they were cut at 160 bytes without a word.

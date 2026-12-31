@@ -67,6 +67,7 @@ Tools say what can be done. Skills say how to do it well. They are texts that an
 | [`level-design`](../skills/level-design/SKILL.md) | maps, how hard they are, and levels by chance | `check_map.py` says if a map can be finished |
 | [`game-feel`](../skills/game-feel/SKILL.md) | making it nice to touch | |
 | [`sound`](../skills/sound/SKILL.md) | effects and music | `effects.py` makes effects of an old console |
+| [`online`](../skills/online/SKILL.md) | playing with others, and a server of one's own | |
 | [`playtest`](../skills/playtest/SKILL.md) | finding what is wrong, and tests | `bot.py` plays on its own |
 | [`clean-code`](../skills/clean-code/SKILL.md) | keeping it easy to change: nothing written twice | |
 

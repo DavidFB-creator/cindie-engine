@@ -23,7 +23,7 @@ def runs(*args, cwd=ENGINE):
 
 skills = sorted((ENGINE / "skills").glob("*/SKILL.md"))
 names = {p.parent.name for p in skills}
-code = "\n".join(p.read_text(encoding="utf-8") for p in (ENGINE / "src").rglob("*.h"))
+code = "\n".join(p.read_text(encoding="utf-8") for where in ("src", "modules") for p in (ENGINE / where).rglob("*.h"))
 for path in skills:
     pages = sorted(path.parent.glob("references/*.md"))
     text, name = path.read_text(encoding="utf-8"), path.parent.name
@@ -39,7 +39,7 @@ for path in skills:
     lost += [s for s in re.findall(r"`(references/[\w.]+)`", told) if not (path.parent / s).exists()]
     lost += [s for s in re.findall(r"`(?:python )?(scripts/[\w.]+)", text) if not (path.parent / s).exists()]
     lost += [s for s in re.findall(r"`((?:examples|art|docs)/[\w/.]+\.\w+)`", text) if not s.endswith(("draw.py",)) and not (ENGINE / s).exists()]
-    called = set(re.findall(r"\b((?:draw|text|image|transform|ui|sound|music|settings|tiles|tile_map|tile_set|camera|sprite|particles|door|chance|confetti|note|motion|come|transition|layout|rect|paths|count|color|input|spring|curve|player_file|prompt)_[a-z_]+)\(", text))
+    called = set(re.findall(r"\b((?:draw|text|image|transform|ui|sound|music|settings|tiles|tile_map|tile_set|camera|sprite|particles|door|chance|confetti|note|motion|come|transition|layout|rect|paths|count|color|input|spring|curve|player_file|prompt|online|smooth|together)_[a-z_]+)\(", text))
     lost += [f + "()" for f in called if not re.search(rf"\b{f}\(", code)]
     lost += [e for e in re.findall(r"\b(?:EFFECT|COLOR|EASE|COME|TRANSITION|TILE)_[A-Z]+", text) if e not in code]
     check(not lost, f"{name}: what it names exists" + "".join(f", but not {s}" for s in lost))
@@ -48,7 +48,7 @@ check(all(f"`{n}`" in (ENGINE / "skills/make-game/SKILL.md").read_text(encoding=
 sys.path.insert(0, str(ENGINE / "tools"))
 import names as engine_names  # noqa: E402
 
-for wrong, right in {"DrawCircleFilled": "draw_circle", "LoadTexture": "image_load", "play_sound": "sound_play", "draw_rectangle": "draw_rect", "draw_string": "text_draw", "camera_update": "camera_follow", "tilemap_draw": "tile_set_draw", "spawn_particles": "particles_throw", "random_range": "random_between", "draw_sprite": "sprite_draw"}.items():
+for wrong, right in {"DrawCircleFilled": "draw_circle", "LoadTexture": "image_load", "play_sound": "sound_play", "draw_rectangle": "draw_rect", "draw_string": "text_draw", "camera_update": "camera_follow", "tilemap_draw": "tile_set_draw", "spawn_particles": "particles_throw", "random_range": "random_between", "draw_sprite": "sprite_draw", "online_send_message": "online_send", "together_do_step": "together_step"}.items():
     close = engine_names.like(wrong, 5, "function")
     check(right in close, f"who writes {wrong} is told {right}" + ("" if right in close else f", and not {close}"))
 says = " ".join(

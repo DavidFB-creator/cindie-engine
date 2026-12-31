@@ -6,7 +6,7 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 
 1. **The engine knows no game.** No names, addresses or lists of screens and sounds. What changes from one game to another goes in its `Game` (`src/run/engine.h`), or is added with a function, such as `settings_add()`.
 2. **A folder only uses the ones under it:** `run` → `draw` → `base` → `graphics`, `audio` → `platform`. `rules` uses nothing, not even SDL, so that it can be tested on its own; `draw` and `run` can use it. `inside.h` is only for its own folder. `tools/layers.py` checks it.
-3. **Nothing comes in just in case.** A piece gets into the engine when a game needs it and another one would use it too. What only some games need is a module.
+3. **Nothing comes in just in case.** A piece gets into the engine when a game needs it and another one would use it too. What only some games need is a module, in `modules/`: it uses the engine, and the engine does not know it.
 4. **Nothing waits.** What can take time goes in its own thread.
 5. **What is read from a file is not believed:** it is kept within what is possible.
 6. **What is only for one system stays in `platform` and `graphics`,** except for the folder of the settings, in `run/engine.c`.
@@ -59,6 +59,9 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | change how it fits in each screen | `src/base/layout.c`, and `gfx_frame_begin()` in `src/graphics/gfx.c`; the tests of these three are in `tests/kit_test.c` |
 | change how the buttons are drawn | `src/draw/prompts.c`; which ones, in `kind_of()` |
 | change how input arrives | `src/run/input.c`, which fills in `input` |
+| change how packets are sent for sure | `modules/online/link.c`; its test is `tests/link_test.c` |
+| change how what is said online is encrypted | `modules/online/secret.c`, and nothing of your own: only what Monocypher gives. Its test is `tests/secret_test.c` |
+| change rooms, or how one gets into them | `modules/online/online.c` and, for the server, `meet.h` and `server/meet.c`; `tests/online_test.c` |
 | change what an agent can do | `src/run/door.c`, and `tools/mcp.py`; its test is `tests/mcp_test.py` |
 | change how a mistake in a name is explained | `tools/names.py`, which reads the headers |
 | change what an agent knows | `skills/`, one folder for each; `tests/skills_test.py` checks that what they name exists |

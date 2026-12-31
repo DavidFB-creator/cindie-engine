@@ -35,6 +35,9 @@ typedef struct {
     double now_ms; ///< the exact moment of what is being handled, in milliseconds; unlike time, it never slows down
     bool using_finger; ///< the last thing used was a finger on the screen
     bool using_keys; ///< the last thing used was the keyboard or a gamepad, not the mouse
+    bool typing; ///< a ui_field() is being written in: the letters are for it, and not for the game
+    char typed[64]; ///< what has been written in this picture, or pasted
+    int erased; ///< how many letters have been taken back
     int pad; ///< the last gamepad used, or 0 if they have gone back to the keyboard, the mouse or the screen
 } Input;
 

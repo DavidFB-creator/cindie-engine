@@ -43,6 +43,17 @@ bool ui_switch(int id, Rect area, const char *label,
 bool ui_slider(int id, Rect area, const char *label, int *value, int least, int most);
 /** One of several things, of which only the one of now is seen. -1 or 1 if the one before or the next has just been asked for. */
 int ui_choice(int id, Rect area, const char *label, const char *now);
+/**
+ * @brief A place to write in, such as a name or a code. It is written in while it is selected; Ctrl+V pastes.
+ * @param id its number
+ * @param area where it is
+ * @param label what has to be written
+ * @param text what is written, which the game keeps
+ * @param room how many bytes fit in it, with its end
+ * @param code true for only letters without accents and digits, all of them capital; false for anything
+ * @return true if they have finished, with Enter
+ */
+bool ui_field(int id, Rect area, const char *label, char *text, int room, bool code);
 
 // ---------- what is not pressed
 

@@ -17,6 +17,7 @@
 
 /** @brief Options that a game is opened with. All of them are for tests. */
 typedef struct {
+    bool another; ///< it opens though there is one already open
     bool door; ///< somebody from outside gives the orders: see door.h
     bool shown; ///< and with a window
     int unsafe[4]; ///< what cannot be used of the screen: see gfx_safe()
@@ -55,6 +56,8 @@ static Options read_options(int argc, char **argv) {
         if (!strcmp(name, "--door")) { // --door hidden, or --door shown
             o.door = true;
             o.shown = !strcmp(value, "shown");
+        } else if (!strcmp(name, "--another")) {
+            o.another = !strcmp(value, "yes");
         } else if (!strcmp(name, "--shot")) {
             o.shot = value;
         } else if (!strcmp(name, "--sound")) {
@@ -433,7 +436,7 @@ int engine_run(const Game *g, int argc, char **argv) {
     }
     const char *base = SDL_GetBasePath();
     base = base ? base : "";
-    if (!game_testing && !is_only_copy(base, g->id, g->name)) {
+    if (!game_testing && !o.another && !is_only_copy(base, g->id, g->name)) {
         return 0; // the other one is already in front
     }
     SDL_srand(game_testing ? 7 : 0); // in tests, chance is always the same

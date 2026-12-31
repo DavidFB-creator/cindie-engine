@@ -201,6 +201,58 @@ int ui_choice(int id, Rect area, const char *label, const char *now) {
     return way;
 }
 
+/** @brief Puts what has been typed in a text, as much as fits. A letter with accent takes several bytes, and is not cut. */
+static void write_in(char *text, int room, bool code) {
+    for (; input.erased > 0 && *text; input.erased--) {
+        const char *end = text + SDL_strlen(text);
+        SDL_StepBackUTF8(text, &end);
+        text[end - text] = 0;
+    }
+    int length = (int)SDL_strlen(text);
+    for (const char *at = input.typed; *at;) {
+        const char *from = at;
+        Uint32 letter = SDL_StepUTF8(&at, NULL);
+        int bytes = (int)(at - from);
+        if (letter < 32 || letter == 127 || letter == SDL_INVALID_UNICODE_CODEPOINT ||
+            (code && (letter > 127 || !SDL_isalnum((int)letter)))) {
+            continue;
+        }
+        if (length + bytes >= room) {
+            break;
+        }
+        SDL_memcpy(text + length, from, (size_t)bytes);
+        text[length] = code ? (char)SDL_toupper(text[length]) : text[length];
+        length += bytes;
+    }
+    text[length] = 0;
+    input.typed[0] = 0;
+}
+
+/** @brief A place to write in. */
+bool ui_field(int id, Rect area, const char *label, char *text, int room, bool code) {
+    static int written; // the one that was pressed: it goes on though the mouse moves away
+    float hot;
+    bool hit = row_begin(id, area, label, &hot);
+    written = hit ? id : input.click && written == id ? 0 : written;
+    bool on = written == id || (ui_focus() == id && input.using_keys);
+    written = on && input.step_y ? 0 : written;
+    if (on) {
+        input.typing = true;
+        write_in(text, room, code);
+    }
+    Rect box = {area.x + area.w * .42f, area.y + 6, area.w * .58f - 12, area.h - 12};
+    draw_shape(box, ui_style.radius, ui_style.button);
+    float wide = text_width(FONT_BOLD, ui_style.size, 0, text),
+          x = box.x + 14 - SDL_max(0, wide + 30 - box.w); // its end is always seen
+    clip_begin(box.x + 8, box.y, box.w - 16, box.h);
+    text_draw(FONT_BOLD, ui_style.size, 0, x, box.y + box.h / 2, ALIGN_LEFT, ui_style.letters, text);
+    clip_end();
+    if (on && (settings.calm || SDL_fmodf(input.time, 1) < .6f)) {
+        draw_rect(x + wide + 2, box.y + box.h / 2 - ui_style.size * .6f, 2, ui_style.size * 1.2f, 0, ui_style.accent);
+    }
+    return on && input.ok && hit;
+}
+
 /** @brief A bar, such as the life. */
 void ui_bar(Rect area, float part, float *late, Color color) {
     part = SDL_clamp(part, 0, 1);

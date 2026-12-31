@@ -36,7 +36,7 @@ In Claude Code:
 /plugin install cindie --marketplace DavidFB-creator/cindie-engine
 ```
 
-[For any other agent](docs/agents.md). It brings a server with which it builds and plays, and [ten skills](skills) with what we have learnt about making games.
+[For any other agent](docs/agents.md). It brings a server with which it builds and plays, and [eleven skills](skills) with what we have learnt about making games.
 
 ## Start
 
@@ -90,7 +90,7 @@ int main(int argc, char **argv) {
 }
 ```
 
-The [guide](docs/guide.md) has the rest: buttons that are drawn like those of the gamepad in your hands, maps, enemies that find the way, a camera, particles, menus, transitions, music that follows the game, phones and televisions.
+The [guide](docs/guide.md) has the rest: buttons that are drawn like those of the gamepad in your hands, maps, enemies that find the way, a camera, particles, menus, transitions, music that follows the game, playing online, phones and televisions.
 
 ## Examples
 
@@ -103,13 +103,24 @@ The [guide](docs/guide.md) has the rest: buttons that are drawn like those of th
 | <img src="docs/ghost.png" alt="A ghost that catches coins between bombs"> | <img src="docs/music.png" alt="Six round musicians and a marimba"> |
 | [**ghost**](examples/ghost), a whole game in 260 lines | [**music**](examples/music), a score of 4 KB played live |
 
+| <img src="docs/tag.png" alt="Five round players with eyes run round a court"> | |
+| [**tag**](examples/tag), online, for eight | |
+
 Also [effects](examples/effects), [hello](examples/hello) and [blank](examples/blank), where new games start.
 
 ## Is it for you?
 
-It is version 0.1, and nobody has sold a game made with it yet. There is no editor: you write code and look at the result. It does not do 3D nor online for now, and it runs on Windows and Linux.
+It is version 0.1, and nobody has sold a game made with it yet. There is no editor: you write code and look at the result. It does not do 3D for now, and it runs on Windows and Linux.
 
 If you want to place things with the mouse, [Godot](https://godotengine.org) is great. If you prefer Lua, [LÖVE](https://love2d.org). If what you like is C and starting from nearly nothing, [raylib](https://www.raylib.com). This one is for whoever likes C, and wants the menus, the sound and the tests already done.
+
+## Playing with others
+
+One player opens a room, and the rest go in: those of the same network see it on their own, and the others write its address. **There is no server of ours** that your game depends on, and that could be closed some day.
+
+If you want codes for friends, quick matches, or to get through routers that do not let anybody in, there is a server that you can put wherever you like: two files of C, without a database. [How it is used](docs/guide.md#playing-with-others), and what it does not do yet.
+
+What the players say to each other is encrypted, also when it goes through that server.
 
 ## How heavy it is
 
@@ -124,7 +135,6 @@ The same example can change by a fifth from one time to the next.
 
 ## What comes next
 
-- [ ] Playing online: rooms, open lobbies, local network, servers
 - [ ] Phones as gamepads, with a QR code
 - [ ] Physics
 - [ ] 3D
@@ -138,7 +148,7 @@ Ideas, bugs and code are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) is short.
 
 ## Thanks
 
-To [SDL](https://github.com/libsdl-org/SDL) and [stb](https://github.com/nothings/stb), which are all that this is built on, and to [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), whose free instruments play in the examples. The licences are in [THIRD_PARTY.md](THIRD_PARTY.md).
+To [SDL](https://github.com/libsdl-org/SDL) and [stb](https://github.com/nothings/stb), which are all that this is built on, to [Monocypher](https://github.com/LoupVaillant/Monocypher), which closes what is said online, and to [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), whose free instruments play in the examples. The licences are in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## License
 
