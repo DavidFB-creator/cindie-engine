@@ -1,0 +1,24 @@
+name: Something does not work
+description: A bug, in the engine, the examples or the tools
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happens
+      description: And what you expected. If it can be seen, add a picture.
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: How to get there
+      description: The steps, or the shortest code. If it happens in an example, its --keys help a lot.
+    validations: { required: true }
+  - type: input
+    attributes:
+      label: System and graphics card
+      placeholder: Windows 11, Intel UHD 620
+    validations: { required: true }
+  - type: input
+    attributes:
+      label: Version
+      description: The number, or the commit
+    validations: { required: true }

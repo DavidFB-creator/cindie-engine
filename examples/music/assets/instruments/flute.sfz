@@ -1,0 +1,6 @@
+// flute: VSCO 2 Community Edition, CC0 1.0
+<global> ampeg_attack=0.06 ampeg_release=0.3
+<region> sample=flute/64.wav lokey=0 hikey=66 pitch_keycenter=64 tune=1 loop_mode=loop_continuous loop_start=46414 loop_end=105599
+<region> sample=flute/69.wav lokey=67 hikey=72 pitch_keycenter=69 tune=2 loop_mode=loop_continuous loop_start=35788 loop_end=105599
+<region> sample=flute/76.wav lokey=73 hikey=78 pitch_keycenter=76 tune=0 loop_mode=loop_continuous loop_start=34062 loop_end=105599
+<region> sample=flute/81.wav lokey=79 hikey=127 pitch_keycenter=81 tune=-1 loop_mode=loop_continuous loop_start=42173 loop_end=105599

@@ -1,0 +1,24 @@
+# Style of the C code. To apply it: tools/format.sh
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 120
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: true
+IndentCaseLabels: true
+InsertBraces: true
+SeparateDefinitionBlocks: Always
+MaxEmptyLinesToKeep: 1
+PointerAlignment: Right
+SortIncludes: Never
+ReflowComments: false
+InsertNewlineAtEOF: true
+AlignAfterOpenBracket: DontAlign
+ContinuationIndentWidth: 4
+BreakBeforeTernaryOperators: true
+SpaceAfterCStyleCast: false
+Cpp11BracedListStyle: true
+AlignTrailingComments: false

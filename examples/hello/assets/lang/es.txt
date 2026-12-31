@@ -1,0 +1,7 @@
+# Un texto por línea: clave = texto
+hello = ¡Hola!
+times = Pulsaciones
+press = Púlsame
+music_on = Música: sí
+music_off = Música: no
+quit = Salir

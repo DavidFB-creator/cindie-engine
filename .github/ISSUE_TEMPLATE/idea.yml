@@ -1,0 +1,13 @@
+name: An idea
+description: Something that the engine could do
+labels: [idea]
+body:
+  - type: textarea
+    attributes:
+      label: Which game needs it
+      description: What you are making, and what you cannot do now. The engine only grows with what games really use.
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: How it would be used
+      description: If you can, the code that you would like to write

@@ -1,0 +1,247 @@
+/**
+ * @file letters.c
+ * @brief Text. Each letter is drawn once, at the size that it is needed, in a texture; from then on it is only copied.
+ */
+#include "graphics/gfx.h"
+#include "graphics/inside.h"
+#include "platform/asset.h"
+#include <string.h>
+#define STB_TRUETYPE_IMPLEMENTATION
+#include "stb_truetype.h"
+
+static SDL_GPUTransferBuffer *atlas_upload; ///< the way to the graphics card
+static stbtt_fontinfo fonts[2]; ///< the typefaces, in the order of Font
+static Uint8 *font_data[2]; ///< their files, which have to stay in memory
+static float capital_height[2]; ///< how tall an H is in each one, in its own units
+static Uint8 *atlas; ///< the letters, one byte for each pixel, before they are sent
+static int free_x; ///< where the next letter goes in the texture
+static int free_y; ///< the same, downwards
+static int row_height; ///< the tallest letter of the row that is being filled
+static int dirty_top = ATLAS_H; ///< first row that has changed since the texture was sent
+static int dirty_bottom = 0; ///< the one after the last that has changed
+
+/** @brief A letter already drawn in the texture. */
+typedef struct {
+    Uint32 key; ///< letter, typeface and size
+    short x; ///< where it is in the texture
+    short y; ///< the same, downwards
+    short w; ///< its width there
+    short h; ///< its height
+    short offset_x; ///< how far to the right of the cursor it starts
+    short offset_y; ///< and how far from the line
+    float advance; ///< how far the cursor moves
+    bool used; ///< this entry of the table is taken
+} Glyph;
+
+static Glyph glyphs[4096]; ///< a table: each letter is found by its key
+static int glyph_count; ///< how many of them are taken
+/** There is hardly any room left: it is emptied before the next picture, and not halfway through one. */
+static bool atlas_full;
+static float glyph_scale; ///< the pixels_per_unit that they were drawn with: with another one, they are drawn again
+
+/** @brief Empties the texture of letters, for example when the window size changes. */
+static void atlas_reset(void) {
+    memset(glyphs, 0, sizeof glyphs);
+    glyph_count = 0;
+    atlas_full = false;
+    memset(atlas, 0, ATLAS_W * ATLAS_H);
+    for (int y = 0; y < 4; y++) {
+        memset(atlas + y * ATLAS_W, 255, 4);
+    }
+    free_x = 8;
+    free_y = 0;
+    row_height = 8;
+    dirty_top = 0;
+    dirty_bottom = ATLAS_H;
+}
+
+/**
+ * @brief Reads the next letter of a text.
+ * @param s text, which moves forward
+ * @return the letter
+ */
+static Uint32 utf8(const char **s) {
+    return SDL_StepUTF8(s, NULL);
+}
+
+/** @brief Does the main typeface have this letter? */
+bool text_has_letter(Uint32 letter) {
+    return stbtt_FindGlyphIndex(&fonts[0], (int)letter) != 0;
+}
+
+/**
+ * @brief Finds a letter in the texture and draws it there if it is missing.
+ * @param font typeface
+ * @param pixels size in pixels
+ * @param letter letter
+ * @return where it is
+ */
+static Glyph *glyph(Font font, int pixels, Uint32 letter) {
+    if (letter > 0x24F && !stbtt_FindGlyphIndex(&fonts[font], (int)letter)) {
+        letter = '?'; // the typeface does not have it: all of them take a single place
+    }
+    Uint32 key = ((Uint32)font << 31) | ((Uint32)pixels << 18) | (letter & 0x3FFFF), slot = (key * 2654435761u) >> 20;
+    while (glyphs[slot].used && glyphs[slot].key != key) {
+        slot = (slot + 1) & 4095;
+    }
+    Glyph *made = &glyphs[slot];
+    if (made->used) {
+        return made;
+    }
+    float scale = stbtt_ScaleForPixelHeight(&fonts[font], (float)pixels);
+    int advance, left, x0, y0, x1, y1;
+    stbtt_GetCodepointHMetrics(&fonts[font], (int)letter, &advance, &left);
+    stbtt_GetCodepointBitmapBox(&fonts[font], (int)letter, scale, scale, &x0, &y0, &x1, &y1);
+    int w = x1 - x0, h = y1 - y0;
+    if (free_x + w + 2 > ATLAS_W) {
+        free_x = 0;
+        free_y += row_height + 2;
+        row_height = 0;
+    }
+    if (free_y + h + 2 > ATLAS_H || glyph_count > 3900) {
+        atlas_reset();
+        return glyph(font, pixels, letter);
+    }
+    atlas_full = atlas_full || free_y > ATLAS_H - 800 || // a single new screen, at 4K, can need nearly that
+                 glyph_count > 3400;
+    glyph_count++;
+    *made = (Glyph){key, (short)free_x, (short)free_y, (short)w, (short)h, (short)x0, (short)y0, advance * scale, true};
+    if (w > 0 && h > 0) {
+        stbtt_MakeCodepointBitmap(
+            &fonts[font], atlas + free_y * ATLAS_W + free_x, w, h, ATLAS_W, scale, scale, (int)letter);
+        dirty_top = SDL_min(dirty_top, free_y);
+        dirty_bottom = SDL_max(dirty_bottom, free_y + h);
+        free_x += w + 2;
+        row_height = SDL_max(row_height, h);
+    }
+    return made;
+}
+
+// The design size is the CSS one: em. stb measures from ascender to descender.
+static float em_ratio[2]; ///< for each typeface, from one measure to the other
+
+/**
+ * @brief The size in pixels of a letter at the current scale.
+ * @param font typeface
+ * @param size size
+ * @return the pixels
+ */
+static int letter_pixels(Font font, float size) {
+    return (int)SDL_max(SDL_roundf(size * em_ratio[font] * pixels_per_unit), 4);
+}
+
+/** @brief Measures a text. */
+float text_width(Font font, float size, float spacing, const char *text) {
+    int pixels = letter_pixels(font, size);
+    float width = 0, scale = stbtt_ScaleForPixelHeight(&fonts[font], (float)pixels);
+    Uint32 before = 0;
+    while (*text) {
+        Uint32 letter = utf8(&text);
+        if (before) {
+            width += stbtt_GetCodepointKernAdvance(&fonts[font], (int)before, (int)letter) * scale;
+        }
+        width += glyph(font, pixels, letter)->advance + (*text ? spacing * pixels_per_unit : 0);
+        before = letter;
+    }
+    return width / pixels_per_unit;
+}
+
+/** @brief Writes a text. */
+void text_draw(
+    Font font, float size, float spacing, float x, float center_y, Align align, Color color, const char *text) {
+    if (!color.a || !*text) {
+        return;
+    }
+    int pixels = letter_pixels(font, size);
+    float width = align == ALIGN_LEFT ? 0 : text_width(font, size, spacing, text);
+    x -= align == ALIGN_CENTER ? width * .5f : align == ALIGN_RIGHT ? width : 0;
+    float scale = stbtt_ScaleForPixelHeight(&fonts[font], (float)pixels), cursor = 0,
+          baseline = capital_height[font] * scale * .5f;
+    Uint32 before = 0;
+    float unit = 1.f / pixels_per_unit;
+    const Transform *now = transform_now();
+    bool straight = now->b == 0 && now->c == 0 && SDL_fabsf(now->a - pixels_per_unit) < 1e-4f;
+    Vec2 snap = {0, 0};
+    if (straight) {
+        Vec2 o = transform_point((Vec2){x, center_y});
+        snap = (Vec2){SDL_roundf(o.x) - o.x, SDL_roundf(o.y + baseline) - (o.y + baseline)};
+    }
+    while (*text) {
+        Uint32 cp = utf8(&text);
+        if (before) {
+            cursor += stbtt_GetCodepointKernAdvance(&fonts[font], (int)before, (int)cp) * scale;
+        }
+        Glyph *made = glyph(font, pixels, cp);
+        if (made->w > 0) {
+            float X = straight ? SDL_roundf(cursor) : cursor, x0 = x + (X + made->offset_x) * unit,
+                  y0 = center_y + (baseline + made->offset_y) * unit, x1 = x0 + made->w * unit,
+                  y1 = y0 + made->h * unit;
+            Vec2 corner[4] = {transform_point((Vec2){x0, y0}), transform_point((Vec2){x1, y0}),
+                transform_point((Vec2){x1, y1}), transform_point((Vec2){x0, y1})};
+            float u0 = (float)made->x / ATLAS_W, v0 = (float)made->y / ATLAS_H,
+                  u1 = (float)(made->x + made->w) / ATLAS_W, v1 = (float)(made->y + made->h) / ATLAS_H;
+            float u[4] = {u0, u1, u1, u0}, v[4] = {v0, v0, v1, v1};
+            const int ORDER[6] = {0, 1, 2, 0, 2, 3};
+            for (int i = 0; i < 6; i++) {
+                int which = ORDER[i];
+                add_corner(
+                    &(Vertex){corner[which].x + snap.x, corner[which].y + snap.y, 1, u[which], v[which], 0, 0, color});
+            }
+        }
+        cursor += made->advance + spacing * pixels_per_unit;
+        before = cp;
+    }
+}
+
+/** @brief Gets the typefaces and the texture of the letters ready. */
+bool letters_init(const char *const file[2]) {
+    atlas_upload = SDL_CreateGPUTransferBuffer(inside.device,
+        &(SDL_GPUTransferBufferCreateInfo){SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, ATLAS_W * ATLAS_H * 4, 0});
+    inside.letters = SDL_CreateGPUTexture(inside.device, &(SDL_GPUTextureCreateInfo){.type = SDL_GPU_TEXTURETYPE_2D,
+                                                             .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+                                                             .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER,
+                                                             .width = ATLAS_W,
+                                                             .height = ATLAS_H,
+                                                             .layer_count_or_depth = 1,
+                                                             .num_levels = 1});
+    atlas = SDL_malloc(ATLAS_W * ATLAS_H);
+    if (!atlas_upload || !inside.letters || !atlas) {
+        return false;
+    }
+    for (int i = 0; i < 2; i++) {
+        font_data[i] = file[i] ? asset_load(file[i], NULL) : NULL;
+        if (!font_data[i] || !stbtt_InitFont(&fonts[i], font_data[i], 0)) {
+            return SDL_SetError("Missing font: %s", file[i] ? file[i] : "none");
+        }
+        int x0, y0, x1, y1;
+        stbtt_GetCodepointBox(&fonts[i], 'H', &x0, &y0, &x1, &y1);
+        capital_height[i] = (float)y1;
+        em_ratio[i] = stbtt_ScaleForMappingEmToPixels(&fonts[i], 1.f) / stbtt_ScaleForPixelHeight(&fonts[i], 1.f);
+    }
+    return true;
+}
+
+/** @brief Before each picture: with another size of window, or with the texture nearly full, it starts again. */
+void letters_begin(void) {
+    if (pixels_per_unit != glyph_scale || atlas_full) {
+        glyph_scale = pixels_per_unit;
+        atlas_reset();
+    }
+}
+
+/** @brief Sends the letters that are new. */
+void letters_send(SDL_GPUCopyPass *copy) {
+    if (dirty_bottom <= dirty_top) {
+        return;
+    }
+    Uint8 *to = SDL_MapGPUTransferBuffer(inside.device, atlas_upload, true);
+    int rows = dirty_bottom - dirty_top;
+    for (size_t i = 0, n = (size_t)rows * ATLAS_W; to && i < n; i++) {
+        memset(to + i * 4, atlas[dirty_top * ATLAS_W + i], 4);
+    }
+    SDL_UnmapGPUTransferBuffer(inside.device, atlas_upload);
+    SDL_UploadToGPUTexture(copy, &(SDL_GPUTextureTransferInfo){atlas_upload, 0, ATLAS_W, rows},
+        &(SDL_GPUTextureRegion){.texture = inside.letters, .y = dirty_top, .w = ATLAS_W, .h = rows, .d = 1}, false);
+    dirty_top = ATLAS_H;
+    dirty_bottom = 0;
+}

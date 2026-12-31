@@ -1,0 +1,9 @@
+title = Instruments
+harp = Harp
+bass = Bass
+marimba = Marimba
+strings = Strings
+flute = Flute
+drums = Drums
+speed = Speed
+key = Key

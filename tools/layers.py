@@ -1,0 +1,38 @@
+"""What the engine promises, checked: each folder only uses what is under it, every function of a header is explained there, and there are
+no web addresses inside, because those belong to a game."""
+import pathlib
+import re
+import sys
+
+SRC = pathlib.Path(__file__).resolve().parent.parent / "src"
+CAN = {
+    "rules": {"rules"},
+    "platform": {"platform"},
+    "graphics": {"platform", "graphics"},
+    "audio": {"platform", "audio"},
+    "base": {"platform", "graphics", "audio", "base"},
+    "draw": {"platform", "graphics", "audio", "base", "draw"},
+    "run": {"platform", "graphics", "audio", "base", "draw", "run"},
+}
+bad = []
+for path in sorted(SRC.rglob("*.[ch]")):
+    name, text = path.relative_to(SRC).as_posix(), path.read_text(encoding="utf-8")
+    for other in re.findall(r'^#include "([^"]+)"', text, re.M):
+        if (SRC / other).exists() and other.split("/")[0] not in CAN[name.split("/")[0]]:
+            bad.append(f"{name} uses {other}")
+    for owner in re.findall(r'"(\w+)/inside\.h"', text):
+        if not name.startswith(owner + "/"):
+            bad.append(f"{name} uses {owner}/inside.h, which is only for that folder")
+    if re.search(r"https?://", text):
+        bad.append(f"{name} has a web address")
+    if name.endswith(".h"):
+        lines = text.splitlines()
+        for i, line in enumerate(lines):
+            starts = re.match(r"(?:static inline |extern )?[A-Za-z_][\w ]*[ *](\w+)\(", line)
+            if not starts:
+                continue
+            end = next(j for j in range(i, len(lines)) if re.search(r"[;{]", lines[j]))
+            if not any("///<" in l for l in lines[i : end + 1]) and not (i and lines[i - 1].rstrip().endswith("*/")):
+                bad.append(f"{name}:{i + 1} does not say what {starts[1]}() does")
+print("\n".join(bad) or "ok   the folders, the comments of the headers and no addresses")
+sys.exit(bool(bad))

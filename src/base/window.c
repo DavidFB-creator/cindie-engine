@@ -1,0 +1,103 @@
+/**
+ * @file window.c
+ * @brief The window, and where the sticks of the gamepads point.
+ */
+#include "base/window.h"
+#include "base/settings.h"
+#include "graphics/gfx.h"
+#include <SDL3/SDL.h>
+
+SDL_Window *main_window;
+TouchPad touch_pad;
+Vec2 test_stick[16];
+bool touch_plays;
+
+/** @brief Applies the window settings: full screen and sync. */
+void window_apply(void) {
+    SDL_SetWindowFullscreen(main_window, settings.fullscreen);
+    gfx_set_vsync(settings.vsync);
+}
+
+/** @brief See window.h. */
+float window_hz(void) {
+    const SDL_DisplayMode *m = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(main_window));
+    return m ? m->refresh_rate : 0;
+}
+
+/** Windows wakes up late: it is asked for this much before, in nanoseconds, and the rest is waited awake. */
+#define WAKE_NS 1000000ull
+
+/** @brief See window.h. The pictures are counted from the one before, so the average is exactly the limit. */
+void window_pace(void) {
+    static Uint64 due; // when the next picture is due
+    if (!settings.fps_limit) {
+        return;
+    }
+    double most = settings.fps_limit;
+    if (settings.vsync && SDL_fabs(most - window_hz()) < 1) {
+        most += 1; // the screen already sets the pace: two clocks almost alike would skip a picture now and then
+    }
+    Uint64 now = SDL_GetTicksNS(), step = (Uint64)(1e9 / most);
+    if (due > now && due - now <= step) {
+        if (due - now > WAKE_NS) {
+            SDL_DelayNS(due - now - WAKE_NS);
+        }
+        while (SDL_GetTicksNS() < due) {
+            SDL_CPUPauseInstruction();
+        }
+        due += step;
+    } else { // on time or late, and after a pause the lost ones are not made up for
+        due = now - due < step ? due + step : now + step;
+    }
+}
+
+/** @brief Where a stick points right now. */
+Vec2 input_stick(int dev) {
+    if (game_testing) {
+        return test_stick[dev & 15];
+    }
+    if (!dev && touch_pad.held) {
+        return (Vec2){touch_pad.x, touch_pad.y};
+    }
+    if (!dev) {
+        const bool *k = SDL_GetKeyboardState(NULL);
+        return (Vec2){(float)(k[SDL_SCANCODE_RIGHT] || k[SDL_SCANCODE_D]) - (k[SDL_SCANCODE_LEFT] || k[SDL_SCANCODE_A]),
+            (float)(k[SDL_SCANCODE_DOWN] || k[SDL_SCANCODE_S]) - (k[SDL_SCANCODE_UP] || k[SDL_SCANCODE_W])};
+    }
+    SDL_Gamepad *pad = SDL_GetGamepadFromID((SDL_JoystickID)dev);
+    if (!pad) {
+        return (Vec2){0, 0};
+    }
+    Vec2 v = {SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX) / 32767.f,
+        SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY) / 32767.f};
+    if (v.x * v.x + v.y * v.y < .05f) { // a stick at rest is never exactly in the middle
+        v = (Vec2){(float)SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT) -
+                       SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT),
+            (float)SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN) -
+                SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP)};
+    }
+    return v;
+}
+
+/**
+ * @brief The same, for the games in which one aims by dragging and shoots by letting go. A keyboard only has eight
+ *   directions, and
+ * always with all the strength: here its keys move the aim little by little, and it is let go with all of them up.
+ */
+Vec2 input_aim(int dev, float dt) {
+    static Vec2 at;
+    Vec2 v = input_stick(dev);
+    if (dev || touch_pad.held || game_testing) {
+        return v;
+    }
+    if (!v.x && !v.y) {
+        return at = (Vec2){0, 0};
+    }
+    at.x += v.x * dt * 1.1f;
+    at.y += v.y * dt * 1.1f;
+    float far = SDL_sqrtf(at.x * at.x + at.y * at.y);
+    if (far > 1) {
+        at = (Vec2){at.x / far, at.y / far};
+    }
+    return far < .25f ? (Vec2){v.x * .25f, v.y * .25f} : at;
+}

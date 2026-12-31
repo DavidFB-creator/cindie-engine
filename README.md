@@ -1,0 +1,158 @@
+<p align="center">
+  <img src="docs/banner.png" alt="C-Indie Engine: a small 2D engine in C, for indie games" width="100%">
+</p>
+
+<p align="center">
+  <b>A small 2D game engine in C, for indie games that open on any computer.</b><br>
+  Native, light, easy to read, and made so that both people and AI agents can work with it.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2F9FD0"></a>
+  <img alt="Language: C17" src="https://img.shields.io/badge/C-17-35B98A">
+  <img alt="Platforms: Windows and Linux" src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-FF6B45">
+  <a href="CONTRIBUTING.md"><img alt="Pull requests welcome" src="https://img.shields.io/badge/PRs-welcome-FFC94D"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/guide.md">Guide</a> ·
+  <a href="#examples">Examples</a> ·
+  <a href="#where-it-is-going">Roadmap</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
+<p align="center">
+  <img src="docs/effects.png" alt="Ten stamps with effects: shine, hologram, metal, burn, glow, outline, flash, gray and flag" width="90%">
+</p>
+
+> [!NOTE]
+> This is version 0.1: it works, but it is young, and names can still change.
+
+## Highlights
+
+- **You write a function, and it is a game.** It is called once per picture: what happens and what is drawn, together. There are no objects to create, no scenes to register and nothing to free.
+- **Sharp at any size.** Shapes and letters are drawn as geometry, always in a space of 1280 × 720, whatever the window is.
+- **Images that feel like objects.** Tilt them in 3D, and make them shine, burn, glow or turn into a hologram. With a *layer*, so can anything that you draw.
+- **Effects for the whole screen.** Bloom, an old television, blur, grain, screen shake. When they are off, they cost nothing.
+- **Three kinds of sound, together.** WAV for effects, Ogg for songs, and scores played live with instruments, that can speed up, change key or lose their drums while you play.
+- **One interface for everything.** The same button works with mouse, keyboard, gamepad and touch.
+- **It opens on old computers.** Direct3D 12 in its oldest format, Vulkan when that is not there and, on Linux, even without a graphics card.
+- **It tests itself.** Any game can press its own keys and save what is seen and what is heard, without opening a window. The same command always gives the same result.
+
+## Quick start
+
+You need GCC, CMake, Ninja and Python 3. On Windows, [MSYS2](https://www.msys2.org) brings the first three, and the Windows SDK the compiler of shaders. On Linux, see [what SDL needs](docs/guide.md#what-it-needs).
+
+```sh
+git clone --recurse-submodules --shallow-submodules https://github.com/DavidFB-creator/cindie-engine
+cd cindie-engine
+python tools/new_game.py ../my-game "My game"
+cd ../my-game
+```
+
+| Windows | Linux |
+|---|---|
+| `cmake --preset default` | `cmake --preset linux` |
+| `cmake --build --preset default` | `cmake --build --preset linux` |
+| `build\game\game.exe` | `./build/linux/game/game` |
+
+That is already a game, with a window, buttons, sound, music and three languages. All of it is in one file, `main.c`, waiting for you to change it.
+
+## What it looks like
+
+```c
+#include "draw/ui.h"
+#include "graphics/images.h"
+#include "run/engine.h"
+#include <SDL3/SDL_main.h>
+
+static Image card;
+
+static void start(void) {
+    card = image_load("art/card.png", false);
+}
+
+// Once per picture: what happens, and what is drawn.
+static void frame(void) {
+    float tilt = (input.mouse.x - 640) / 900;
+    image_draw_as(card, (Rect){540, 140, 200, 280}, (ImageStyle){.effect = EFFECT_HOLO, .tilt_x = tilt});
+
+    if (ui_button(1, (Rect){540, 480, 200, 72}, 18, COLOR_ORANGE, COLOR_WHITE, 24, "Quit", 1)) {
+        game_quit = true;
+    }
+}
+
+static const Game GAME = {
+    .name = "My game",
+    .id = "dev.example.mygame",
+    .gfx = {.font = {"fonts/Archivo-SemiBold.ttf", "fonts/Archivo-ExtraBold.ttf"}},
+    .start = start,
+    .frame = frame,
+};
+
+int main(int argc, char **argv) {
+    return engine_run(&GAME, argc, argv);
+}
+```
+
+Names say what they are about from the first word: `draw_`, `text_`, `image_`, `transform_`, `ui_`, `sound_`, `music_`, `settings_`. The [guide](docs/guide.md) goes through all of them.
+
+## Examples
+
+| | |
+|---|---|
+| <img src="docs/hello.png" alt="A window with a title, four buttons and confetti over some hills"> | <img src="docs/music.png" alt="Six round musicians and a marimba"> |
+| **[hello](examples/hello)**: the smallest game with everything. New games start from here. | **[music](examples/music)**: a score of 4 KB played by six musicians. Send them away, speed them up, and play along. |
+
+[**effects**](examples/effects) is the one at the top of this page. To build them, use the same two commands in the folder of the engine; they come out in `build/examples`.
+
+## How heavy it is
+
+Measured with the examples at 1280 × 720, without a limit of pictures per second.
+
+| | hello | effects | effects, with an old TV and bloom | music |
+|---|---|---|---|---|
+| Windows, RTX 4060 Ti, Direct3D 12 | 1,694 fps | 1,687 fps | | 915 fps |
+| Linux, **without a graphics card**: everything on an i7-12700K | 311 fps | 146 fps | 72 fps | 81 fps |
+
+A game is one program of 4.4 MB, plus its own files, and takes about 160 MB of memory. An older computer will give less, so run `--bench` on the slowest one that you have.
+
+## Made for people, and for AI agents
+
+An agent can build a game here without ever seeing a window, because everything that it needs is text or a file:
+
+- [`AGENTS.md`](AGENTS.md) has the rules, the units and where to look for each thing.
+- Every function is explained in its header, and the build fails if one is not.
+- `--keys` plays, `--shot` saves what is seen, and `--sound` what is heard.
+
+```sh
+game --keys "0.5:right,1:ok" --shot after.png --sound after.wav --at 3
+```
+
+## Where it is going
+
+The core stays small. What only some games need will be a module that each game turns on.
+
+- [x] Shapes, text, images, layers and effects
+- [x] Effects, recorded songs, and scores with instruments
+- [x] Windows and Linux
+- [ ] A door for agents (MCP): start the game, play it, move anything, change the world, and show somebody a preview
+- [ ] Sprites with animation, particles, tile maps and a camera
+- [ ] Module: physics
+- [ ] Module: phones as gamepads, with a QR code
+- [ ] Module: playing online
+- [ ] Module: 3D
+- [ ] macOS, Android and iOS
+
+## Contributing
+
+Ideas, bugs and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how, and it is short.
+
+## Thanks
+
+To [SDL](https://github.com/libsdl-org/SDL) and [stb](https://github.com/nothings/stb), which are all that this is built on, and to [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), whose free instruments play in the examples. The licences are in [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## License
+
+[MIT](LICENSE): do what you want with it, also games that you sell.

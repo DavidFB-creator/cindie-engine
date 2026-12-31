@@ -1,0 +1,307 @@
+/**
+ * @file input.c
+ * @brief Mouse, keyboard, gamepads and fingers. The same buttons can be used with any of them.
+ */
+#include "run/input.h"
+#include "base/settings.h"
+#include "base/window.h"
+#include "draw/ui.h"
+#include <stdlib.h>
+#include <string.h>
+
+/** @brief The stick of a gamepad, which gives steps while it is held. */
+typedef struct {
+    int dev; ///< which gamepad, or 0 if this place is free
+    int x; ///< where it is held: -1, 0 or 1
+    int y; ///< the same, downwards
+    float t; ///< seconds until the next step
+} Hold;
+
+static Hold holds[8]; ///< each gamepad has its own
+static const Game *game; ///< the one that is running
+static bool finger_gone; ///< the finger that works as a mouse has just been lifted
+
+void input_game(const Game *g) {
+    game = g;
+}
+
+/** @brief The place of a gamepad among those that are held; the first one if there are too many. */
+static Hold *hold_of(int dev) {
+    Hold *free_ = NULL;
+    for (size_t i = 0; i < SDL_arraysize(holds); i++) {
+        if (holds[i].dev == dev) {
+            return &holds[i];
+        }
+        free_ = !free_ && !holds[i].x && !holds[i].y ? &holds[i] : free_;
+    }
+    free_ = free_ ? free_ : holds;
+    *free_ = (Hold){.dev = dev};
+    return free_;
+}
+
+/**
+ * @brief A step: the game can use it, and otherwise it moves the selection.
+ * @param dev the gamepad, or 0 for the keyboard
+ * @param x -1, 0 or 1
+ * @param y -1, 0 or 1
+ */
+static void step(int dev, int x, int y) {
+    if (game->on_step && game->on_step(dev, x, y)) {
+        return;
+    }
+    input.step_x = x ? x : input.step_x;
+    input.step_y = y ? y : input.step_y;
+}
+
+void input_clear(void) {
+    input.ok = input.back = input.pause = input.click = input.right_click = input.mouse_up = input.mouse_moved = false;
+    input.wheel = 0;
+    input.step_x = input.step_y = 0;
+}
+
+/** @brief A key goes down. */
+static void on_key(const SDL_KeyboardEvent *key) {
+    SDL_Keycode k = key->key;
+    if (k == SDLK_F11 || (k == SDLK_RETURN && (key->mod & SDL_KMOD_ALT))) {
+        if (!key->repeat) {
+            settings.fullscreen = !settings.fullscreen;
+            window_apply();
+            settings_save();
+        }
+        return;
+    }
+    if (game->on_key && game->on_key(key)) {
+        return;
+    }
+    if (k == SDLK_LEFT || k == SDLK_RIGHT) {
+        step(0, k == SDLK_LEFT ? -1 : 1, 0);
+    } else if (k == SDLK_UP || k == SDLK_DOWN) {
+        step(0, 0, k == SDLK_UP ? -1 : 1);
+    } else if (key->repeat) {
+        return;
+    } else if (k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_SPACE) {
+        input.ok = true;
+    } else if (k == SDLK_ESCAPE || k == SDLK_AC_BACK) {
+        input.back = true;
+    }
+}
+
+/** @brief A button of a gamepad goes down. */
+static void on_button(int dev, int button) {
+    if (game->on_pad_button && game->on_pad_button(dev, button)) {
+        return;
+    }
+    switch (button) {
+        case SDL_GAMEPAD_BUTTON_SOUTH:
+            input.ok = true;
+            break;
+        case SDL_GAMEPAD_BUTTON_EAST:
+            input.back = true;
+            break;
+        case SDL_GAMEPAD_BUTTON_START:
+            input.pause = true;
+            break;
+        case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
+            step(dev, -1, 0);
+            break;
+        case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
+            step(dev, 1, 0);
+            break;
+        case SDL_GAMEPAD_BUTTON_DPAD_UP:
+            step(dev, 0, -1);
+            break;
+        case SDL_GAMEPAD_BUTTON_DPAD_DOWN:
+            step(dev, 0, 1);
+            break;
+        default:
+            break;
+    }
+}
+
+/** @brief The left stick, which works as a d-pad. */
+static void on_axis(const SDL_GamepadAxisEvent *a) {
+    if (a->axis != SDL_GAMEPAD_AXIS_LEFTX && a->axis != SDL_GAMEPAD_AXIS_LEFTY) {
+        return;
+    }
+    int v = a->value > 18000 ? 1 : a->value < -18000 ? -1 : 0;
+    bool across = a->axis == SDL_GAMEPAD_AXIS_LEFTX;
+    Hold *h = hold_of((int)a->which);
+    int *held = across ? &h->x : &h->y;
+    if (v == *held) {
+        return;
+    }
+    *held = v;
+    h->t = .38f;
+    if (v) {
+        step(h->dev, across ? v : 0, across ? 0 : v);
+    }
+}
+
+void input_repeat(float dt) {
+    for (size_t i = 0; i < SDL_arraysize(holds); i++) {
+        Hold *h = &holds[i];
+        if ((h->x || h->y) && (h->t -= dt) < 0) {
+            h->t = .13f;
+            step(h->dev, h->x, h->y);
+        }
+    }
+}
+
+/** @brief A finger while playing: the stick on the left and the button on the right, both at the same time. */
+static void on_finger(Uint32 type, const SDL_TouchFingerEvent *f) {
+    float x = f->x * view_area.w + view_area.x, y = f->y * view_area.h + view_area.y;
+    TouchResult did = {0};
+    if (type == SDL_EVENT_FINGER_DOWN) {
+        if (touch_plays && !ui_covered()) {
+            did = touch_down(&touch_pad, (long long)f->fingerID, x, y);
+        }
+    } else if (type == SDL_EVENT_FINGER_MOTION) {
+        did = touch_move(&touch_pad, (long long)f->fingerID, x, y);
+    } else {
+        did = touch_up(&touch_pad, (long long)f->fingerID);
+    }
+    if (did.step_x || did.step_y) {
+        step(0, did.step_x, did.step_y);
+    }
+    if (did.press && type != SDL_EVENT_FINGER_CANCELED) {
+        input.ok = true;
+    }
+}
+
+/** @brief A button of the mouse, or the first finger, which works as one. */
+static void on_mouse(const SDL_MouseButtonEvent *b, bool down) {
+    if (b->button == SDL_BUTTON_RIGHT) {
+        input.right_click = input.right_click || down;
+    }
+    if (b->button != SDL_BUTTON_LEFT) {
+        return;
+    }
+    input.mouse_down = down;
+    if (down) {
+        input.click = true;
+        input.using_finger = b->which == SDL_TOUCH_MOUSEID;
+    } else {
+        input.mouse_up = true;
+        finger_gone = b->which == SDL_TOUCH_MOUSEID;
+    }
+}
+
+bool input_event(const SDL_Event *e) {
+    input.now_ms = (double)e->common.timestamp / 1e6;
+    switch (e->type) {
+        case SDL_EVENT_QUIT:
+            return false;
+        case SDL_EVENT_MOUSE_MOTION: {
+            float d = SDL_GetWindowPixelDensity(main_window);
+            input.mouse = gfx_from_window(e->motion.x * d, e->motion.y * d);
+            input.mouse_moved = true;
+            input.using_finger = e->motion.which == SDL_TOUCH_MOUSEID;
+            if (!input.using_finger) {
+                SDL_ShowCursor();
+            }
+            break;
+        }
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            on_mouse(&e->button, e->type == SDL_EVENT_MOUSE_BUTTON_DOWN);
+            break;
+        case SDL_EVENT_MOUSE_WHEEL:
+            input.wheel += e->wheel.y;
+            break;
+        case SDL_EVENT_FINGER_DOWN:
+        case SDL_EVENT_FINGER_MOTION:
+        case SDL_EVENT_FINGER_UP:
+        case SDL_EVENT_FINGER_CANCELED:
+            on_finger(e->type, &e->tfinger);
+            break;
+        case SDL_EVENT_KEY_DOWN:
+            on_key(&e->key);
+            break;
+        case SDL_EVENT_AUDIO_DEVICE_ADDED: // such as the television, when the game was already open
+            audio_plugged();
+            break;
+        case SDL_EVENT_GAMEPAD_ADDED:
+            SDL_OpenGamepad(e->gdevice.which);
+            break;
+        case SDL_EVENT_GAMEPAD_REMOVED:
+            *hold_of((int)e->gdevice.which) = (Hold){0}; // if it was held, it does not go on for ever
+            SDL_CloseGamepad(SDL_GetGamepadFromID(e->gdevice.which));
+            if (game->on_pad_removed) {
+                game->on_pad_removed((int)e->gdevice.which);
+            }
+            break;
+        case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+            on_button((int)e->gbutton.which, e->gbutton.button);
+            SDL_HideCursor();
+            break;
+        case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+            on_axis(&e->gaxis);
+            break;
+        default:
+            break;
+    }
+    return true;
+}
+
+void input_before(void) {
+    touch_time(&touch_pad, input.dt);
+    if (finger_gone) { // nothing is left under it, so nothing is left lit up
+        finger_gone = false;
+        input.mouse = (Vec2){-999, -999};
+    }
+}
+
+/**
+ * @brief One thing of a test: ok, back, pause, left, right, up, down, move=X=Y, click=X=Y or stickN=X=Y.
+ * @param what it, which goes on until a comma
+ * @param n how many letters
+ */
+static void act(const char *what, size_t n) {
+    static const struct {
+        const char *name;
+        int x, y;
+    } WAY[] = {{"left", -1, 0}, {"right", 1, 0}, {"up", 0, -1}, {"down", 0, 1}};
+
+    float x = 0, y = 0;
+    const char *at = memchr(what, '=', n);
+    if (at) {
+        char *e;
+        x = strtof(at + 1, &e);
+        y = *e == '=' ? strtof(e + 1, NULL) : 0;
+    }
+    if (n == 2 && !strncmp(what, "ok", 2)) {
+        input.ok = true;
+    } else if (n == 4 && !strncmp(what, "back", 4)) {
+        input.back = true;
+    } else if (n == 5 && !strncmp(what, "pause", 5)) {
+        input.pause = true;
+    } else if (at && !strncmp(what, "stick", 5)) {
+        test_stick[SDL_atoi(what + 5) & 15] = (Vec2){x, y};
+    } else if (at && (!strncmp(what, "move=", 5) || !strncmp(what, "click=", 6))) {
+        input.mouse = (Vec2){x, y};
+        input.mouse_moved = true;
+        if (*what == 'c') {
+            input.click = input.mouse_up = true;
+        }
+    }
+    for (size_t i = 0; i < SDL_arraysize(WAY); i++) {
+        if (strlen(WAY[i].name) == n && !strncmp(what, WAY[i].name, n)) {
+            step(0, WAY[i].x, WAY[i].y);
+        }
+    }
+}
+
+void input_script(const char *s, float t0, float t1) {
+    while (s && *s) {
+        char *e;
+        float t = strtof(s, &e);
+        if (*e != ':') {
+            return;
+        }
+        const char *what = e + 1, *next = strchr(what, ',');
+        if (t >= t0 && t < t1) {
+            act(what, next ? (size_t)(next - what) : strlen(what));
+        }
+        s = next ? next + 1 : NULL;
+    }
+}

@@ -1,0 +1,48 @@
+name: Build
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run: { shell: "msys2 {0}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true }
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-python
+      - run: cmake --preset default
+      - run: cmake --build --preset default
+      - run: ctest --preset default
+  linux:
+    name: Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true }
+      - name: What SDL needs, and a graphics card made of software
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build glslang-tools mesa-vulkan-drivers xvfb libasound2-dev libpulse-dev libwayland-dev wayland-protocols libxkbcommon-dev libdecor-0-dev libegl-dev libdrm-dev libgbm-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev
+      - run: cmake --preset linux
+      - run: cmake --build --preset linux
+      - run: ctest --preset linux
+      - name: Look at the examples
+        run: |
+          mkdir seen
+          for e in hello effects music; do
+            xvfb-run -a build/linux/examples/$e/$e/$e --shot "$PWD/seen/$e.png" --sound "$PWD/seen/$e.wav" --at 3 --keys "0.8:ok"
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: seen, path: seen }

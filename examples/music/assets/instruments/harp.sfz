@@ -1,0 +1,8 @@
+// harp: VSCO 2 Community Edition, CC0 1.0
+<global> ampeg_release=1.6
+<region> sample=harp/48.wav lokey=0 hikey=51 pitch_keycenter=48 tune=3
+<region> sample=harp/55.wav lokey=52 hikey=58 pitch_keycenter=55 tune=7
+<region> sample=harp/62.wav lokey=59 hikey=65 pitch_keycenter=62 tune=12
+<region> sample=harp/69.wav lokey=66 hikey=72 pitch_keycenter=69 tune=10
+<region> sample=harp/76.wav lokey=73 hikey=79 pitch_keycenter=76 tune=11
+<region> sample=harp/83.wav lokey=80 hikey=127 pitch_keycenter=83 tune=8

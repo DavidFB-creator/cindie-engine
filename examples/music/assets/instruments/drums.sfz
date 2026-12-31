@@ -1,0 +1,10 @@
+// drums: VSCO 2 Community Edition, CC0 1.0
+<global> loop_mode=one_shot
+<region> sample=drums/kick1.wav key=36 seq_length=2 seq_position=1
+<region> sample=drums/kick2.wav key=36 seq_length=2 seq_position=2
+<region> sample=drums/claves1.wav key=37 seq_length=2 seq_position=1
+<region> sample=drums/claves2.wav key=37 seq_length=2 seq_position=2
+<region> sample=drums/tambourine1.wav key=54 seq_length=2 seq_position=1
+<region> sample=drums/tambourine2.wav key=54 seq_length=2 seq_position=2
+<region> sample=drums/conga1.wav key=62 seq_length=2 seq_position=1
+<region> sample=drums/conga2.wav key=62 seq_length=2 seq_position=2

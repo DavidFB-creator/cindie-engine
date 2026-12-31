@@ -1,0 +1,9 @@
+title = Instrumentos
+harp = Arpa
+bass = Bajo
+marimba = Marimba
+strings = Cuerdas
+flute = Flauta
+drums = Percusión
+speed = Velocidad
+key = Tono

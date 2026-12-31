@@ -1,0 +1,6 @@
+// strings: VSCO 2 Community Edition, CC0 1.0
+<global> ampeg_attack=0.35 ampeg_release=0.9
+<region> sample=strings/50.wav lokey=0 hikey=53 pitch_keycenter=50 tune=1 loop_mode=loop_continuous loop_start=37049 loop_end=105599
+<region> sample=strings/57.wav lokey=54 hikey=61 pitch_keycenter=57 tune=0 loop_mode=loop_continuous loop_start=41643 loop_end=105599
+<region> sample=strings/65.wav lokey=62 hikey=68 pitch_keycenter=65 tune=0 loop_mode=loop_continuous loop_start=45037 loop_end=105599
+<region> sample=strings/72.wav lokey=69 hikey=127 pitch_keycenter=72 tune=0 loop_mode=loop_continuous loop_start=35619 loop_end=105599

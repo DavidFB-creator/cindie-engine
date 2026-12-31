@@ -1,0 +1,339 @@
+/**
+ * @file gfx.c
+ * @brief The graphics card, and each picture from beginning to end. What is drawn is in the other files of this folder.
+ */
+#include "graphics/gfx.h"
+#include "graphics/inside.h"
+#include <stddef.h>
+// the shaders, already compiled: for Vulkan always and, on Windows, also for Direct3D 12
+#include "draw_pixels_vulkan.h"
+#include "draw_vertex_vulkan.h"
+#include "screen_pixels_vulkan.h"
+#ifdef SDL_PLATFORM_WINDOWS
+/** How the files of Direct3D 12 call a byte. */
+typedef unsigned char BYTE;
+#include "draw_pixels.h"
+#include "draw_vertex.h"
+#include "screen_pixels.h"
+/** The formats in which the shaders are. */
+#define SHADER_FORMATS (SDL_GPU_SHADERFORMAT_DXBC | SDL_GPU_SHADERFORMAT_SPIRV)
+/** One of the shaders, for the graphics in use. */
+#define SHADER(name) (direct3d ? (Code){name, sizeof name} : (Code){name##_vulkan, sizeof name##_vulkan})
+#else
+/** The formats in which the shaders are. */
+#define SHADER_FORMATS SDL_GPU_SHADERFORMAT_SPIRV
+/** One of the shaders, for the graphics in use. */
+#define SHADER(name) ((Code){name##_vulkan, sizeof name##_vulkan})
+#endif
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "stb_image_write.h"
+
+Rect view_area;
+float pixels_per_unit = 1;
+static SDL_Window *window; ///< where it is shown
+static SDL_GPUGraphicsPipeline *draw_pipelines[ON_COUNT][2]; ///< to draw; the second ones give light
+static SDL_GPUGraphicsPipeline *screen_pipelines[ON_COUNT][2]; ///< for the effects of the screen; the second ones add
+static SDL_GPUSampler *samplers[2]; ///< how a texture is read: smoothly, and with its pixels seen
+static bool direct3d; ///< it is Direct3D 12, and not Vulkan
+static int lost; ///< pictures in a row that the graphics card has not taken
+
+/** @brief How the colours that arrive join those that were there. */
+typedef enum { JOIN_REPLACE, JOIN_COVER, JOIN_ADD } Join;
+
+/** @brief A shader, already compiled. */
+typedef struct {
+    const void *bytes; ///< what it is
+    size_t size; ///< how many bytes
+} Code;
+
+/**
+ * @brief Creates a program for the graphics card.
+ * @param code the shader
+ * @param textures how many it reads, or -1 if it is the one for vertices
+ * @return the program
+ */
+static SDL_GPUShader *shader(Code code, int textures) {
+    bool for_pixels = textures >= 0;
+    SDL_GPUShaderCreateInfo info = {.code = code.bytes,
+        .code_size = code.size,
+        .entrypoint = !direct3d    ? "main"
+                      : for_pixels ? "ps_main"
+                                   : "vs_main",
+        .format = direct3d ? SDL_GPU_SHADERFORMAT_DXBC : SDL_GPU_SHADERFORMAT_SPIRV,
+        .stage = for_pixels ? SDL_GPU_SHADERSTAGE_FRAGMENT : SDL_GPU_SHADERSTAGE_VERTEX,
+        .num_samplers = for_pixels ? (Uint32)textures : 0,
+        .num_uniform_buffers = 1};
+    return SDL_CreateGPUShader(inside.device, &info);
+}
+
+/** @brief Prepares a way of drawing: with which programs, on which format and how the colours join. */
+static SDL_GPUGraphicsPipeline *make_pipeline(
+    SDL_GPUShader *vertex, SDL_GPUShader *pixels, SDL_GPUTextureFormat format, Join join) {
+    const SDL_GPUVertexAttribute PARTS[4] = {{0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, offsetof(Vertex, x)},
+        {1, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(Vertex, u)},
+        {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(Vertex, across)},
+        {3, 0, SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM, offsetof(Vertex, color)}};
+    SDL_GPUVertexBufferDescription buffer = {0, sizeof(Vertex), SDL_GPU_VERTEXINPUTRATE_VERTEX, 0};
+    SDL_GPUBlendFactor rest = join == JOIN_ADD ? SDL_GPU_BLENDFACTOR_ONE : SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+    SDL_GPUColorTargetDescription target = {.format = format,
+        .blend_state = {.enable_blend = join != JOIN_REPLACE,
+            .src_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE,
+            .dst_color_blendfactor = rest,
+            .color_blend_op = SDL_GPU_BLENDOP_ADD,
+            // light does not cover: in a layer, what is behind is still seen through it
+            .src_alpha_blendfactor = join == JOIN_ADD ? SDL_GPU_BLENDFACTOR_ZERO : SDL_GPU_BLENDFACTOR_ONE,
+            .dst_alpha_blendfactor = rest,
+            .alpha_blend_op = SDL_GPU_BLENDOP_ADD}};
+    return SDL_CreateGPUGraphicsPipeline(
+        inside.device, &(SDL_GPUGraphicsPipelineCreateInfo){.vertex_shader = vertex,
+                           .fragment_shader = pixels,
+                           .vertex_input_state = {&buffer, 1, PARTS, 4},
+                           .rasterizer_state = {.enable_depth_clip = true},
+                           .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
+                           .target_info = {.color_target_descriptions = &target, .num_color_targets = 1}});
+}
+
+/** @brief Prepares all the ways of drawing. */
+static bool make_pipelines(void) {
+    const SDL_GPUTextureFormat FORMATS[ON_COUNT] = {
+        SDL_GetGPUSwapchainTextureFormat(inside.device, window), OWN_FORMAT, SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT};
+    SDL_GPUShader *vertex = shader(SHADER(draw_vertex), -1), *draw = shader(SHADER(draw_pixels), 1),
+                  *screen = shader(SHADER(screen_pixels), 2);
+    bool ok = vertex && draw && screen;
+    for (int on = 0; ok && on < ON_COUNT; on++) {
+        for (int add = 0; ok && add < 2; add++) {
+            screen_pipelines[on][add] = make_pipeline(vertex, screen, FORMATS[on], add ? JOIN_ADD : JOIN_REPLACE);
+            ok = screen_pipelines[on][add];
+            if (ok && on != ON_LIGHT) { // the game is never drawn there
+                draw_pipelines[on][add] = make_pipeline(vertex, draw, FORMATS[on], add ? JOIN_ADD : JOIN_COVER);
+                ok = draw_pipelines[on][add];
+            }
+        }
+    }
+    SDL_ReleaseGPUShader(inside.device, vertex);
+    SDL_ReleaseGPUShader(inside.device, draw);
+    SDL_ReleaseGPUShader(inside.device, screen);
+    return ok;
+}
+
+/** @brief The way of drawing on the window or on OWN_FORMAT. */
+SDL_GPUGraphicsPipeline *pipeline_for(bool own, bool add) {
+    return draw_pipelines[own ? ON_OWN : ON_WINDOW][add];
+}
+
+/** @brief The way of putting the effects of the screen. */
+SDL_GPUGraphicsPipeline *pipeline_screen(int on, bool add) {
+    return screen_pipelines[on][add];
+}
+
+/** @brief How a texture is read. */
+SDL_GPUSampler *sampler_for(bool pixelated) {
+    return samplers[pixelated];
+}
+
+/** @brief Creates a texture that can be drawn on. */
+SDL_GPUTexture *texture_to_draw_on(SDL_GPUTextureFormat format, int width, int height) {
+    return SDL_CreateGPUTexture(
+        inside.device, &(SDL_GPUTextureCreateInfo){.type = SDL_GPU_TEXTURETYPE_2D,
+                           .format = format,
+                           .usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER,
+                           .width = (Uint32)width,
+                           .height = (Uint32)height,
+                           .layer_count_or_depth = 1,
+                           .num_levels = 1});
+}
+
+/** @brief Turns vertical sync on or off. */
+bool gfx_set_vsync(bool on) {
+    SDL_GPUPresentMode m = SDL_GPU_PRESENTMODE_VSYNC;
+    if (!on) {
+        m = SDL_WindowSupportsGPUPresentMode(inside.device, window, SDL_GPU_PRESENTMODE_IMMEDIATE)
+                ? SDL_GPU_PRESENTMODE_IMMEDIATE
+            : SDL_WindowSupportsGPUPresentMode(inside.device, window, SDL_GPU_PRESENTMODE_MAILBOX)
+                ? SDL_GPU_PRESENTMODE_MAILBOX
+                : m;
+    }
+    return SDL_SetGPUSwapchainParameters(inside.device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, m);
+}
+
+/**
+ * @brief Opens the graphics card, asking for as little as possible: old ones are also good enough for this.
+ *
+ * On Windows, SDL tries Direct3D 12 first, and then Vulkan. With SDL_GPU_DRIVER=vulkan, only the second one.
+ * @return NULL if there is no way; SDL_GetError() says why
+ */
+static SDL_GPUDevice *open_card(void) {
+    SDL_PropertiesID ask = SDL_CreateProperties();
+    SDL_SetBooleanProperty(ask, SDL_PROP_GPU_DEVICE_CREATE_DEBUGMODE_BOOLEAN, false);
+    SDL_SetBooleanProperty(ask, SDL_PROP_GPU_DEVICE_CREATE_VERBOSE_BOOLEAN, false);
+    SDL_SetBooleanProperty(ask, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_SPIRV_BOOLEAN, true);
+    SDL_SetBooleanProperty(
+        ask, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_DXBC_BOOLEAN, SHADER_FORMATS & SDL_GPU_SHADERFORMAT_DXBC);
+    // Intel cards of 2013 and 2014
+    SDL_SetBooleanProperty(ask, SDL_PROP_GPU_DEVICE_CREATE_D3D12_ALLOW_FEWER_RESOURCE_SLOTS_BOOLEAN, true);
+    // what is not used does not have to be there
+    SDL_SetBooleanProperty(ask, SDL_PROP_GPU_DEVICE_CREATE_FEATURE_CLIP_DISTANCE_BOOLEAN, false);
+    SDL_SetBooleanProperty(ask, SDL_PROP_GPU_DEVICE_CREATE_FEATURE_DEPTH_CLAMPING_BOOLEAN, false);
+    SDL_SetBooleanProperty(ask, SDL_PROP_GPU_DEVICE_CREATE_FEATURE_INDIRECT_DRAW_FIRST_INSTANCE_BOOLEAN, false);
+    SDL_SetBooleanProperty(ask, SDL_PROP_GPU_DEVICE_CREATE_FEATURE_ANISOTROPY_BOOLEAN, false);
+    SDL_GPUDevice *card = SDL_CreateGPUDeviceWithProperties(ask);
+    SDL_DestroyProperties(ask);
+    return card;
+}
+
+/** @brief Gets the graphics card and everything else ready. */
+bool gfx_init(SDL_Window *main, const GfxSetup *setup) {
+    window = main;
+    inside.device = open_card();
+    if (!inside.device || !SDL_ClaimWindowForGPUDevice(inside.device, main)) {
+        return false;
+    }
+    direct3d = (SDL_GetGPUShaderFormats(inside.device) & SDL_GPU_SHADERFORMAT_DXBC) != 0;
+    SDL_SetGPUAllowedFramesInFlight(inside.device, 1); // nothing waits in a queue: what is drawn is the latest
+    for (int i = 0; i < 2; i++) {
+        SDL_GPUFilter filter = i ? SDL_GPU_FILTER_NEAREST : SDL_GPU_FILTER_LINEAR;
+        samplers[i] = SDL_CreateGPUSampler(
+            inside.device, &(SDL_GPUSamplerCreateInfo){.min_filter = filter,
+                               .mag_filter = filter,
+                               .mipmap_mode = i ? SDL_GPU_SAMPLERMIPMAPMODE_NEAREST : SDL_GPU_SAMPLERMIPMAPMODE_LINEAR,
+                               .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+                               .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+                               .max_lod = 1000});
+    }
+    return samplers[0] && samplers[1] && make_pipelines() &&
+           batches_init(setup->triangles > 0 ? setup->triangles : DEFAULT_TRIANGLES) && letters_init(setup->font);
+}
+
+/** @brief The graphics card, for SDL. */
+SDL_GPUDevice *gfx_device(void) {
+    return inside.device;
+}
+
+/** @brief How many vertices the last picture had. */
+int gfx_vertices(void) {
+    return batches_vertices();
+}
+
+/** @brief Gives everything back: closing the graphics card frees all that it had. */
+void gfx_quit(void) {
+    if (inside.device) {
+        SDL_WaitForGPUIdle(inside.device);
+        SDL_ReleaseWindowFromGPUDevice(inside.device, window);
+        SDL_DestroyGPUDevice(inside.device);
+        inside.device = NULL;
+    }
+}
+
+/** @brief Waits until another picture can be drawn: whatever the player does meanwhile is in the next one. */
+void gfx_wait(void) {
+    if (!SDL_WaitForGPUSwapchain(inside.device, window)) {
+        lost++;
+    }
+}
+
+/** @brief Has the graphics card stopped answering, for example because its driver has been updated? */
+bool gfx_lost(void) {
+    return lost > 90;
+}
+
+/**
+ * @brief Is the graphics card still there? It is asked for something very small before each picture: if it has gone, SDL
+ * does not notice until it is in the middle of drawing, and then the whole program closes.
+ * @return false if nothing can be drawn now
+ */
+static bool answers(void) {
+    SDL_GPUBuffer *b = inside.device ? SDL_CreateGPUBuffer(inside.device,
+                                           &(SDL_GPUBufferCreateInfo){.usage = SDL_GPU_BUFFERUSAGE_VERTEX, .size = 64})
+                                     : NULL;
+    if (inside.device && !b) {
+        lost += 40; // three times, so that it is not for a moment without memory
+        return false;
+    }
+    if (b) {
+        SDL_ReleaseGPUBuffer(inside.device, b);
+    }
+    return true;
+}
+
+/** @brief What time it is, and whether things can move on their own. */
+void gfx_moment(float time, bool calm) {
+    inside.time = time;
+    inside.calm = calm;
+}
+
+/** @brief Starts a picture, and works out the scale so that 1280 x 720 fits. */
+bool gfx_frame_begin(int width, int height) {
+    if (width < 8 || height < 8 || !answers()) {
+        return false;
+    }
+    pixels_per_unit = SDL_min((float)width / 1280, (float)height / 720);
+    view_area.w = (float)width / pixels_per_unit;
+    view_area.h = (float)height / pixels_per_unit;
+    view_area.x = (1280 - view_area.w) * .5f;
+    view_area.y = (720 - view_area.h) * .5f;
+    letters_begin();
+    layers_begin();
+    batches_begin(width, height);
+    transform_restart((Transform){
+        pixels_per_unit, 0, 0, pixels_per_unit, -view_area.x * pixels_per_unit, -view_area.y * pixels_per_unit});
+    return true;
+}
+
+/** @brief Saves a texture as a PNG. It waits for the graphics card, so it is only for tests. */
+static void save_png(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *texture, const char *png) {
+    Uint32 width = (Uint32)inside.target_w, height = (Uint32)inside.target_h;
+    SDL_GPUTransferBuffer *download = SDL_CreateGPUTransferBuffer(inside.device,
+        &(SDL_GPUTransferBufferCreateInfo){.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD, .size = width * height * 4});
+    SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
+    SDL_DownloadFromGPUTexture(copy, &(SDL_GPUTextureRegion){.texture = texture, .w = width, .h = height, .d = 1},
+        &(SDL_GPUTextureTransferInfo){download, 0, width, height});
+    SDL_EndGPUCopyPass(copy);
+    SDL_GPUFence *fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
+    SDL_WaitForGPUFences(inside.device, true, &fence, 1);
+    SDL_ReleaseGPUFence(inside.device, fence);
+    const void *pixels = SDL_MapGPUTransferBuffer(inside.device, download, false);
+    if (!pixels || !stbi_write_png(png, (int)width, (int)height, 4, pixels, (int)width * 4)) {
+        SDL_Log("%s cannot be written", png);
+    }
+    SDL_UnmapGPUTransferBuffer(inside.device, download);
+    SDL_ReleaseGPUTransferBuffer(inside.device, download);
+}
+
+/** @brief Sends the picture to the graphics card. */
+void gfx_frame_end(Color back, const char *png) {
+    SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(inside.device);
+    if (!commands) {
+        lost++;
+        return;
+    }
+    SDL_GPUTexture *target = NULL;
+    if (png) {
+        target = texture_to_draw_on(OWN_FORMAT, inside.target_w, inside.target_h);
+    } else if (!SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &target, NULL, NULL)) {
+        SDL_CancelGPUCommandBuffer(commands);
+        lost++;
+        return;
+    }
+    if (!target) { // the window cannot be seen now
+        SDL_SubmitGPUCommandBuffer(commands);
+        return;
+    }
+    SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
+    batches_send(copy);
+    letters_send(copy);
+    SDL_EndGPUCopyPass(copy);
+    batches_run_layers(commands);
+    SDL_GPUTexture *before = screen_wanted() ? screen_texture(inside.target_w, inside.target_h) : NULL;
+    if (before) {
+        batches_run_screen(commands, before, true, back);
+        screen_run(commands, target, png != NULL);
+    } else {
+        batches_run_screen(commands, target, png != NULL, back);
+    }
+    if (png) {
+        save_png(commands, target, png);
+        SDL_ReleaseGPUTexture(inside.device, target);
+    } else {
+        lost = SDL_SubmitGPUCommandBuffer(commands) ? 0 : lost + 1;
+    }
+}

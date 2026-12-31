@@ -1,0 +1,59 @@
+# For whoever writes code here, person or AI
+
+Read the [README](README.md) first, and the [guide](docs/guide.md) for how each thing is used. These are the rules.
+
+## What must not break
+
+1. **The engine knows no game.** No names, addresses or lists of screens and sounds. What changes from one game to another goes in its `Game` (`src/run/engine.h`), or is added with a function, such as `settings_add()`.
+2. **A folder only uses the ones under it:** `run` → `draw` → `base` → `graphics`, `audio` → `platform`. `rules` uses nothing, not even SDL. `inside.h` is only for its own folder. `tools/layers.py` checks it.
+3. **Nothing comes in just in case.** A piece gets into the engine when a game needs it and another one would use it too. What only some games need is a module.
+4. **Nothing waits.** What can take time goes in its own thread.
+5. **What is read from a file is not believed:** it is kept within what is possible.
+6. **What is only for one system stays in `platform` and `graphics`,** except for the folder of the settings, in `run/engine.c`.
+7. **With `settings.calm` there are no flashes** and nothing big moves on its own.
+8. **It has to open on old computers.** Do not ask the graphics card for anything that is not used, and measure before and after with `--bench`.
+
+## How it is written
+
+- C17, and everything in English.
+- Each function in a header has its comment right there: what it does, in which units, and what it returns if it fails. A game has to be possible to write reading only the headers.
+- Comments inside say **why**, not what. If a line needs to be explained, change the line.
+- Short functions, one subject for each file, and whole names that are understood without looking them up. Of one letter, only `x`, `y`, `w`, `h` and the `i` of a loop.
+- Numbers that mean something have a name and a unit, such as `TOO_SOON_S`, in seconds.
+- Always braces. `tools/format.sh` does the rest.
+
+## Units
+
+| What | In |
+|---|---|
+| Places and sizes | design units: 1280 × 720, with `y` downwards |
+| Time | seconds (`input.dt`, `input.time`); only `input.now_ms` is in milliseconds |
+| Angles | radians, clockwise |
+| Volume, opacity and amounts | from 0 to 1 |
+| Pitch of an effect | 1 is its own; 2, an octave higher |
+| Notes | as in MIDI: 60 is the middle C |
+| Place in a song | beats |
+
+## Before saying that something is done
+
+1. `cmake --build --preset default` (or `linux`), without warnings.
+2. `ctest --preset default`: also the layers, the comments and the shaders.
+3. `doxygen`, without warnings: every function, field and variable is explained.
+4. Look at it, and listen to it: `--shot`, `--sound` and `--keys`, with the examples.
+5. If what a game uses has changed, change the guide and the examples too.
+
+## Where each thing is
+
+| To… | Look at |
+|---|---|
+| draw a new shape | `src/graphics/shapes.c`: it all ends in `add_triangle()` |
+| add an effect to images | `Effect` in `src/graphics/images.h`, and `shaders/draw.h` |
+| add an effect to the screen | `ScreenEffects` in `src/graphics/screen.h`, `screen.c` and `shaders/screen.h` |
+| change how a picture is sent | `src/graphics/batches.c` and `gfx.c` |
+| change how it is mixed | `src/audio/audio.c`; songs in `songs.c`, instruments in `instruments.c` |
+| change how input arrives | `src/run/input.c`, which fills in `input` |
+| add something to `Game` | `src/run/engine.h` and `engine.c` |
+| add a setting for all games | `Settings` and `list`, in `src/base/settings.c` |
+| see how files are packed | `src/platform/pack.h`, and `engine_game()` in `CMakeLists.txt` |
+
+Shaders are written once, in `shaders/*.h`, for Direct3D and for Vulkan: `shaders/both.h` has the rules. After changing them, run `python tools/vulkan_shaders.py` where there is `glslang`; what it makes goes in Git.

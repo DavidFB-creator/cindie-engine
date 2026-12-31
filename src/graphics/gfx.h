@@ -1,0 +1,186 @@
+/**
+ * @file gfx.h
+ * @brief Drawing: flat shapes with soft edges, and text. Images are in images.h, and the effects of the whole screen, in screen.h.
+ */
+#pragma once
+#include <SDL3/SDL.h>
+#include <math.h>
+#include <stdbool.h>
+/** Half a turn, in radians. */
+#define PI 3.14159265f
+
+/** @brief A point, or a direction. */
+typedef struct {
+    float x; ///< to the right
+    float y; ///< downwards
+} Vec2;
+
+/** @brief A colour; with a at 0 it is not seen. */
+typedef struct {
+    Uint8 r; ///< red
+    Uint8 g; ///< green
+    Uint8 b; ///< blue
+    Uint8 a; ///< 255 covers what is under it, and with 0 it is not seen
+} Color;
+
+/** @brief A rectangle, from its top left corner. */
+typedef struct {
+    float x; ///< its left side
+    float y; ///< its top
+    float w; ///< its width
+    float h; ///< its height
+} Rect;
+
+/**
+ * @brief An opaque colour.
+ * @param c the colour, as 0xRRGGBB
+ * @return the colour
+ */
+static inline Color color_hex(Uint32 c) {
+    return (Color){(c >> 16) & 255, (c >> 8) & 255, c & 255, 255};
+}
+
+/**
+ * @brief The same colour, more transparent.
+ * @param c colour
+ * @param a from 0, invisible, to 1, as it was
+ * @return the colour
+ */
+static inline Color color_fade(Color c, float a) {
+    c.a = (Uint8)(c.a * SDL_clamp(a, 0.f, 1.f));
+    return c;
+}
+
+/**
+ * @brief Mixes two colours.
+ * @param a the first one
+ * @param b the second one
+ * @param t from 0, all of the first, to 1, all of the second
+ * @return the mix
+ */
+static inline Color color_mix(Color a, Color b, float t) {
+    t = SDL_clamp(t, 0.f, 1.f);
+    return (Color){(Uint8)(a.r + (b.r - a.r) * t), (Uint8)(a.g + (b.g - a.g) * t), (Uint8)(a.b + (b.b - a.b) * t),
+        (Uint8)(a.a + (b.a - a.a) * t)};
+}
+
+/** Almost black: for letters. */
+#define COLOR_INK color_hex(0x12272B)
+/** Almost white: for what is behind. */
+#define COLOR_PAPER color_hex(0xF7F1E3)
+/** White. */
+#define COLOR_WHITE color_hex(0xFFFFFF)
+/** A button that does nothing yet. */
+#define COLOR_OFF color_hex(0xD9D3C3)
+/** What that button says: it has to look off, but be read. */
+#define COLOR_OFF_INK color_hex(0x66665C)
+/** Pink. */
+#define COLOR_PINK color_hex(0xF2789F)
+/** Yellow. */
+#define COLOR_YELLOW color_hex(0xFFC94D)
+/** Blue. */
+#define COLOR_BLUE color_hex(0x2F9FD0)
+/** Green. */
+#define COLOR_GREEN color_hex(0x35B98A)
+/** Orange. */
+#define COLOR_ORANGE color_hex(0xFF6B45)
+
+/** @brief The two typefaces of the game; which files they are is said in GfxSetup. */
+typedef enum { FONT_SEMIBOLD, FONT_BOLD } Font;
+
+/** @brief Which part of a text is at the x that is given. */
+typedef enum { ALIGN_LEFT, ALIGN_CENTER, ALIGN_RIGHT } Align;
+
+/**
+ * What can be seen, in design units. 1280 x 720 always fits, centred; a window with another shape shows more at the
+ * sides, or above and below, so x can start below 0.
+ */
+extern Rect view_area;
+/** Pixels in a design unit. */
+extern float pixels_per_unit;
+
+// ---------- where it is drawn: these change whatever is drawn after them, and can be put one inside another
+
+void transform_push(void); ///< remembers how it is now; each one needs its transform_pop()
+void transform_pop(void); ///< goes back to how it was
+void transform_move(float x, float y); ///< moves the origin
+void transform_scale(float x, float y); ///< makes it bigger or smaller, from the origin; negative turns it over
+void transform_rotate(float angle); ///< turns it round the origin, in radians, clockwise
+void transform_mirror(float mirror_x); ///< turns it over left to right, with the mirror at this x
+/** From here on, only what is inside is seen; not one inside another, and it does not turn. */
+void clip_begin(float x, float y, float width, float height);
+void clip_end(void); ///< everything is seen again
+Vec2 transform_point(Vec2 point); ///< where a point ends up in the window, in pixels
+
+// ---------- shapes, with soft edges
+
+/** A rectangle from its top left corner; the radius rounds its corners. */
+void draw_rect(float x, float y, float width, float height, float radius, Color color);
+/** The same with hard edges, exactly on the pixels; it does not turn. */
+void draw_sharp_rect(float x, float y, float width, float height, Color color);
+void draw_circle(float x, float y, float radius, Color color); ///< from its centre
+void draw_ellipse(float x, float y, float radius_x, float radius_y, Color color); ///< from its centre
+/** A circle with nothing inside; thick is the width of its line. */
+void draw_ring(float x, float y, float radius, float thick, Color color);
+void draw_line(float x0, float y0, float x1, float y1, float thick, Color color); ///< with round ends
+void draw_polygon(const Vec2 *points, int count, Color color); ///< a shape with that many corners, without dents
+/** The same with its corners rounded, and half of thick bigger all around. */
+void draw_round_polygon(const Vec2 *points, int count, float thick, Color color);
+/** A line through some points, with round ends. */
+void draw_stroke(const Vec2 *points, int count, float thick, Color color);
+void draw_hole(float x, float y, float radius, Color color); ///< covers everything except a circle
+
+// ---------- curves, as points for draw_stroke() or draw_polygon(): they write count + 1 points, and return how many
+
+int curve_quadratic(Vec2 *out, Vec2 a, Vec2 b, Vec2 c, int count); ///< from a to c, pulled by b
+int curve_cubic(Vec2 *out, Vec2 a, Vec2 b, Vec2 c, Vec2 d, int count); ///< from a to d, pulled by b and by c
+/** Part of an ellipse, between two angles in radians. */
+int curve_arc(Vec2 *out, float x, float y, float radius_x, float radius_y, float from, float to, int count);
+
+// ---------- letters
+
+/**
+ * @brief Writes a line of text.
+ * @param font typeface
+ * @param size size of the letters, as in CSS
+ * @param spacing extra space between letters, or 0
+ * @param x where it is, depending on al
+ * @param center_y the middle of the capital letters, so that it is easy to centre in a button
+ * @param align which part of the text is at x
+ * @param color colour
+ * @param text the text, in UTF-8
+ */
+void text_draw(
+    Font font, float size, float spacing, float x, float center_y, Align align, Color color, const char *text);
+float text_width(Font font, float size, float spacing, const char *text); ///< how wide text_draw() would write it
+/** Can the typeface draw this letter? It says no to emoji and to alphabets that it does not have. */
+bool text_has_letter(Uint32 letter);
+
+// ---------- what follows is only for src/run: a game does not need it
+
+/** How many triangles fit in a picture, if the game does not say it. Each one takes 96 bytes, three times. */
+#define DEFAULT_TRIANGLES 120000
+
+/** @brief What a game needs in order to be drawn. */
+typedef struct {
+    const char *font[2]; ///< the files of FONT_SEMIBOLD and FONT_BOLD, inside assets
+    int triangles; ///< the most in a picture, or 0 for DEFAULT_TRIANGLES
+} GfxSetup;
+
+/** Gets the graphics card and the letters ready; if not, SDL_GetError() says why. */
+bool gfx_init(SDL_Window *main, const GfxSetup *setup);
+void gfx_quit(void); ///< gives everything back
+bool gfx_set_vsync(bool on); ///< waits for the screen or not; false if it cannot
+SDL_GPUDevice *gfx_device(void); ///< the graphics card, for SDL
+/** Waits until another picture can be drawn: before reading what the player does, so that it is the latest. */
+void gfx_wait(void);
+bool gfx_lost(void); ///< the graphics card has stopped answering, and nothing can be drawn any more
+/** What time it is, in seconds, and whether nothing can move on its own: before each picture. */
+void gfx_moment(float time, bool calm);
+/** Where a point of the window, in pixels, is in design units: also with screen_effects.curve. */
+Vec2 gfx_from_window(float x, float y);
+/** Starts a picture of this many pixels; false if nothing can be drawn now. */
+bool gfx_frame_begin(int width, int height);
+/** Shows it over this colour or, if png is not NULL, saves it there as a PNG. */
+void gfx_frame_end(Color back, const char *png);
+int gfx_vertices(void); ///< how much the last picture had: three for each triangle

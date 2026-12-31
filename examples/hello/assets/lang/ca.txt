@@ -1,0 +1,7 @@
+# Un text per línia: clau = text
+hello = Hola!
+times = Pulsacions
+press = Prem-me
+music_on = Música: sí
+music_off = Música: no
+quit = Surt

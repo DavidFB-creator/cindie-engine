@@ -1,0 +1,6 @@
+// bass: VSCO 2 Community Edition, CC0 1.0
+<global> ampeg_release=0.25
+<region> sample=bass/28.wav lokey=0 hikey=31 pitch_keycenter=28 tune=3
+<region> sample=bass/34.wav lokey=32 hikey=37 pitch_keycenter=34 tune=0
+<region> sample=bass/40.wav lokey=38 hikey=43 pitch_keycenter=40 tune=0
+<region> sample=bass/47.wav lokey=44 hikey=127 pitch_keycenter=47 tune=10

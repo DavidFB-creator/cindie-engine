@@ -1,0 +1,368 @@
+/**
+ * @file engine.c
+ * @brief Start-up and the main loop, for any game.
+ */
+#include "run/engine.h"
+#include "base/settings.h"
+#include "base/window.h"
+#include "draw/ui.h"
+#include "platform/asset.h"
+#include "platform/single_copy.h"
+#include "run/input.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/** @brief Options that a game is opened with. All of them are for tests. */
+typedef struct {
+    const char *shot; ///< saves a picture to this file, without opening a window
+    const char *sound; ///< saves what is heard to this file, without opening a window
+    const char *keys; ///< what to press; see input_script()
+    float at; ///< second of the picture
+    float bench; ///< measures the frames per second for this long
+    int w; ///< width of the window
+    int h; ///< its height
+} Options;
+
+bool game_quit;
+static const Game *game; ///< the one that is running
+
+static Uint64 frame_last; ///< when the last picture was drawn
+static double frame_clock; ///< seconds since the start: with more decimals than fit in a float after some hours
+static bool dragging; ///< Windows has taken over the loop, because the window is being moved
+static float bench_ms[100000]; ///< how long each picture of the measurement took
+static int bench_count; ///< how many there are
+
+/** @brief Compares two numbers, for sorting. */
+static int by_size(const void *a, const void *b) {
+    float x = *(const float *)a, y = *(const float *)b;
+    return x < y ? -1 : x > y;
+}
+
+/** @brief Reads the options. */
+static Options read_options(int argc, char **argv) {
+    Options o = {.at = 2, .w = 1280, .h = 720};
+    for (int i = 1; i + 1 < argc; i += 2) {
+        const char *name = argv[i], *value = argv[i + 1];
+        if (!strcmp(name, "--shot")) {
+            o.shot = value;
+        } else if (!strcmp(name, "--sound")) {
+            o.sound = value;
+        } else if (!strcmp(name, "--keys")) {
+            o.keys = value;
+        } else if (!strcmp(name, "--at")) {
+            o.at = SDL_clamp(strtof(value, NULL), 0, 3600);
+        } else if (!strcmp(name, "--bench")) {
+            o.bench = SDL_clamp(strtof(value, NULL), 0, 600);
+        } else if (!strcmp(name, "--size")) {
+            sscanf(value, "%dx%d", &o.w, &o.h);
+        }
+    }
+    o.w = SDL_clamp(o.w, 640, 7680);
+    o.h = SDL_clamp(o.h, 360, 4320);
+    return o;
+}
+
+/**
+ * @brief Something that the player has to know before the texts of the game can be read, or when they cannot be
+ * drawn.
+ */
+static void warn(Uint32 kind, const char *en, const char *es, const char *ca) {
+    const char *what = settings.language == LANG_ES ? es : settings.language == LANG_CA ? ca : en;
+    SDL_Log("%s", what);
+    if (!game_testing) {
+        SDL_ShowSimpleMessageBox(kind, game->name, what, main_window);
+    }
+}
+
+/** @brief The game, once: what happens and what is drawn. */
+static void play(void) {
+    ui_begin();
+    game->frame();
+    ui_end();
+}
+
+/** @brief The colour behind everything. */
+static Color behind(void) {
+    return game->background ? game->background() : COLOR_WHITE;
+}
+
+/** @brief Counts the frames per second and, if the setting is on, shows them. */
+static void draw_fps(float dt) {
+    static float time;
+    static int frames, shown;
+    time += dt;
+    frames++;
+    if (time > .5f) {
+        shown = (int)((float)frames / time + .5f);
+        time = 0;
+        frames = 0;
+    }
+    if (settings.show_fps) {
+        char s[16];
+        SDL_snprintf(s, sizeof s, "%d", shown);
+        text_draw(FONT_BOLD, 18, 0, view_area.x + view_area.w - 14, view_area.y + 18, ALIGN_RIGHT, COLOR_INK, s);
+    }
+}
+
+/**
+ * @brief One picture: how much time has gone by, what happens, and drawing it.
+ * @param o options
+ * @return seconds since the one before
+ */
+static float run_frame(const Options *o) {
+    Uint64 now = SDL_GetTicksNS();
+    float dt = (float)((double)(now - frame_last) / 1e9);
+    frame_last = now;
+    input.dt = SDL_min(dt, .05f); // if it stalls, the game slows down instead of jumping
+    frame_clock += input.dt;
+    input.time = (float)SDL_fmod(frame_clock, 36000);
+    input_repeat(dt);
+    if (o->bench > 0) {
+        input_script(o->keys, input.time - input.dt, input.time);
+    }
+    int w, h;
+    SDL_GetWindowSizeInPixels(main_window, &w, &h);
+    gfx_moment(input.time, settings.calm);
+    if (!gfx_frame_begin(SDL_max(w, 640), SDL_max(h, 360))) {
+        SDL_Delay(15);
+        return dt;
+    }
+    play();
+    if (SDL_GetWindowFlags(main_window) & SDL_WINDOW_MINIMIZED) { // nobody sees it
+        SDL_Delay(15);
+        return dt;
+    }
+    draw_fps(dt);
+    gfx_frame_end(behind(), NULL);
+    return dt;
+}
+
+/** @brief While the window is dragged, Windows does not give the loop back: the pictures are drawn from here. */
+static bool SDLCALL while_dragged(void *o, SDL_Event *e) {
+    if (e->type == SDL_EVENT_WINDOW_EXPOSED && dragging && SDL_IsMainThread()) {
+        dragging = false; // not one inside another
+        input_clear();
+        run_frame(o);
+        dragging = true;
+    }
+    return true;
+}
+
+/** @brief Everything that has happened since the picture before. */
+static bool read_events(void) {
+    SDL_Event e;
+    bool on = true;
+    input_before();
+    while (on && SDL_PollEvent(&e)) {
+        on = input_event(&e);
+    }
+    input.now_ms = (double)SDL_GetTicksNS() / 1e6;
+    return on;
+}
+
+/** @brief The loop, until the game closes. */
+static void run_window(const Options *o) {
+    double total = 0;
+    frame_last = SDL_GetTicksNS();
+    SDL_AddEventWatch(while_dragged, (void *)o);
+    while (!game_quit) {
+        if (gfx_lost()) {
+            warn(SDL_MESSAGEBOX_WARNING, "The graphics card has stopped answering. Open the game again.",
+                "La tarjeta gráfica ha dejado de responder. Vuelve a abrir el juego.",
+                "La targeta gràfica ha deixat de respondre. Torna a obrir el joc.");
+            break;
+        }
+        gfx_wait();
+        window_pace(); // before reading what the player does, so that it is the latest
+        input_clear();
+        dragging = true;
+        bool on = read_events();
+        dragging = false;
+        if (!on) {
+            break;
+        }
+        float dt = run_frame(o);
+        total += dt;
+        if (o->bench > 0) {
+            if (total > 1 && bench_count < (int)SDL_arraysize(bench_ms)) { // the first second does not count
+                bench_ms[bench_count++] = dt * 1000;
+            }
+            if (total > o->bench + 1) {
+                break;
+            }
+        }
+    }
+    SDL_RemoveEventWatch(while_dragged, (void *)o);
+}
+
+/** @brief Saves what has been heard as a WAV of 16 bits. */
+static bool save_sound(const char *path, const float *heard, int frames) {
+    Uint32 bytes = (Uint32)frames * 4;
+    Uint8 *file = SDL_calloc(1, 44 + (size_t)bytes);
+    if (!file) {
+        return false;
+    }
+    const Uint32 RATE = 48000, NUMBERS[][2] = {{4, 36 + bytes}, {16, 16}, {20, 2 << 16 | 1}, {24, RATE}, {28, RATE * 4},
+                                   {32, 16 << 16 | 4}, {40, bytes}};
+    memcpy(file, "RIFF", 4);
+    memcpy(file + 8, "WAVEfmt ", 8);
+    memcpy(file + 36, "data", 4);
+    for (size_t i = 0; i < SDL_arraysize(NUMBERS); i++) {
+        for (int k = 0; k < 4; k++) {
+            file[NUMBERS[i][0] + k] = (Uint8)(NUMBERS[i][1] >> (8 * k));
+        }
+    }
+    for (int i = 0; i < frames * 2; i++) {
+        int v = (int)(SDL_clamp(heard[i], -1, 1) * 32767);
+        file[44 + i * 2] = (Uint8)v;
+        file[45 + i * 2] = (Uint8)(v >> 8);
+    }
+    bool ok = SDL_SaveFile(path, file, 44 + (size_t)bytes);
+    SDL_free(file);
+    return ok;
+}
+
+/** @brief Plays without a window: time moves in fixed steps, so the same command always gives the same picture and the same sound. */
+static bool run_shot(const Options *o) {
+    enum { FRAMES = 800 }; // of sound, in a sixtieth of a second
+
+    const float dt = 1 / 60.f;
+    int last = (int)(o->at * 60 + .5f);
+    float *heard = o->sound ? SDL_calloc((size_t)(last + 1) * FRAMES * 2, sizeof *heard) : NULL;
+    input.mouse = (Vec2){-999, -999};
+    input.using_keys = true;
+    bool ok = true;
+    for (int k = 0; ok && k <= last && !game_quit; k++) {
+        float t = (float)k * dt;
+        input_clear();
+        input.dt = dt;
+        input.time = t;
+        input.now_ms = t * 1000.;
+        input_script(o->keys, t, (float)(k + 1) * dt); // the same number as the next t: there is no gap in between
+        gfx_moment(input.time, settings.calm);
+        ok = gfx_frame_begin(o->w, o->h);
+        if (ok) {
+            play();
+        }
+        for (int part = 0; heard && part < 2; part++) {
+            audio_render(heard + ((size_t)k * 2 + (size_t)part) * FRAMES, FRAMES / 2);
+        }
+        if (ok && o->shot && (k == last || game_quit)) {
+            gfx_frame_end(behind(), o->shot);
+        }
+    }
+    if (heard) {
+        ok = save_sound(o->sound, heard, (last + 1) * FRAMES) && ok;
+        SDL_free(heard);
+    }
+    return ok;
+}
+
+/**
+ * @brief Where the settings and whatever the player saves go: on Windows, next to the program; on Linux, where each person has theirs,
+ * because the program can be in a folder that only the system writes in.
+ */
+static const char *player_folder(const char *base) {
+#ifdef SDL_PLATFORM_WINDOWS
+    return base;
+#else
+    const char *own = SDL_GetPrefPath(NULL, game->id); // ~/.local/share/ID/
+    return own ? own : base;
+#endif
+}
+
+/** @brief Writes the result of the measurement to bench.txt, where the settings are. */
+static void bench_save(const char *folder) {
+    if (!bench_count) {
+        return;
+    }
+    double sum = 0;
+    for (int i = 0; i < bench_count; i++) {
+        sum += bench_ms[i];
+    }
+    qsort(bench_ms, (size_t)bench_count, sizeof *bench_ms, by_size);
+    char path[1200], text[256];
+    int w, h;
+    SDL_GetWindowSizeInPixels(main_window, &w, &h);
+    SDL_snprintf(path, sizeof path, "%sbench.txt", folder);
+    int n = SDL_snprintf(text, sizeof text,
+        "%dx%d: %.0f fps on average, %.0f in the worst 1%%, worst picture %.2f ms, %d vertices, %s\n", w, h,
+        bench_count * 1000 / sum, 1000 / bench_ms[(int)(bench_count * .99)], bench_ms[bench_count - 1], gfx_vertices(),
+        SDL_GetGPUDeviceDriver(gfx_device()));
+    SDL_SaveFile(path, text, (size_t)n);
+    SDL_Log("%s", text);
+}
+
+/** @brief The files of the game, the window and the graphics card. If something fails, it says so. */
+static bool open_all(const Options *o) {
+    if (!asset_ready()) {
+        warn(SDL_MESSAGEBOX_ERROR,
+            "Some files of the game are missing, or somebody has changed them. Install it again.",
+            "Faltan archivos del juego, o alguien los ha cambiado. Vuelve a instalarlo.",
+            "Falten fitxers del joc, o algú els ha canviat. Torna’l a instal·lar.");
+        return false;
+    }
+    main_window = SDL_CreateWindow(game->name, o->w, o->h,
+        SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (o->shot || o->sound ? SDL_WINDOW_HIDDEN : 0));
+    if (!main_window || !gfx_init(main_window, &game->gfx)) {
+        const char *why = SDL_GetError();
+        warn(SDL_MESSAGEBOX_ERROR, why, why, why);
+        return false;
+    }
+    SDL_SetWindowMinimumSize(main_window, 640, 360);
+    return true;
+}
+
+int engine_run(const Game *g, int argc, char **argv) {
+    Options o = read_options(argc, argv);
+    game = g;
+    input_game(g);
+    game_testing = o.shot || o.sound || o.bench > 0;
+    SDL_SetAppMetadata(g->name, g->version, g->id);
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
+        warn(SDL_MESSAGEBOX_ERROR, SDL_GetError(), SDL_GetError(), SDL_GetError());
+        return 1;
+    }
+    const char *base = SDL_GetBasePath();
+    base = base ? base : "";
+    if (!game_testing && !is_only_copy(base, g->id, g->name)) {
+        return 0; // the other one is already in front
+    }
+    SDL_srand(game_testing ? 7 : 0); // in tests, chance is always the same
+    const char *folder = player_folder(base);
+    settings_load(folder);
+    if (!open_all(&o)) {
+        gfx_quit();
+        SDL_Quit();
+        return 1;
+    }
+    if (o.bench > 0) {
+        gfx_set_vsync(false);
+        settings.fps_limit = 0;
+    } else if (o.sound) {
+        audio_init(&g->audio, false);
+        audio_volume((float)settings.effects_volume / 10, (float)settings.music_volume / 10);
+    } else if (!o.shot) {
+        audio_init(&g->audio, true);
+        audio_volume((float)settings.effects_volume / 10, (float)settings.music_volume / 10);
+        window_apply();
+    }
+    if (g->start) {
+        g->start();
+    }
+    bool ok = true;
+    if (o.shot || o.sound) {
+        ok = run_shot(&o);
+    } else {
+        run_window(&o);
+        bench_save(folder);
+    }
+    if (g->stop) {
+        g->stop();
+    }
+    audio_quit();
+    gfx_quit();
+    SDL_Quit();
+    return ok ? 0 : 1;
+}

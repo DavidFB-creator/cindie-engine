@@ -1,0 +1,82 @@
+/**
+ * @file images.h
+ * @brief Images, layers and what can be done to them.
+ *
+ * An image comes from a file, or from whatever is drawn between layer_begin() and layer_end(). Either of them can be tinted, tilted
+ * as if it were an object, and have an effect: with a layer, so can a button, a text or a whole scene.
+ */
+#pragma once
+#include "graphics/gfx.h"
+
+/** @brief An image that is already in the graphics card. It is copied without any cost, like a number. */
+typedef struct {
+    SDL_GPUTexture *texture; ///< NULL if it could not be read: then a pink rectangle is drawn, so that it is noticed
+    float width; ///< its own width: pixels of the file, or design units of a layer
+    float height; ///< its own height, the same
+    float right; ///< how much of the texture it fills, from 0 to 1
+    float bottom; ///< the same, downwards
+    bool pixelated; ///< its pixels are seen as squares
+} Image;
+
+/** @brief What can be done to an image. How much, the amount, is almost always from 0, nothing, to 1, all of it. */
+typedef enum {
+    EFFECT_NONE, ///< as it is
+    EFFECT_SHINE, ///< a band of light that crosses it; the amount is where it is: 0 before going in, 1 when it has gone out
+    EFFECT_HOLO, ///< the colours of the rainbow, that move when it is tilted
+    EFFECT_FOIL, ///< shiny metal, that takes its light from the tilt; its color is that of the metal
+    EFFECT_DISSOLVE, ///< it burns away, with its edge of that color; with 1, nothing is left
+    EFFECT_GLOW, ///< soft light of that color around it, following its shape
+    EFFECT_OUTLINE, ///< a line of that color around it, following its shape
+    EFFECT_FLASH, ///< it is covered with that color, such as when it is hit
+    EFFECT_GRAY, ///< without colours
+    EFFECT_WAVE, ///< it moves like a flag
+    EFFECT_COUNT ///< how many there are
+} Effect;
+
+/** @brief How an image is drawn. Whatever is not said stays as usual, so it is enough with (ImageStyle){.effect = EFFECT_HOLO}. */
+typedef struct {
+    Color tint; ///< its colours are multiplied by this one: black leaves its shadow. If it is not said, white
+    float opacity; ///< from 0 to 1. If it is not said, 1; to draw nothing, do not call it
+    float tilt_x; ///< turned to the sides like a door, in radians: with a positive one, its right side goes away
+    float tilt_y; ///< turned up and down: with a positive one, its bottom goes away
+    bool light; ///< it gives light instead of covering: for sparks, rays and fire
+    Effect effect; ///< what is done to it
+    float amount; ///< how much. If it is not said, all of it, except for SHINE and DISSOLVE, which start at 0
+    Color color; ///< colour of the effect. If it is not said, white
+    float size; ///< for GLOW and OUTLINE, how far they go, in design units. If it is not said, 12 and 4
+    float seed; ///< any number, so that two of them do not move at the same time
+} ImageStyle;
+
+/**
+ * @brief Reads an image. It takes a while: in start(), and not in every picture.
+ * @param name its folder and name inside assets, such as "art/tree.png"; PNG or JPEG
+ * @param pixelated true for pixel art; otherwise it is smoothed when it is made bigger or smaller
+ * @return the image; if it cannot be read, one without a texture, and why in the log
+ */
+Image image_load(const char *name, bool pixelated);
+
+/**
+ * @brief Makes an image out of numbers.
+ * @param rgba red, green, blue and how much it covers of each pixel, by rows
+ * @param width in pixels
+ * @param height in pixels
+ * @param pixelated see image_load()
+ * @return the image, or one without a texture
+ */
+Image image_from_pixels(const Uint8 *rgba, int width, int height, bool pixelated);
+void image_free(Image *image); ///< gives its memory back; those of layer_end() are not freed
+
+void image_draw(Image image, Rect area); ///< draws it, stretched to an area
+void image_draw_as(Image image, Rect area, ImageStyle style); ///< the same, with an effect, a tint or a tilt
+/** Draws a part of it, such as one of the drawings of a sheet; the part is in its own units. */
+void image_draw_part(Image image, Rect part, Rect area, ImageStyle style);
+
+/**
+ * @brief What is drawn from here to layer_end() goes to an image, and not to the screen. One can go inside another.
+ *
+ * Inside, 0, 0 is the top left corner of the layer. It has as much detail as it needs to be seen at the size of the transform in use.
+ * @param width in design units
+ * @param height in design units
+ */
+void layer_begin(float width, float height);
+Image layer_end(void); ///< the image, which is only good for this picture: in the next one it is drawn again

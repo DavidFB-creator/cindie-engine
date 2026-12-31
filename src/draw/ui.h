@@ -1,0 +1,91 @@
+/**
+ * @file ui.h
+ * @brief Immediate-mode interface: mouse, keyboard and gamepad alike. Each button has its own spring.
+ */
+#pragma once
+#include "audio/audio.h"
+#include "graphics/gfx.h"
+#include <stdbool.h>
+
+/** @brief A spring: a number that goes to its place with a slight bounce. */
+typedef struct {
+    float value; ///< where it is
+    float speed; ///< how fast it is moving
+} Spring;
+
+/** @brief What the player did in this frame. */
+typedef struct {
+    Vec2 mouse; ///< where the mouse is, in design units
+    bool mouse_moved; ///< it has moved now
+    bool mouse_down; ///< its left button is held down
+    bool mouse_up; ///< its left button has just been released
+    bool click; ///< its left button has just gone down
+    bool right_click; ///< the right one has just gone down
+    bool ok; ///< accept: Enter, Space or the lower button of a gamepad
+    bool back; ///< back: Esc or the button on the right
+    bool pause; ///< Start
+    float wheel; ///< how much the wheel has turned, up or down
+    int step_x; ///< a step with the arrows, the stick or the d-pad: -1, 0 or 1
+    int step_y; ///< the same, downwards
+    float dt; ///< seconds since the picture before: whatever moves is multiplied by it
+    float time; ///< seconds since the game was opened
+    double now_ms; ///< the exact moment of what is being handled, in milliseconds; unlike time, it never slows down
+    bool using_finger; ///< the last thing used was a finger on the screen
+    bool using_keys; ///< the last thing used was the keyboard or a gamepad, not the mouse
+} Input;
+
+extern Input input; ///< what the player does now; src/run/input.c fills it in
+extern Sound ui_hover_sound; ///< what sounds when another button is selected, or -1
+
+// ---------- buttons. The id of each one is a number of the game, over 0 and never repeated on the same screen
+
+/**
+ * @brief A button with a background, which grows when it is selected.
+ * @param id its number
+ * @param area where it is
+ * @param radius how round its corners are
+ * @param back its colour
+ * @param letters colour of its letters
+ * @param size size of its letters
+ * @param text what it says
+ * @param shown how far it has come in, from 0 to 1: see appear()
+ * @return true if it has just been pressed
+ */
+bool ui_button(int id, Rect area, float radius, Color back, Color letters, float size, const char *text, float shown);
+/** Only letters, from x; the rest, as in ui_button(). */
+bool ui_text_button(int id, float x, float center_y, float size, const char *text, float shown);
+
+/**
+ * @brief Anything as a button: it draws nothing, and only says how it is.
+ * @param id its number
+ * @param area where it is
+ * @param hot how selected it is, from 0 to 1, output; it goes a little too far, so that it bounces. NULL if it is
+ *   not wanted
+ * @param press how far it is pushed in, the same
+ * @return true if it has just been pressed
+ */
+bool ui_area(int id, Rect area, float *hot, float *press);
+void ui_select(int id); ///< selects a button, such as the first one when a screen is opened
+int ui_focus(void); ///< the button that is selected
+Vec2 ui_gaze(void); ///< where the attention is: the mouse, or whatever is selected
+void ui_block(bool on); ///< the buttons that come next are drawn, but do nothing: there is something on top
+void ui_mouse_only(bool on); ///< the arrows do not stop at the buttons that come next
+/** Where a button is that is over everything: nothing under it reacts there. Empty for none. */
+void ui_cover(Rect area);
+bool ui_covered(void); ///< is the mouse on what ui_cover() said?
+void ui_release(void); ///< whatever is held down will not be pressed: the player was dragging
+
+// ---------- movement
+
+/** Takes a spring towards its goal; a strength of 420 and a damping of 24 bounce a little. */
+void spring_move(Spring *spring, float goal, float strength, float damping, float dt);
+float ease_out(float t); ///< from 0 to 1, slowing down at the end
+float ease_back(float t); ///< from 0 to 1, going a little too far and coming back
+/** For something that comes in after a delay and takes a while: 0 if not yet, 1 when it is there. */
+float appear(float time, float delay, float length);
+float appear_wide(float shown, float width); ///< the same for something wide: it bounces a few pixels at most
+
+// ---------- only for src/run
+
+void ui_begin(void); ///< before the buttons of a picture
+void ui_end(void); ///< after them: here the arrows move the selection

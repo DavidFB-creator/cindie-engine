@@ -1,0 +1,7 @@
+// marimba: VSCO 2 Community Edition, CC0 1.0
+<global> ampeg_release=0.6
+<region> sample=marimba/59.wav lokey=0 hikey=62 pitch_keycenter=59 tune=-2
+<region> sample=marimba/65.wav lokey=63 hikey=68 pitch_keycenter=65 tune=1
+<region> sample=marimba/72.wav lokey=69 hikey=75 pitch_keycenter=72 tune=-4
+<region> sample=marimba/79.wav lokey=76 hikey=81 pitch_keycenter=79 tune=2
+<region> sample=marimba/83.wav lokey=82 hikey=127 pitch_keycenter=83 tune=0

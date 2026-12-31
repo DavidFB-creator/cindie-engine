@@ -1,0 +1,7 @@
+# One text per line: key = text
+hello = Hello!
+times = Presses
+press = Press me
+music_on = Music: on
+music_off = Music: off
+quit = Quit
