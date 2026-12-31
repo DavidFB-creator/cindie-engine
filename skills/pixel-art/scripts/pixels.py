@@ -29,6 +29,17 @@ GREEN = [colour(c) for c in ("C8F7A8", "5FD068", "2C9A62", "1C5F52")]
 PINK = [colour(c) for c in ("FFC2DA", "FF6F9C", "C93D7E", "7E2261")]
 WHITE = [colour(c) for c in ("FFFFFF", "E9EEFA", "B9C3E4", "7A86B8")]
 DARK = [colour(c) for c in ("6A74B0", "343F75", "232B57", "161C3F")]
+# what is behind: from the top to the floor, all of them quiet, so that what matters can be seen over them. SKY is the one of the examples
+PLACES = {
+    "forest": [colour(c) for c in ("12312F", "174A3C", "1F6347", "2F7D4E", "4C9A57", "7DB868")],
+    "desert": [colour(c) for c in ("5A3A5E", "8A4F63", "B96A5C", "D98C5F", "EBB06F", "F5D08F")],
+    "sea": [colour(c) for c in ("0B2447", "103A63", "155480", "1D729B", "3295B3", "63BBC6")],
+    "cave": [colour(c) for c in ("15121F", "1E1A2E", "2A243F", "383053", "483E68", "5A4E7F")],
+    "snow": [colour(c) for c in ("4C6A92", "6A8BB0", "8BABC9", "AECADD", "CFE2EC", "E9F3F6")],
+    "city": [colour(c) for c in ("0F1020", "191B33", "252849", "343A63", "474F80", "5E689E")],
+    "candy": [colour(c) for c in ("7A5CA8", "9A74C2", "BC90D6", "DBAEE3", "F0CBE8", "FBE3EF")],
+    "fire": [colour(c) for c in ("1C0E14", "33141B", "521B20", "772724", "9E3B2A", "C25A34")],
+}
 SKY = [colour(c) for c in ("1B1F5A", "2C2F80", "4A3F9F", "7A4FB0", "B45FB0", "E8799C", "FFA27F", "FFC98A")]
 
 

@@ -37,7 +37,8 @@ sheet([[slime(0), slime(1)]], 16).save("assets/art/sheet.png")
 | `.paste(other, x, y)` | one over the other |
 | `ball(n)`, `plate(w, h, cut)` | shapes: a circle, and a rectangle without its corners |
 | `mirror(half)` | a shape from its left half. Use it for whatever is alive, looks at you or flies |
-| `BLUE RED YELLOW GREEN PINK WHITE DARK` | four tones each, from light to dark; `SKY` has eight, for a dusk |
+| `BLUE RED YELLOW GREEN PINK WHITE DARK` | four tones each, from light to dark |
+| `PLACES["forest"]` | six tones for what is behind, from the top to the floor: forest, desert, sea, cave, snow, city, candy and fire |
 
 ## What makes it look good
 
@@ -47,6 +48,17 @@ sheet([[slime(0), slime(1)]], 16).save("assets/art/sheet.png")
 - **Big heads, few details.** In 16 pixels, two eyes of 1 x 3 are a face. A mouth of one pixel is already a mood.
 - **What kills is sharp and light; what is good is round and warm.**
 - No pixels on their own, except for sparks. No line that is two pixels thick in one place and one in another.
+
+## What is behind
+
+The dusk in stripes of the examples is theirs. **Give your game its own place**: choose one of `PLACES`, or make another, and draw something that is only there, such as trees, waves, windows or stalactites.
+
+- It is quieter than everything that is played: darker or paler, with few colours, and nothing that shines. The brightest thing of the screen is what the player wants.
+- Nothing behind has the colour, nor the shape, of what is taken or of what kills. If coins are taken, there is no golden moon.
+- Nothing big behind the points, the lives and the titles.
+- Three layers are enough: far, middle and near, each one darker, or each one paler.
+
+To check it, look at a picture of the game with your eyes half closed, or made ten times smaller: what is still seen has to be the player, what is good and what is bad.
 
 ## Moving
 

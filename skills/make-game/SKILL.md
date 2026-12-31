@@ -67,6 +67,9 @@ static void frame(void) {
 - [ ] The first ten seconds explain it without a wall of text.
 - [ ] It can be played with the keyboard and with a gamepad, and the menus also with the mouse.
 - [ ] You have looked at it at 1280x720 and in another shape, such as `size: "1000x700"`.
+- [ ] Nothing behind hides the points or the lives, and what is good and what is bad are told apart at a glance.
+- [ ] It does not look like the examples: its place, its colours and its hero are its own.
+- [ ] There is always something to do: never more than two seconds without having to decide anything.
 - [ ] `listen` says that it is not silent, nor too loud.
 - [ ] There is a test for the most important thing: see `playtest`.
 - [ ] You say what you have not been able to check, such as a real gamepad.
