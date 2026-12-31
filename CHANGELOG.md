@@ -3,6 +3,8 @@
 ## Next
 
 - An MCP server, `tools/mcp.py`, with which an AI agent makes, plays, looks at, listens to and tests games. See `docs/agents.md`.
+- `input_move()`, for moving with anything, also a gamepad: before, the examples only heard the keyboard. `input.ok_down`, for jumps that are shorter if they are let go.
+- When something does not exist, building says what does; and it does not make an agent wait.
 - Skills for AI agents: `make-game`, `pixel-art`, `level-design`, `game-feel`, `sound` and `playtest`, and a plugin for Claude Code that brings them with the server.
 - Worlds: maps made of tiles that are written as a text, bodies that do not go through them, a camera, animations and particles.
 - A new example, `caves`: a game of platforms.

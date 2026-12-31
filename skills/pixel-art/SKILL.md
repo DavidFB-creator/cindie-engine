@@ -13,7 +13,7 @@ license: MIT
 1. Copy `scripts/pixels.py` to `art/` in the game, and write `art/draw.py` beside it. The drawings are made again whenever you want, and changes can be seen in Git.
 2. Decide the size of a pixel once: drawings of 16 x 16 seen three times as big, for tiles of 48. **Never mix two sizes** on the same screen.
 3. Draw the shape first, in one colour. If it cannot be told what it is without details, details will not help.
-4. `preview([...]).save("look.png")`, and **look at it** before going on. Then look at it again inside the game, at its real size.
+4. `preview([...]).save("look.png")`, and **look at it** before going on: big over light and dark, and below as it will be seen in the game. Ask yourself what it is, looking only at the small ones. If you doubt, the player will too: change the shape, not the details.
 
 ```python
 from pixels import *
@@ -36,12 +36,14 @@ sheet([[slime(0), slime(1)]], 16).save("assets/art/sheet.png")
 | `.box(x, y, w, h, c)`, `.put(x, y, c)` | a rectangle, a pixel |
 | `.paste(other, x, y)` | one over the other |
 | `ball(n)`, `plate(w, h, cut)` | shapes: a circle, and a rectangle without its corners |
+| `mirror(half)` | a shape from its left half. Use it for whatever is alive, looks at you or flies |
 | `BLUE RED YELLOW GREEN PINK WHITE DARK` | four tones each, from light to dark; `SKY` has eight, for a dusk |
 
 ## What makes it look good
 
 - **Few colours.** Three tones and the line for each thing. What matters most to the player has the colour that nothing else has.
 - **It has to be read against what is behind.** Look at it over the lightest and the darkest place of the game. The dark line is what saves it.
+- **It is told by its outline.** What flies has its wings open and the same on both sides; what falls burning is a ball with its tail behind; what is taken is round. Nobody looks at a small drawing for more than a moment.
 - **Big heads, few details.** In 16 pixels, two eyes of 1 x 3 are a face. A mouth of one pixel is already a mood.
 - **What kills is sharp and light; what is good is round and warm.**
 - No pixels on their own, except for sparks. No line that is two pixels thick in one place and one in another.

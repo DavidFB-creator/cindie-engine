@@ -81,7 +81,7 @@ static void on_key(const SDL_KeyboardEvent *key) {
     } else if (key->repeat) {
         return;
     } else if (k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_SPACE) {
-        input.ok = true;
+        input.ok = input.ok_down = true;
     } else if (k == SDLK_ESCAPE || k == SDLK_AC_BACK) {
         input.back = true;
     }
@@ -94,7 +94,7 @@ static void on_button(int dev, int button) {
     }
     switch (button) {
         case SDL_GAMEPAD_BUTTON_SOUTH:
-            input.ok = true;
+            input.ok = input.ok_down = true;
             break;
         case SDL_GAMEPAD_BUTTON_EAST:
             input.back = true;
@@ -164,8 +164,15 @@ static void on_finger(Uint32 type, const SDL_TouchFingerEvent *f) {
     if (did.step_x || did.step_y) {
         step(0, did.step_x, did.step_y);
     }
+    static SDL_FingerID holds_ok; // which finger is on the button
     if (did.press && type != SDL_EVENT_FINGER_CANCELED) {
         input.ok = true;
+    }
+    if (did.press && type == SDL_EVENT_FINGER_DOWN) {
+        input.ok_down = true;
+        holds_ok = f->fingerID;
+    } else if (f->fingerID == holds_ok && (type == SDL_EVENT_FINGER_UP || type == SDL_EVENT_FINGER_CANCELED)) {
+        input.ok_down = false;
     }
 }
 
@@ -218,6 +225,19 @@ bool input_event(const SDL_Event *e) {
         case SDL_EVENT_KEY_DOWN:
             on_key(&e->key);
             break;
+        case SDL_EVENT_KEY_UP:
+            if (e->key.key == SDLK_RETURN || e->key.key == SDLK_KP_ENTER || e->key.key == SDLK_SPACE) {
+                input.ok_down = false;
+            }
+            break;
+        case SDL_EVENT_WINDOW_FOCUS_LOST: // whoever lets go in another window is not heard here
+            input.ok_down = false;
+            break;
+        case SDL_EVENT_GAMEPAD_BUTTON_UP:
+            if (e->gbutton.button == SDL_GAMEPAD_BUTTON_SOUTH) {
+                input.ok_down = false;
+            }
+            break;
         case SDL_EVENT_AUDIO_DEVICE_ADDED: // such as the television, when the game was already open
             audio_plugged();
             break;
@@ -225,6 +245,7 @@ bool input_event(const SDL_Event *e) {
             SDL_OpenGamepad(e->gdevice.which);
             break;
         case SDL_EVENT_GAMEPAD_REMOVED:
+            input.ok_down = false;
             *hold_of((int)e->gdevice.which) = (Hold){0}; // if it was held, it does not go on for ever
             SDL_CloseGamepad(SDL_GetGamepadFromID(e->gdevice.which));
             if (game->on_pad_removed) {
@@ -263,7 +284,7 @@ void input_act(const char *what) {
 }
 
 /**
- * @brief One thing of a test: ok, back, pause, left, right, up, down, move=X=Y, click=X=Y or stickN=X=Y.
+ * @brief One thing of a test: ok, let_go, back, pause, left, right, up, down, move=X=Y, click=X=Y or stickN=X=Y.
  * @param what it, which goes on until a comma
  * @param n how many letters
  */
@@ -281,7 +302,9 @@ static void act(const char *what, size_t n) {
         y = *e == '=' ? strtof(e + 1, NULL) : 0;
     }
     if (n == 2 && !strncmp(what, "ok", 2)) {
-        input.ok = true;
+        input.ok = input.ok_down = true; // as if it were held, until let_go
+    } else if (n == 6 && !strncmp(what, "let_go", 6)) {
+        input.ok_down = false;
     } else if (n == 4 && !strncmp(what, "back", 4)) {
         input.back = true;
     } else if (n == 5 && !strncmp(what, "pause", 5)) {

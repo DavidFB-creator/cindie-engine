@@ -121,6 +121,11 @@ def plate(width, height, cut):
     return ["".join("." if out(x, y) else "#" for x in range(width)) for y in range(height)]
 
 
+def mirror(half, middle=True):
+    """A shape from its left half: what is alive is nearly always the same on both sides. With middle, the last column is not repeated."""
+    return [row + row[-2 if middle else -1 :: -1] for row in half]
+
+
 def sheet(pictures, size=16):
     """Rows of drawings, each one in the middle of a square: what Sprite and TileSet read."""
     out = Art(size * max(map(len, pictures)), size * len(pictures))
@@ -130,12 +135,23 @@ def sheet(pictures, size=16):
     return out
 
 
-def preview(pictures, times=12, back=SKY[3]):
-    """Some drawings, one beside the other and made bigger, to look at them."""
-    out = Art(sum(p.width + 2 for p in pictures) + 2, max(p.height for p in pictures) + 4)
-    out.pixels = [back] * (out.width * out.height)
+def preview(pictures, times=12, back=(SKY[3], SKY[0])):
+    """Some drawings made bigger, over a light and a dark place, and under them at the size of the game, which is how they will be seen."""
+    wide, high = sum(p.width + 2 for p in pictures) + 2, max(p.height for p in pictures) + 4
+    out = Art(wide * times, high * times * len(back) + (high * 3 + 12))
+    for k, c in enumerate(back):
+        row = Art(wide, high)
+        row.pixels = [c] * (wide * high)
+        x = 2
+        for p in pictures:
+            row.paste(p, x, high - 2 - p.height)
+            x += p.width + 2
+        out.paste(row.bigger(times), 0, k * high * times)
+    small = Art(wide, high)
+    small.pixels = [back[0]] * (wide * high)
     x = 2
     for p in pictures:
-        out.paste(p, x, 2)
+        small.paste(p, x, high - 2 - p.height)
         x += p.width + 2
-    return out.bigger(times)
+    out.paste(small.bigger(3), 0, len(back) * high * times + 6)
+    return out

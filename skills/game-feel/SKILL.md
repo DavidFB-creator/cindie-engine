@@ -14,6 +14,7 @@ Do it in this order. The first part is worth more than all the rest: no spark ca
 |---|---|---|
 | "I pressed jump and it did not" | count a jump that was pressed just before landing | 0.1 s |
 | "I was still on the edge!" | count a jump just after leaving the floor | 0.1 s |
+| all the jumps are the same | if it is let go while going up, cut its speed: `if (jumping && !input.ok_down && speed_y < 0)` | multiply it by 0.45, once |
 | it slides, or it is stiff | get closer to the speed that is wanted, faster on the floor than in the air | `SDL_min(dt * 16, 1)` and `dt * 9` |
 | the jump floats | more gravity and more speed, for the same height | 2600 and 930, for 3.5 tiles of 48 |
 | it falls like a stone at the end | a limit when falling | 1100 |

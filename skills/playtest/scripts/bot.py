@@ -10,6 +10,13 @@
     game.picture("end.png")
     game.close()
 
+Without a game yet, it can also make it and build it:
+
+    game = Player("/path/to/cindie-engine")
+    game.use("new_game", folder="/path/to/my-game", name="My game")
+    game.build("/path/to/my-game")                   # what is wrong comes as a RuntimeError
+    game.start("/path/to/my-game")
+
 It uses the MCP server of the engine, so it understands the same words as the tool play. Without pictures it plays far faster than a person.
 """
 import base64
@@ -20,11 +27,23 @@ import sys
 
 
 class Player:
-    def __init__(self, engine, folder, which=None, **start):
+    def __init__(self, engine, folder=None, which=None, **start):
         server = pathlib.Path(engine) / "tools" / "mcp.py"
         self.server = subprocess.Popen([sys.executable, str(server)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
-        self.asked = 0
-        self.now, _ = self.use("start", folder=str(folder), **({"which": which} if which else {}), **start)
+        self.asked, self.now = 0, None
+        if folder:
+            self.start(folder, which, **start)
+
+    def start(self, folder, which=None, **more):
+        """Opens a game that is built. Again, to start from the beginning."""
+        self.now, _ = self.use("start", folder=str(folder), **({"which": which} if which else {}), **more)
+        return self.now
+
+    def build(self, folder, **more):
+        """Builds it, and waits until it ends, however long it takes."""
+        while "still being built" in (says := self.use("build", folder=str(folder), **more)[0]):
+            pass
+        return says
 
     def use(self, tool, **args):
         """Any tool of the server: what it says, and its pictures. If it goes wrong, RuntimeError."""

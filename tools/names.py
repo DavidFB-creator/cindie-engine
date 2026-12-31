@@ -9,6 +9,8 @@ import re
 import sys
 
 SRC = pathlib.Path(__file__).resolve().parent.parent / "src"
+# these are not for games
+ONLY_ENGINE = {"audio/inside.h", "graphics/inside.h", "run/inside.h", "run/input.h", "audio/score.h", "platform/pack.h", "platform/single_copy.h"}
 # how other engines call what is here in another way
 SAME = {"rectangle": "rect", "sprite": "image", "texture": "image", "picture": "image", "load": "load", "colour": "color", "print": "text", "string": "text", "write": "text", "sfx": "sound", "volume": "volume", "tilemap": "tile", "map": "tile", "emit": "throw", "spawn": "throw", "emitter": "particles", "particle": "particles", "translate": "move", "outline": "ring", "key": "input", "keyboard": "input", "joystick": "stick", "axis": "stick", "rand": "chance", "random": "chance", "centre": "center"}
 
@@ -24,7 +26,7 @@ def names():
     """Every name of the headers: where it is, and what is written there about it."""
     out, members = {}, {}
     for path in sorted(SRC.rglob("*.h")):
-        if path.name == "inside.h":
+        if path.relative_to(SRC).as_posix() in ONLY_ENGINE:
             continue
         where, lines = path.relative_to(SRC).as_posix(), path.read_text(encoding="utf-8").splitlines()
         i = 0
@@ -112,7 +114,7 @@ def help_with(says):
                 out[m[1]] = f"it is called like this: {short(m[1])}"
         elif m := re.search(r"fatal error: ([\w/.]+\.h): No such file", line):
             wanted = pathlib.PurePosixPath(m[1]).stem
-            headers = [p.relative_to(SRC).as_posix() for p in sorted(SRC.rglob("*.h")) if p.name != "inside.h"]
+            headers = [p.relative_to(SRC).as_posix() for p in sorted(SRC.rglob("*.h")) if p.relative_to(SRC).as_posix() not in ONLY_ENGINE]
             close = [h for h in headers if pathlib.PurePosixPath(h).stem in difflib.get_close_matches(wanted, [pathlib.PurePosixPath(h).stem for h in headers], 3, 0.6)]
             out[m[1]] = f"there is no {m[1]}. There is: {', '.join(close or headers)}"
     return list(out.values())[:12]

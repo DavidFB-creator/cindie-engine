@@ -47,12 +47,12 @@ while not now["notes"]:                                   # until the game says 
     now = game.play(*(["ok"] if danger else []), "step 2")
 ```
 
-A stupid bot is enough: "goes to the right, and jumps if there is something in front". Tell it what it cannot see with a value, such as how far the nearest enemy is. With it you know:
+If there is no game yet, or it has to be built, `Player(ENGINE)` can do that too. A stupid bot is enough: "goes to the right, and jumps if there is something in front". Tell it what it cannot see with a value, such as how far the nearest enemy is. With it you know:
 
 - **if it can be finished**, from the start to the end, after each change;
 - **how long it takes**, and where it dies: if it is always the same place, look there;
 - **if it is too easy**: the stupid bot must not win a hard level;
-- **the numbers**: play with ten seeds and three values of something, and make a table.
+- **the numbers**: play with ten seeds and three values of something, and make a table. In a test the seed is always the same, so change it first: `game.change(test_seed=3)`, and then `do begin`. If all the games come out the same, you have forgotten this.
 
 ## How hard it is
 

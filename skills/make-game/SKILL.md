@@ -12,7 +12,7 @@ You can build it, play it, look at it and listen to it yourself. So the person d
 
 1. **One sentence.** Write what the player does over and over, and why it is hard: "a ghost catches coins and runs away from bombs, that come faster and faster". If you cannot, the idea is not ready. Ask one question at most, and only if the answer changes the game.
 2. **Start from something that works.** `new_game`, then `build` and `start`. The engine has to be beside it, with its submodules; the tool says what to do if it is not.
-3. **Read before writing.** `read_docs` with `guide`, and then the headers that you need: `gfx`, `images`, `ui`, `audio`, `tiles`, `tile_set`, `camera`, `sprite`, `particles`, `door`. Do not guess the name of a function: search for it.
+3. **Read before writing.** `read_docs` with `guide`, and then a whole game: `platforms` if it has a map or somebody that jumps, and `ghost` if not (`examples/caves/main.c` and `examples/ghost/main.c`). Most of what you need is already there. Do not guess the name of a function: ask `read_docs` for it, and if it does not exist it says which one does.
 4. **The toy first.** Only the thing that is done over and over, with squares for drawings. Play it. If moving a square is not nice yet, drawings will not save it.
 5. **Then a game around it:** how it starts, how it gets harder, how it is won or lost, and how to play again without waiting.
 6. **Then how it looks, sounds and feels.** Not before.
@@ -51,9 +51,10 @@ static void frame(void) {
 }
 ```
 
+- To move, `input_move()`: it is the arrows, WASD, a finger and any gamepad. `input.ok` is jump, shoot or accept with all of them. With only those two, the game can already be played with anything.
 - Everything that moves is multiplied by `dt`. What gets closer to something, such as a speed, uses `SDL_min(dt * 14, 1)`.
 - Many equal things go in a fixed array with a `here`, not in memory that you ask for and forget.
-- Chance that matters for the rules comes from `rules/chance.h`, with a seed. In a test (`game_testing`), always the same seed.
+- Chance that matters for the rules comes from `rules/chance.h`, with a seed. In a test (`game_testing`) it starts from a `test_seed` that is always the same, and that is shown with `door_whole("test_seed", &test_seed)`, so that a bot can try others.
 - Keep what is tuned at the top, with a name and a unit: `#define RUN 330.f`. You will change it twenty times.
 - Show what matters with `door.h` from the first day: where the hero is, points, lives, and an action to go to each part. Without it, you are playing blind.
 - With `settings.calm`, nothing flashes, shakes or moves on its own.
@@ -62,7 +63,7 @@ static void frame(void) {
 ## Before saying that it is done
 
 - [ ] You have played it from the start to the end, and lost on purpose.
-- [ ] After losing, one press starts again.
+- [ ] After losing, one press starts again, but not at once: if jump is also `ok`, the button comes out after half a second, or nobody sees how it ended. `appear(since_end, .5f, .3f)`, with the seconds since the end.
 - [ ] The first ten seconds explain it without a wall of text.
 - [ ] It can be played with the keyboard and with a gamepad, and the menus also with the mouse.
 - [ ] You have looked at it at 1280x720 and in another shape, such as `size: "1000x700"`.
@@ -70,4 +71,4 @@ static void frame(void) {
 - [ ] There is a test for the most important thing: see `playtest`.
 - [ ] You say what you have not been able to check, such as a real gamepad.
 
-Two whole games to read: `examples/ghost/main.c`, and `examples/caves/main.c`, which has a map, a camera and enemies.
+The headers, for what is not in the examples: `gfx` shapes and letters, `images`, `ui` buttons and `input`, `window` for `input_move()`, `text`, `settings`, `audio`, `screen` effects of the whole screen, `chance`, `door`, `engine`; and for worlds, `tiles`, `tile_set`, `camera`, `sprite` and `particles`.

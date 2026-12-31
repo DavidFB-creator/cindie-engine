@@ -26,6 +26,8 @@
 #define RUN 330.f
 /** How fast they leave the floor: enough for three tiles. */
 #define JUMP 930.f
+/** What is left of the speed upwards if the jump is let go: a short touch is a short jump. */
+#define LET_GO .45f
 /** How much everything falls, in units a second, every second. */
 #define GRAVITY 2600.f
 /** The fastest that anybody falls. */
@@ -91,6 +93,8 @@ static int slimes_left; ///< how many there still are
 static float slime_ahead; ///< how far the nearest one on the right is, for the door: agents have no eyes for this
 static float since_floor; ///< seconds since the hero was on the floor
 static float since_jump; ///< seconds since they wanted to jump
+static bool jumping; ///< they are going up because of a jump, which can still be cut
+static float since_end; ///< seconds since the game was won or lost
 static float safe; ///< seconds left without being hurt
 static Vec2 start_at; ///< where the hero starts, and comes back
 static int coins; ///< how many have been taken
@@ -176,16 +180,21 @@ static void hurt(void) {
 
 /** @brief The hero runs, jumps and falls. */
 static void move_hero(float dt) {
-    Vec2 stick = input_stick(0);
+    Vec2 stick = input_move();
     bool was_on_floor = hero.on_floor;
     since_jump = input.ok ? 0 : since_jump + dt;
     since_floor = hero.on_floor ? 0 : since_floor + dt;
     hero.speed_x += (stick.x * RUN - hero.speed_x) * SDL_min(dt * (hero.on_floor ? 16.f : 9.f), 1);
     hero.speed_y = SDL_min(hero.speed_y + GRAVITY * dt, FALL_MOST);
+    if (jumping && !input.ok_down && hero.speed_y < 0) {
+        hero.speed_y *= LET_GO;
+        jumping = false;
+    }
     hero.drops = stick.y > .6f;
     if (since_jump < KIND_S && since_floor < KIND_S) {
         hero.speed_y = -JUMP;
         since_jump = since_floor = 1;
+        jumping = true;
         sound_play(S_PRESS, .6f, 1.5f);
         particles_throw(&DUST, hero.x + hero.w / 2, hero.y + hero.h, 8);
     }
@@ -246,6 +255,7 @@ static void move_slimes(float dt) {
             slime->here = false;
             slimes_left--;
             hero.speed_y = -JUMP * .7f;
+            jumping = false;
             sound_play(S_HURT, .5f, 1.8f);
             particles_throw(&SLIME_BITS, body->x + body->w / 2, body->y + body->h / 2, 22);
         } else if (touches && safe <= 0) {
@@ -324,7 +334,8 @@ static void draw_over(void) {
     const char *title = text_get(stage == ON_WON ? "won" : "lost");
     text_draw(FONT_BOLD, 90, 0, 646, 236, ALIGN_CENTER, COLOR_INK, title);
     text_draw(FONT_BOLD, 90, 0, 640, 230, ALIGN_CENTER, COLOR_WHITE, title);
-    if (ui_pixel_button(1, (Rect){500, 330, 280, 88}, 4, COLOR_BLUE, COLOR_WHITE, 38, text_get("again"), 1)) {
+    if (ui_pixel_button(1, (Rect){500, 330, 280, 88}, 4, COLOR_BLUE, COLOR_WHITE, 38, text_get("again"),
+            appear(since_end, .5f, .3f))) { // not at once: jump is the same button, and nobody would see how it ended
         sound_play(S_PRESS, .8f, 1);
         begin();
     }
@@ -334,6 +345,7 @@ static void draw_over(void) {
 static void frame(void) {
     float dt = SDL_min(input.dt, 1 / 30.f); // after a pause, nobody jumps ahead
     safe = SDL_max(safe - dt, 0);
+    since_end = stage == ON_PLAY ? 0 : since_end + dt;
     if (stage == ON_PLAY) {
         move_hero(dt);
         touch_things();

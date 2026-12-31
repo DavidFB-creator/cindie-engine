@@ -23,7 +23,11 @@ sound_play(S_COIN, .6f, SDL_powf(2, combo / 12.f)); // each one in a row, a semi
 - One recording can be several things: at `pitch` 1.8 a boom is a step on a slime.
 - What matters most is the loudest. Start from 0.6 for what is usual, 0.8 for being hurt and 0.5 for the rest.
 
-**Where to get them.** Only what can be used: CC0 first, and CC BY if you write who made it. Note the origin and the licence of each one in `assets/open/CREDITS.md`, on the same day. The examples have some that are CC0. Do not take a sound from another game.
+**Where to get them.** A new game brings `hover`, `press` and `cheer`. For the rest:
+
+- `scripts/effects.py` makes those of an old console, which go well with pixel art: `python scripts/effects.py assets/sfx jump coin hurt`. There is jump, land, coin, power, shoot, hit, hurt, boom, press, hover, cheer and lose. With another `--seed`, others. They are yours: nobody has to be named.
+- `examples/ghost/assets/sfx` has `coin` and `boom`, recorded with real instruments, and CC0.
+- From elsewhere, only what can be used: CC0 first, and CC BY if you write who made it. Note where each one comes from, and its licence, in `assets/open/CREDITS.md` on the same day. Do not take a sound from another game.
 
 ## Music
 

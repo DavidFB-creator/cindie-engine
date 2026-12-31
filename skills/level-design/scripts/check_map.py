@@ -3,7 +3,7 @@
     python check_map.py assets/maps/cave.txt --run 330 --jump 930 --gravity 2600 --tile 48 --body 27x39
 
 The letters are those of the example caves: P is the start, F the goal, o what has to be reached, # solid, = a ledge, and ^ kills. Change
-them with --start, --goal, --want, --solid, --ledge and --deadly. It needs nothing but Python.
+them with --start, --goal, --want, --solid, --ledge and --deadly. A map without a goal, such as an arena, only has its coins looked at. It needs nothing but Python.
 """
 import argparse
 import math
@@ -119,9 +119,9 @@ def main():
     for name, (x, y) in lost:
         print(f"nobody can reach the {name} in column {x}, row {y} (from 0)")
     if not where[o.goal]:
-        print(f"there is no goal, {o.goal}")
-    print(f"{'BAD' if lost or not where[o.goal] else 'ok '} {sum(len(where[c]) for c in (o.goal, o.want)) - len(lost)} of {sum(len(where[c]) for c in (o.goal, o.want))} can be reached")
-    return bool(lost) or not where[o.goal]
+        print(f"it has no goal, {o.goal}: is it an arena?")
+    print(f"{'BAD' if lost else 'ok '} {sum(len(where[c]) for c in (o.goal, o.want)) - len(lost)} of {sum(len(where[c]) for c in (o.goal, o.want))} can be reached")
+    return bool(lost)
 
 
 if __name__ == "__main__":

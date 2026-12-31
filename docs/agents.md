@@ -63,7 +63,7 @@ Tools say what can be done. Skills say how to do it well. They are texts that an
 | [`pixel-art`](../skills/pixel-art/SKILL.md) | drawings, animations and tiles, written as code | `pixels.py` draws them |
 | [`level-design`](../skills/level-design/SKILL.md) | maps, how hard they are, and levels by chance | `check_map.py` says if a map can be finished |
 | [`game-feel`](../skills/game-feel/SKILL.md) | making it nice to touch | |
-| [`sound`](../skills/sound/SKILL.md) | effects and music | |
+| [`sound`](../skills/sound/SKILL.md) | effects and music | `effects.py` makes effects of an old console |
 | [`playtest`](../skills/playtest/SKILL.md) | finding what is wrong, and tests | `bot.py` plays on its own |
 
 A new game has an `AGENTS.md` that says where they are, so any agent that opens its folder finds them.

@@ -29,6 +29,7 @@ typedef struct {
     bool click; ///< its left button has just gone down
     bool right_click; ///< the right one has just gone down
     bool ok; ///< accept: Enter, Space or the lower button of a gamepad
+    bool ok_down; ///< and it is still held: for jumps that are shorter if it is let go
     bool back; ///< back: Esc or the button on the right
     bool pause; ///< Start
     float wheel; ///< how much the wheel has turned, up or down
@@ -55,7 +56,7 @@ extern Sound ui_hover_sound; ///< what sounds when another button is selected, o
  * @param letters colour of its letters
  * @param size size of its letters
  * @param text what it says
- * @param shown how far it has come in, from 0 to 1: see appear()
+ * @param shown how far it has come in, from 0 to 1: see appear(); with 0 it is not seen, and it cannot be pressed
  * @return true if it has just been pressed
  */
 bool ui_button(int id, Rect area, float radius, Color back, Color letters, float size, const char *text, float shown);

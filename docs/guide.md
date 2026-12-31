@@ -124,7 +124,7 @@ tile_set_draw(&tiles, &map); // only what is seen, so it can be as big as you wa
 **Bodies** are boxes that move in a map. However fast they go, they do not go through anything:
 
 ```c
-hero.speed_x = input_stick(0).x * 330;
+hero.speed_x = input_move().x * 330;
 hero.speed_y += 2600 * input.dt;
 if (input.ok && hero.on_floor) {
     hero.speed_y = -930;
@@ -178,7 +178,7 @@ The first number is its own, and is not repeated on the same screen. It already 
 
 For pixel art, `ui_pixel_button()` has a dark line, light above and shadow below, and sinks when it is pressed. Its third argument is how big its pixels are.
 
-What the player is doing now is in `input`: `input.mouse`, `input.click`, `input.ok`, `input.back`, `input.step_x`... For moving a character, `input_stick(0)`, in [`base/window.h`](../src/base/window.h), gives a direction from the arrows, WASD or a finger; with another number, that of a gamepad.
+What the player is doing now is in `input`: `input.mouse`, `input.click`, `input.ok`, `input.back`, `input.step_x`... For moving a character, `input_move()`, in [`base/window.h`](../src/base/window.h), gives a direction from the arrows, WASD, a finger or any gamepad. `input.ok_down` says if the button is still held. For several people on the same computer, `input_stick()` gives that of each one.
 
 ## Sound
 
@@ -246,7 +246,7 @@ Any game understands these, and does not open a window for the first four:
 | `--shot seen.png` | saves what is seen |
 | `--sound heard.wav` | saves what is heard until then |
 | `--at 3` | at which second |
-| `--keys "0.5:right,1:ok"` | plays: `ok`, `back`, `pause`, `left`, `right`, `up`, `down`, `click=640=360`, `move=X=Y`, `stick0=X=Y` |
+| `--keys "0.5:right,1:ok"` | plays: `ok`, `let_go`, `back`, `pause`, `left`, `right`, `up`, `down`, `click=640=360`, `move=X=Y`, `stick0=X=Y` |
 | `--size 1920x1080` | another size |
 | `--door hidden` | another program gives the orders: see [agents](agents.md) |
 | `--bench 5` | opens the window, measures the pictures per second and writes `bench.txt` |

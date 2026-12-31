@@ -79,6 +79,20 @@ Vec2 input_stick(int dev) {
     return v;
 }
 
+/** @brief Where whoever plays alone wants to go. The one that points the furthest wins, so a gamepad at rest does not get in the way. */
+Vec2 input_move(void) {
+    Vec2 best = input_stick(0);
+    int count = 0;
+    SDL_JoystickID *pads = game_testing ? NULL : SDL_GetGamepads(&count);
+    for (int i = 0; i < count; i++) {
+        Vec2 v = input_stick((int)pads[i]);
+        best = v.x * v.x + v.y * v.y > best.x * best.x + best.y * best.y ? v : best;
+    }
+    SDL_free(pads);
+    float far = SDL_sqrtf(best.x * best.x + best.y * best.y);
+    return far > 1 ? (Vec2){best.x / far, best.y / far} : best; // two arrows at once do not go faster than one
+}
+
 /**
  * @brief The same, for the games in which one aims by dragging and shoots by letting go. A keyboard only has eight
  *   directions, and

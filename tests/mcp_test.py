@@ -67,6 +67,16 @@ was = caves("wait 0.5")
 check(was["hero.on_floor"] and was["lives"] == 3, "in the caves, the hero stands on the map")
 now = caves("hold 1 0", "wait 0.3", "ok", "wait 0.8", "hold 0 0")
 check(now["hero.x"] > was["hero.x"] + 200 and now["coins"] > 0, "runs, jumps and takes coins")
+def highest(*do):
+    use("play", do=["do begin", "wait 0.5", *do], see=False)
+    top = 1e9
+    for _ in range(12):
+        top = min(top, caves("step 3")["hero.y"])
+    return top
+
+
+check(highest("ok", "step 3", "let go") > highest("ok") + 60, "a short touch is a short jump")
+use("play", do=["do begin", "wait 0.5"], see=False)
 use("change", values={"hero.x": 1200, "hero.y": 500}, see=False)
 now = caves("step 1")
 use("change", values={"hero.x": now["hero.x"] + 27 + now["slime_ahead"], "hero.y": 480}, see=False)
@@ -76,7 +86,7 @@ use("change", values={"hero.x": 720, "hero.y": 700}, see=False)
 now = caves("wait 0.3")
 check(now["lives"] == 2 and abs(now["hero.x"] - was["hero.x"]) < 1, "and the spikes send them back to the start")
 use("change", values={"lives": 1, "hero.x": 720, "hero.y": 700}, see=False)
-caves("wait 0.3")
+caves("wait 1.2")
 now = caves("press Again", "wait 0.2")
 check(now.get("lives") == 3 and now["slimes"] == was["slimes"] and now["coins"] == 0, "when all is lost, it starts again")
 check(ask("ping") == {}, "the server is still there")

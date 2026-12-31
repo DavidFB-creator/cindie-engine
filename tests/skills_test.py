@@ -4,6 +4,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import wave
 
 ENGINE = pathlib.Path(__file__).resolve().parent.parent
 bad = 0
@@ -65,6 +66,18 @@ with tempfile.TemporaryDirectory() as t:
     broken.write_text(cave.read_text(encoding="utf-8").replace("===", "   "), encoding="utf-8")
     wrong, says = runs(checker, broken)
     check(wrong == 1 and "nobody can reach the F" in says, "without its ledges it cannot, and it says so")
+    arena = pathlib.Path(t) / "arena.txt"
+    arena.write_text("#        #\n# P  o   #\n##########\n", encoding="utf-8")
+    check(runs(checker, arena)[0] == 0, "a map without a goal is not a mistake")
+    maker = ENGINE / "skills/sound/scripts/effects.py"
+    wrong, says = runs(maker, t)
+    made = sorted(pathlib.Path(t).glob("*.wav"))
+    good = len(made) == 12
+    for one in made:
+        with wave.open(str(one)) as w:
+            data = memoryview(w.readframes(w.getnframes())).cast("h")
+            good = good and w.getframerate() == 48000 and 0.2 < max(map(abs, data)) / 32768 < 0.9 and abs(data[-1]) < 600 and 0.02 < len(data) / 48000 < 1.6
+    check(not wrong and good, "the effects are made: none is silent, too loud or cut")
     draw = pathlib.Path(t) / "draw.py"
     block = re.search(r"```python\n(from pixels.*?)```", (ENGINE / "skills/pixel-art/SKILL.md").read_text(encoding="utf-8"), re.S)[1]
     tiles = re.findall(r"```python\n(.*?)```", (ENGINE / "skills/pixel-art/SKILL.md").read_text(encoding="utf-8"), re.S)[1]

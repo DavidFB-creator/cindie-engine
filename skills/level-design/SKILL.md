@@ -71,6 +71,10 @@ For a roguelite, do not put tiles by chance: put **rooms**. It is what Spelunky 
 4. The hard ones are further from the start. The first and the last are always written by hand.
 5. Join them in one text, and `tiles_read()` it. Then check some hundreds of seeds with the script: one that cannot be finished ruins the whole game.
 
+## One screen, without a camera
+
+The screen shows 26.67 tiles of 48 across and 15 down, so a map does not fit exactly. Make it 28 wide, with walls at both sides, and draw it moved 32 to the left: `transform_move(-32, 0)`, and the same for everybody in it. Or use tiles of 40, which are 32 x 18 exactly. A window with another shape shows more than that: paint what is out of the map.
+
 ## In the code
 
 ```c
@@ -82,5 +86,7 @@ for (int column = -1, row = 0; tiles_next(&map, 's', &column, &row);) { // the m
     tiles_set(&map, column, row, ' '); // from now on it is somebody, and not something of the map
 }
 ```
+
+A `TILE_LEDGE` is crossed from below, and stood on. To go down through it, `body.drops = input_move().y > .6f`.
 
 Leave three or four rows of ground under the lowest floor, so that a tall window does not see where the world ends.

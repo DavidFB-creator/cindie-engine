@@ -1,6 +1,6 @@
 /**
  * @file input.h
- * @brief From what the system says to what the player wants: mouse, keyboard, gamepads and fingers end up in `in`.
+ * @brief From what the system says to what the player wants: mouse, keyboard, gamepads and fingers end up in `input`.
  */
 #pragma once
 #include "run/engine.h"

@@ -60,6 +60,8 @@ static int combo; ///< coins in a row: each one sounds higher
 static int lives; ///< hearts left
 static int best; ///< the most points ever, which is kept
 static unsigned seed = 1; ///< where chance is
+static int test_seed = 7; ///< where it starts in a test: always the same, unless whoever tests changes it
+static float since_screen; ///< seconds since the title, or the end, came out
 
 /** @brief A new game. */
 static void begin(void) {
@@ -70,7 +72,7 @@ static void begin(void) {
     ghost_x = 640;
     ghost_speed = safe = played = 0;
     next_in = .6f;
-    seed = game_testing ? 7 : (unsigned)SDL_rand_bits(); // in a test, always the same one
+    seed = game_testing ? (unsigned)test_seed : (unsigned)SDL_rand_bits();
 }
 
 /** @brief Once, when everything is open. */
@@ -83,6 +85,7 @@ static void start(void) {
     door_whole("points", &points);
     door_whole("lives", &lives);
     door_number("seconds", &played);
+    door_whole("test_seed", &test_seed);
     door_action("begin", begin);
 }
 
@@ -119,7 +122,7 @@ static void hurt(void) {
 
 /** @brief What happens in this picture while playing. */
 static void step(void) {
-    float to = input_stick(0).x * SPEED, dt = input.dt;
+    float to = input_move().x * SPEED, dt = input.dt;
     ghost_speed += (to - ghost_speed) * SDL_min(dt * 14, 1);
     ghost_x = SDL_clamp(ghost_x + ghost_speed * dt, 60, 1220);
     played += dt;
@@ -207,6 +210,7 @@ static void draw_title(const char *text, float size, float y) {
 /** @brief Every picture. */
 static void frame(void) {
     char says[64];
+    since_screen = stage == ON_PLAY ? 0 : since_screen + input.dt;
     if (stage == ON_PLAY) {
         step();
     }
@@ -227,7 +231,7 @@ static void frame(void) {
         SDL_snprintf(says, sizeof says, "%s: %d", text_get("best"), best);
         text_draw(FONT_REGULAR, 30, 0, 640, 300, ALIGN_CENTER, COLOR_WHITE, stage == ON_TITLE ? text_get("how") : says);
         if (ui_pixel_button(1, (Rect){500, 356, 280, 92}, 5, COLOR_ORANGE, COLOR_WHITE, 40,
-                text_get(stage == ON_TITLE ? "play" : "again"), appear(input.time, .2f, .4f))) {
+                text_get(stage == ON_TITLE ? "play" : "again"), appear(since_screen, .3f, .4f))) {
             sound_play(S_PRESS, .8f, 1);
             begin();
         }
