@@ -206,9 +206,10 @@ def seen(see, before=None):
 
 
 def engine_beside(folder):
-    """The engine that a new game will be built with. When this comes from a plugin, it has no SDL inside, and its folder changes."""
+    """The engine that a new game will be built with. Not the one of a plugin: its folder goes away with each new version."""
     beside = pathlib.Path(folder).expanduser().resolve().parent / "cindie-engine"
-    for engine in (ENGINE, beside):
+    from_plugin = {"plugins", "cache"} <= set(ENGINE.parts)
+    for engine in (beside,) if from_plugin else (ENGINE, beside):
         if (engine / "third_party/SDL/CMakeLists.txt").exists():
             return engine
     raise Wrong(

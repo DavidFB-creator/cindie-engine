@@ -87,6 +87,13 @@ Read `references/screens.md` before deciding where things go. The short version:
 
 `1280x720`, `1280x800` (handheld consoles), `1000x700`, `2560x1080` and, if `.tall` is true, `540x960`.
 
+## Little text
+
+- Take away half of the words, and then half again. Buttons have one or two.
+- No sentences that say what is already seen, nor how something obvious is used.
+- Errors: a short title, and one line with what can be done.
+- Write as somebody who talks to a friend. Read it aloud: if you would not say it, do not write it.
+
 ## Check it
 
 - [ ] With the arrows alone, all of it can be reached, and never does what is selected get lost: `play` with `down` ten times, and look at `selected`.

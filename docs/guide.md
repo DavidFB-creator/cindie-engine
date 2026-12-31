@@ -207,7 +207,7 @@ ui_tip(near, "What this is for");
 if (ui_options(40, area)) { ... }                       // the whole screen of options: volumes, full screen, less motion, language
 ```
 
-They work with the mouse, the arrows, a gamepad and a finger. For any other button, `ui_area()` says how it is and you draw it. There are also three that do not follow the style: `ui_button()`, `ui_text_button()` and `ui_pixel_button()`, the one for pixel art.
+They work with the mouse, the arrows, a gamepad and a finger. For any other button, `ui_area()` says how it is and you draw it. There are also three that do not follow the style: `ui_button()`, `ui_text_button()` and `ui_pixel_button()`, the one for pixel art, in [`draw/ui.h`](../src/draw/ui.h).
 
 The number of each one is its own, and is not repeated on the same screen. What comes out over something else needs `ui_block(true)` before what is under it, and `ui_block(false)` after.
 
@@ -306,6 +306,8 @@ Any game understands these, and does not open a window for the first four:
 | `--door hidden` | another program gives the orders: see [agents](agents.md) |
 | `--bench 5` | opens the window, measures the pictures per second and writes `bench.txt` |
 
+What a game shows with [`run/door.h`](../src/run/door.h) can be read and changed from outside while it is tested: where the hero is, how many lives there are, or an action such as going to another level.
+
 Time goes by in steps of a sixtieth of a second and chance is always the same, so the same command gives the same picture. Rules that are kept apart from the drawing, with the chance of [`rules/chance.h`](../src/rules/chance.h), can be tested on their own.
 
 `doxygen` makes a web page of the code, in `build/docs/html`.
@@ -314,12 +316,31 @@ Time goes by in steps of a sixtieth of a second and chance is always the same, s
 
 **To play:** Windows 10 or later, with a card that has Direct3D 12 (Intel, from 2013) or Vulkan; or Linux with Vulkan, also the one that works without a graphics card (`lavapipe`).
 
-**To build, on Windows:** [MSYS2](https://www.msys2.org) with GCC, CMake and Ninja, Python 3, and the Windows SDK, which brings the compiler of shaders (`fxc`).
+**To build, on Windows.** In PowerShell, once:
 
-**To build, on Linux:** GCC, CMake, Ninja, Python 3 and [what SDL asks for](https://wiki.libsdl.org/SDL3/README-linux#build-dependencies). On Arch:
+```powershell
+winget install MSYS2.MSYS2
+winget install Microsoft.WindowsSDK.10.0.26100
+```
+
+[MSYS2](https://www.msys2.org) brings the compiler, and the Windows SDK, `fxc`, the compiler of shaders. Then open **MSYS2 UCRT64** from the start menu, and from now on work there:
 
 ```sh
-sudo pacman -S --needed base-devel cmake ninja python glslang vulkan-icd-loader wayland wayland-protocols libxkbcommon libx11 libxext libxrandr libxcursor libxfixes libxi libxss libxtst alsa-lib libpulse
+pacman -S --needed git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-python
+```
+
+Its folders are written like this: `E:\games` is `/e/games`.
+
+**To build, on Linux.** GCC, CMake, Ninja, Python 3 and [what SDL asks for](https://wiki.libsdl.org/SDL3/README-linux#build-dependencies). On Arch:
+
+```sh
+sudo pacman -S --needed base-devel git cmake ninja python glslang vulkan-icd-loader wayland wayland-protocols libxkbcommon libx11 libxext libxrandr libxcursor libxfixes libxi libxss libxtst alsa-lib libpulse
+```
+
+On Ubuntu and Debian:
+
+```sh
+sudo apt install build-essential git cmake python3 ninja-build glslang-tools mesa-vulkan-drivers libasound2-dev libpulse-dev libwayland-dev wayland-protocols libxkbcommon-dev libdecor-0-dev libegl-dev libdrm-dev libgbm-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev
 ```
 
 The compiler of shaders for Vulkan, `glslang`, is only needed to change them.

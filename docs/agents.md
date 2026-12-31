@@ -12,7 +12,7 @@ It only needs [what the engine needs](guide.md#what-it-needs), with Python 3.10 
 /plugin install cindie --marketplace DavidFB-creator/cindie-engine
 ```
 
-A plugin does not bring SDL, so to build games the engine has to be beside them too. The agent will ask you before downloading it.
+The folder of a plugin changes with each version, so to build games the engine has to be beside them too, in a folder called `cindie-engine`. The agent will ask you before downloading it.
 
 **Any other agent that speaks MCP.** Download [the engine](../README.md#quick-start), and tell your agent where the server is:
 
