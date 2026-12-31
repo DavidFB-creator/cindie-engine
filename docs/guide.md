@@ -316,12 +316,31 @@ Time goes by in steps of a sixtieth of a second and chance is always the same, s
 
 **To play:** Windows 10 or later, with a card that has Direct3D 12 (Intel, from 2013) or Vulkan; or Linux with Vulkan, also the one that works without a graphics card (`lavapipe`).
 
-**To build, on Windows:** [MSYS2](https://www.msys2.org) with GCC, CMake and Ninja, Python 3, and the Windows SDK, which brings the compiler of shaders (`fxc`).
+**To build, on Windows.** In PowerShell, once:
 
-**To build, on Linux:** GCC, CMake, Ninja, Python 3 and [what SDL asks for](https://wiki.libsdl.org/SDL3/README-linux#build-dependencies). On Arch:
+```powershell
+winget install MSYS2.MSYS2
+winget install Microsoft.WindowsSDK.10.0.26100
+```
+
+[MSYS2](https://www.msys2.org) brings the compiler, and the Windows SDK, `fxc`, the compiler of shaders. Then open **MSYS2 UCRT64** from the start menu, and from now on work there:
 
 ```sh
-sudo pacman -S --needed base-devel cmake ninja python glslang vulkan-icd-loader wayland wayland-protocols libxkbcommon libx11 libxext libxrandr libxcursor libxfixes libxi libxss libxtst alsa-lib libpulse
+pacman -S --needed git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-python
+```
+
+Its folders are written like this: `E:\games` is `/e/games`.
+
+**To build, on Linux.** GCC, CMake, Ninja, Python 3 and [what SDL asks for](https://wiki.libsdl.org/SDL3/README-linux#build-dependencies). On Arch:
+
+```sh
+sudo pacman -S --needed base-devel git cmake ninja python glslang vulkan-icd-loader wayland wayland-protocols libxkbcommon libx11 libxext libxrandr libxcursor libxfixes libxi libxss libxtst alsa-lib libpulse
+```
+
+On Ubuntu and Debian:
+
+```sh
+sudo apt install build-essential git cmake python3 ninja-build glslang-tools mesa-vulkan-drivers libasound2-dev libpulse-dev libwayland-dev wayland-protocols libxkbcommon-dev libdecor-0-dev libegl-dev libdrm-dev libgbm-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev
 ```
 
 The compiler of shaders for Vulkan, `glslang`, is only needed to change them.

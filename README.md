@@ -46,7 +46,7 @@ cd ../my-game
 |---|---|
 | `cmake --preset default` | `cmake --preset linux` |
 | `cmake --build --preset default` | `cmake --build --preset linux` |
-| `build\game\game.exe` | `./build/linux/game/game` |
+| `./build/game/game.exe` | `./build/linux/game/game` |
 
 The first time it takes a couple of minutes. What comes out already moves, sounds and speaks three languages, and has no style yet: that is up to you. All of it is in one file, `main.c`.
 
