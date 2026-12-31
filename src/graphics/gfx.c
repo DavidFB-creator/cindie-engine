@@ -26,6 +26,8 @@ typedef unsigned char BYTE;
 #define SHADER(name) ((Code){name##_vulkan, sizeof name##_vulkan})
 #endif
 #define STB_IMAGE_WRITE_IMPLEMENTATION
+/** Names of files are in UTF-8: without it, a folder such as José is not found on Windows. */
+#define STBIW_WINDOWS_UTF8
 #include "stb_image_write.h"
 
 Rect view_area;

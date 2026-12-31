@@ -31,7 +31,8 @@ typedef struct {
     int step_x; ///< a step with the arrows, the stick or the d-pad: -1, 0 or 1
     int step_y; ///< the same, downwards
     float dt; ///< seconds since the picture before: whatever moves is multiplied by it
-    float time; ///< seconds since the game was opened
+    float
+        time; ///< seconds since the game was opened, for what goes round and round, such as SDL_sinf(input.time): after ten hours it starts again from 0. To wait, add up dt, or use now_ms
     double now_ms; ///< the exact moment of what is being handled, in milliseconds; unlike time, it never slows down
     bool using_finger; ///< the last thing used was a finger on the screen
     bool using_keys; ///< the last thing used was the keyboard or a gamepad, not the mouse

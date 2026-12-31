@@ -10,6 +10,14 @@
 - Controls that the player can change: `base/controls.h`. The game says what can be done, and `ui_options()` has the screen to choose the key and the button of each thing, and to press once what others hold. `{jump}` in a text draws the one it has now.
 - `input_rumble()`: gamepads shake, as much as the player wants.
 - What is under something else, with `ui_block()`, is not moved with the arrows any more, and agents are not told that it cannot be read.
+- Things that were wrong, each with its test now:
+  - an image could not be let go in the middle of a picture without closing the game;
+  - small circles far from the corner of a big screen had spikes;
+  - when a score repeated, its first notes were not heard, and those that were held were lost in a pause;
+  - a recording with only one side was only heard on the left;
+  - the file of an instrument with nonsense could close the game, or leave it silent;
+  - on Windows, a folder with letters such as é was not found by `--shot` nor `--live`, and agents could not play;
+  - very big scores stopped one short of their number.
 - Phones as gamepads: the `phones` module, only for the games that ask for it. They point their camera at a code, the game itself gives the page, and nothing is installed. A new example, `floe`.
 - With each picture, agents are told which texts are cut, half covered, are one over another or cannot be read: `tools/review.py`.
 - `ui_field()`, to write in a menu, and `--another yes`, to open the same game twice.

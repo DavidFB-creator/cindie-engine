@@ -50,6 +50,7 @@ bool song_reload(const char *name); ///< the file of a song has changed; false i
 void songs_render(float *out, int frames); ///< adds the recordings, and plays the scores
 void songs_quit(void); ///< gives their memory back
 float songs_volume(int song, int part); ///< how loud a part of a song is now
+bool songs_go_on(void); ///< false when the music is in a pause: its notes stay where they are
 const Channel *songs_channel(int song, int channel); ///< what a channel has been told, or NULL for note_play()
 int songs_shift(int song, int channel); ///< in semitones
 float songs_key(void); ///< how much higher the tuned effects are now

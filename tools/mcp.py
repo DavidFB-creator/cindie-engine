@@ -79,17 +79,25 @@ class Game:
             self.there.notify()
 
     def answer(self, seconds):
+        end = time.monotonic() + seconds
+        while True:
+            line = self.line(end, seconds)
+            try:
+                answer = json.loads(line)
+            except ValueError:
+                continue  # something that the game itself has printed
+            if isinstance(answer, dict) and "ok" in answer:
+                return answer
+
+    def line(self, end, seconds):
         with self.there:
-            if not self.there.wait_for(lambda: self.lines, seconds):
+            if not self.there.wait_for(lambda: self.lines, max(end - time.monotonic(), 0)):
                 self.process.kill()
                 raise Wrong(f"the game did not answer in {seconds} seconds, so it has been closed: is there a loop that never ends?")
             line = self.lines.pop(0)
         if line is None:
             raise Wrong(f"the game has closed on its own, with code {self.process.wait(5)}. If you did not ask for it, it has crashed: build with debug: true to find out where")
-        try:
-            return json.loads(line)
-        except ValueError:
-            return self.answer(seconds)  # something that the game itself has printed
+        return line
 
     def order(self, text, seconds=60):
         if "\n" in text or len(text.encode()) > 1000:

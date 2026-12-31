@@ -132,6 +132,12 @@ void come_end(void) {
 
 /** @brief A number that runs until it gets to another one: the further, the faster. */
 int count_to(float *shown, int goal, float dt) {
-    *shown = settings.calm || SDL_fabsf((float)goal - *shown) < .6f ? (float)goal : follow(*shown, (float)goal, 9, dt);
+    float next = follow(*shown, (float)goal, 9, dt);
+    bool there = SDL_fabsf((float)goal - next) < .6f ||
+                 (dt > 0 && next == *shown); // of a very big number, a float cannot tell the last steps
+    *shown = settings.calm || there ? (float)goal : next;
+    if (there || settings.calm) {
+        return goal;
+    }
     return (int)SDL_roundf(*shown);
 }

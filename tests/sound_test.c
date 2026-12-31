@@ -1,0 +1,179 @@
+/**
+ * @file sound_test.c
+ * @brief Tests of what is heard, without playing it: scores that repeat, pauses, recordings with one side, and instruments with
+ * nonsense in their files. The files are written in a folder that is read as assets.
+ */
+#include "audio/audio.h"
+#include "check.h"
+#include "platform/asset.h"
+#include <SDL3/SDL.h>
+#include <string.h>
+
+/** The folder of the files of this test. */
+#define FOLDER "sound_test_files"
+/** Moments a second. */
+#define RATE 48000
+
+/** @brief The loudest of each side. */
+typedef struct {
+    float left; ///< from 0
+    float right; ///< the same
+    bool good; ///< all of them are numbers
+} Heard;
+
+/** @brief Writes a file. */
+static void put(const char *name, const void *data, size_t size) {
+    char path[200];
+    SDL_snprintf(path, sizeof path, FOLDER "/%s", name);
+    SDL_SaveFile(path, data, size);
+}
+
+/** @brief Writes the recording of the instrument, which is a second of the same note. */
+static void put_tone(void) {
+    static struct {
+        char riff[4];
+        Uint32 rest;
+        char wave[8];
+        Uint32 sixteen;
+        Uint16 kind, sides;
+        Uint32 rate, bytes;
+        Uint16 block, bits;
+        char data[4];
+        Uint32 size;
+        Sint16 of[RATE];
+    } wav = {{'R', 'I', 'F', 'F'}, 36 + 2 * RATE, {'W', 'A', 'V', 'E', 'f', 'm', 't', ' '}, 16, 1, 1, RATE, 2 * RATE, 2,
+        16, {'d', 'a', 't', 'a'}, 2 * RATE, {0}};
+
+    for (int i = 0; i < RATE; i++) {
+        wav.of[i] = (Sint16)(12000 * SDL_sinf(6.2831853f * 261.6f * (float)i / RATE));
+    }
+    put("instruments/tone.wav", &wav, sizeof wav);
+}
+
+/** @brief Listens for a while. */
+static Heard listen(float seconds) {
+    static float out[1024];
+    Heard h = {0, 0, true};
+    for (int i = 0; i < (int)(seconds * RATE / 512); i++) {
+        audio_render(out, 512);
+        for (int k = 0; k < 1024; k++) {
+            float loud = SDL_fabsf(out[k]);
+            h.good = h.good && loud < 100; // what is not a number is not less than anything
+            *(k % 2 ? &h.right : &h.left) = SDL_max(k % 2 ? h.right : h.left, loud);
+        }
+    }
+    return h;
+}
+
+static const InstrumentFile INSTRUMENTS[] = {{"i", 0}}; ///< the only one
+
+/** @brief A score with a note at its beginning, and another one two beats later, in turns of two seconds. */
+static void test_score(void) {
+    static const Uint8 SCORE[] = {'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 0, 0, 1, 0, 96, 'M', 'T', 'r', 'k', 0, 0, 0, 22, 0,
+        0x90, 60, 100, 48, 0x80, 60, 0, 0x81, 0x10, 0x90, 72, 100, 48, 0x80, 72, 0, 0x81, 0x10, 0xFF, 0x2F, 0};
+    static const char SFZ[] = "<region> sample=tone.wav pitch_keycenter=60 ampeg_release=0.05";
+    static const SongFile SONGS[] = {{"s", .score = true}};
+    static const AudioSetup SETUP = {
+        .songs = SONGS, .song_count = 1, .instruments = INSTRUMENTS, .instrument_count = 1};
+    put("music/s.mid", SCORE, sizeof SCORE);
+    put("instruments/i.sfz", SFZ, sizeof SFZ - 1);
+    audio_init(&SETUP, false);
+    audio_volume(1, 1);
+    music_hall(0);
+    music_play(0);
+    bool first = true, second = true;
+    for (int turn = 0; turn < 4; turn++) {
+        first = first && listen(.5f).left > .05f;
+        listen(.5f);
+        second = second && listen(.5f).left > .05f;
+        listen(.5f);
+    }
+    check(second && first, "each time that a score repeats, all its notes are heard, also the first one");
+    audio_quit();
+}
+
+/** @brief A long note, with a pause in the middle. */
+static void test_pause(void) {
+    static const Uint8 SCORE[] = {'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 0, 0, 1, 0, 96, 'M', 'T', 'r', 'k', 0, 0, 0, 14, 0,
+        0x90, 60, 100, 0x81, 0x40, 0x80, 60, 0, 0x81, 0x40, 0xFF, 0x2F, 0};
+    static const SongFile SONGS[] = {{"s", .score = true}};
+    static const AudioSetup SETUP = {
+        .songs = SONGS, .song_count = 1, .instruments = INSTRUMENTS, .instrument_count = 1};
+    put("music/s.mid", SCORE, sizeof SCORE);
+    audio_init(&SETUP, false);
+    audio_volume(1, 1);
+    music_hall(0);
+    music_play(0);
+    listen(.1f);
+    music_pause(true);
+    listen(.5f);
+    float paused = listen(3).left;
+    music_pause(false);
+    check(paused < .001f && listen(.3f).left > .05f,
+        "a note that is held goes on after a pause, and is silent during it");
+    audio_quit();
+}
+
+/** @brief A recording with only one side. */
+static void test_one_side(void) {
+    static const SongFile SONGS[] = {{"mono"}};
+    static const AudioSetup SETUP = {.songs = SONGS, .song_count = 1};
+    size_t size = 0;
+    void *file = SDL_LoadFile("mono.ogg", &size);
+    put("music/mono.ogg", file, size);
+    SDL_free(file);
+    audio_init(&SETUP, false);
+    audio_volume(1, 1);
+    music_play(0);
+    Heard h = listen(1);
+    check(h.left > .02f && SDL_fabsf(h.left - h.right) < .001f, "a recording with one side is heard on both");
+    audio_quit();
+}
+
+/** @brief A note with an instrument, and then a good one: whatever the file says, nothing breaks for ever. */
+static void test_nonsense(void) {
+    static const struct {
+        const char *sfz;
+        int note;
+        const char *name;
+    } FILES[] = {{"<region> sample=tone.wav pitch_keycenter=48 loop_start=1000 loop_end=1040", 120,
+                     "a loop shorter than a step"},
+        {"<region> sample=tone.wav pitch_keycenter=48 loop_start=1000 loop_end=1001", 120, "a loop of nothing"},
+        {"<region> sample=tone.wav pitch_keycenter=-400 loop_start=1 loop_end=40000", 60,
+            "a note that is far too high"},
+        {"<region> sample=tone.wav tune=400000000 loop_start=1 loop_end=40000", 60, "one that is out of tune for ever"},
+        {"<region> sample=tone.wav pan=nan pitch_keycenter=60", 60, "a side that is not a number"},
+        {"<region> sample=tone.wav ampeg_sustain=1e38 ampeg_attack=inf ampeg_decay=-7", 60, "one that is too loud"},
+        {"<region> sample=tone.wav volume=1e30 pitch_keycenter=nan", 60, "and one with everything wrong"}};
+
+    static const AudioSetup SETUP = {.instruments = INSTRUMENTS, .instrument_count = 1};
+    for (size_t i = 0; i < SDL_arraysize(FILES); i++) {
+        put("instruments/i.sfz", FILES[i].sfz, strlen(FILES[i].sfz));
+        audio_init(&SETUP, false);
+        audio_volume(1, 1);
+        note_play(0, FILES[i].note, 1, .5f);
+        check(listen(3).good, FILES[i].name);
+        audio_quit();
+    }
+}
+
+/** @brief All the tests of the sound. */
+int main(int argc, char **argv) {
+    (void)argc, (void)argv;
+    SDL_CreateDirectory(FOLDER "/instruments");
+    SDL_CreateDirectory(FOLDER "/music");
+    asset_live(FOLDER);
+    put_tone();
+    test_score();
+    test_pause();
+    test_one_side();
+    test_nonsense();
+    static const char *const FILES[] = {
+        "/instruments/tone.wav", "/instruments/i.sfz", "/instruments", "/music/s.mid", "/music/mono.ogg", "/music", ""};
+    for (size_t i = 0; i < SDL_arraysize(FILES); i++) {
+        char path[200];
+        SDL_snprintf(path, sizeof path, FOLDER "%s", FILES[i]);
+        SDL_RemovePath(path);
+    }
+    return bad != 0;
+}

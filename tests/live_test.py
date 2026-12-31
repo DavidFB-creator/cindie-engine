@@ -46,12 +46,14 @@ def pink_seen(game, folder):
 
 with tempfile.TemporaryDirectory() as t:
     t = pathlib.Path(t)
-    assets = t / "hello"
+    assets = t / "José Ñ" / "hello"  # Windows gives these letters in another way
     shutil.copytree(ENGINE / "examples/hello/assets", assets)
     game = mcp.Game(mcp.build_folder(ENGINE, False) / f"examples/hello/hello/hello{END}", False, "1280x720", assets)
     try:
         game.order("step 120")
         pink = (255, 0, 255, 255)
+        game.order(f"shot {assets.parent}/seen.png")
+        check((assets.parent / "seen.png").stat().st_size > 1000, "a picture is saved in a folder with any letters")
         check(pink_seen(game, t) == 0, "at first, there is nothing of that colour")
         png(assets / "art/cloud.png", 32, 16, pink)
         said = settle(game)["notes"]

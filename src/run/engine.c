@@ -7,6 +7,7 @@
 #include "base/window.h"
 #include "draw/ui.h"
 #include "graphics/images.h"
+#include "platform/arguments.h"
 #include "platform/asset.h"
 #include "platform/single_copy.h"
 #include "run/input.h"
@@ -441,6 +442,7 @@ static bool open_all(const Options *o) {
 }
 
 int engine_run(const Game *g, int argc, char **argv) {
+    argv = arguments_utf8(&argc, argv);
     Options o = read_options(argc, argv);
     game = g;
     options = &o;

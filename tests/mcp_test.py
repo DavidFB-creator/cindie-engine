@@ -83,6 +83,26 @@ was = caves("wait 0.5")
 check(was["hero.on_floor"] and was["lives"] == 3, "in the caves, the hero stands on the map")
 now = caves("hold right", "wait 0.3", "ok", "wait 0.8", "hold nothing")
 check(now["hero.x"] > was["hero.x"] + 200 and now["coins"] > 0, "runs, jumps and takes coins")
+def talks(says):
+    """What the orders of a game answer, if the game itself also writes things."""
+    sys.path.insert(0, str(ENGINE / "tools"))
+    import mcp
+
+    with tempfile.TemporaryDirectory() as t:
+        fake = pathlib.Path(t) / "fake.py"
+        fake.write_text("import sys\nprint('{\"ok\":true}', flush=True)\nfor n, _ in enumerate(sys.stdin):\n    " + says + "\n    print('{\"ok\":true,\"n\":%d}' % n, flush=True)\n", encoding="utf-8")
+        real = subprocess.Popen
+        mcp.subprocess.Popen = lambda args, **how: real([sys.executable, str(fake)], **how)
+        try:
+            game = mcp.Game(fake, False, "1280x720")
+        finally:
+            mcp.subprocess.Popen = real
+        said = [game.order("look")["n"] for _ in range(4)]
+        game.process.kill()
+        game.process.wait()
+        return said
+
+
 def highest(*do):
     use("play", do=["do begin", "wait 0.5", *do], see=False)
     top = 1e9
@@ -91,6 +111,8 @@ def highest(*do):
     return top
 
 
+check(talks("[print('x = 3.') for _ in range(5000)]") == [0, 1, 2, 3], "a game that writes a lot does not mix up its answers")
+check(talks("[print(i, [i], {}) or print(i) or print('{}') for i in range(9)]") == [0, 1, 2, 3], "nor one that writes numbers")
 check(highest("ok", "step 3", "let go") > highest("ok") + 60, "a short touch is a short jump")
 check(abs(highest("control jump") - highest("ok")) < 2, "a control is used by its name")
 use("play", do=["do begin", "wait 0.5"], see=False)

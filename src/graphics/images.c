@@ -53,6 +53,8 @@ typedef struct {
 } Loaded;
 
 static Loaded loaded[MAX_LOADED]; ///< all of them
+static SDL_GPUTexture **leaving; ///< the textures that go when this picture has been sent
+static int leaving_count; ///< how many
 static int loaded_count; ///< how many there are
 
 /** @brief The one that has to be drawn: the same one, if its file has not changed. */
@@ -65,10 +67,22 @@ static Image latest(Image image) {
     return image;
 }
 
+/** @brief A texture is not wanted any more. In this picture there may be things already drawn with it, which are sent at its end: it goes after. */
+static void let_go(SDL_GPUTexture *texture) {
+    SDL_GPUTexture **more = SDL_realloc(leaving, (size_t)(leaving_count + 1) * sizeof *more);
+    if (more) { // without memory it stays there until the game closes, which is better than taking it away now
+        leaving = more;
+        leaving[leaving_count++] = texture;
+    }
+}
+
 /** @brief All the textures are free again, and those that nobody uses go. */
 void layers_begin(void) {
     SDL_assert(!open_count); // a layer_begin() without its layer_end()
     open_count = 0;
+    while (leaving_count) {
+        SDL_ReleaseGPUTexture(inside.device, leaving[--leaving_count]);
+    }
     for (int i = 0; i < MAX_LAYERS; i++) {
         LayerTexture *layer = &kept[i];
         layer->idle = layer->taken ? 0 : layer->idle + 1;
@@ -248,7 +262,7 @@ void image_reload(const char *name) {
         Image made = read_image(name, l->now.pixelated);
         if (made.texture) {
             if (l->now.texture != l->given) {
-                SDL_ReleaseGPUTexture(inside.device, l->now.texture);
+                let_go(l->now.texture);
             }
             l->now = made;
         }
@@ -260,14 +274,14 @@ void image_free(Image *image) {
     for (int i = 0; image->texture && i < loaded_count; i++) {
         if (loaded[i].given == image->texture) {
             if (loaded[i].now.texture != image->texture) {
-                SDL_ReleaseGPUTexture(inside.device, loaded[i].now.texture);
+                let_go(loaded[i].now.texture);
             }
             loaded[i] = loaded[--loaded_count];
             break;
         }
     }
     if (image->texture) {
-        SDL_ReleaseGPUTexture(inside.device, image->texture);
+        let_go(image->texture);
     }
     *image = (Image){0};
 }
