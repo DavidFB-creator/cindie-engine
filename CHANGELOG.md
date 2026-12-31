@@ -9,6 +9,7 @@
 - `ui_field()`, to write in a menu, and `--another yes`, to open the same game twice.
 - `draw/prompts.h`: the buttons, drawn, and not written. Those of the keyboard, Xbox, PlayStation, Nintendo, any other gamepad or a touch screen, by what was used last. The sticks say which one they are, and move as they have to be moved.
 - `input_look()`: the right stick, for aiming.
+- The same steps are now heard exactly the same: how loud an effect is that is repeated depended on how fast the computer was.
 - A button that has not come in yet cannot be selected with the arrows. Before, it could.
 - Texts can be as long as they want, and `\n` ends a line. Before, they were cut at 160 bytes without a word.
 - Interfaces: `draw/widgets.h`, with a style that each game chooses, and a whole screen of options.

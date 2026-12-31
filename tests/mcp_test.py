@@ -105,6 +105,13 @@ use("change", values={"lives": 1, "hero.x": 720, "hero.y": 700}, see=False)
 caves("wait 1.2")
 now = caves("press Again", "wait 0.2")
 check(now.get("lives") == 3 and now["slimes"] == was["slimes"] and now["coins"] == 0, "when all is lost, it starts again")
+with tempfile.TemporaryDirectory() as t:
+    end = ".exe" if sys.platform == "win32" else ""
+    hello = mcp.build_folder(ENGINE, False) / f"examples/hello/hello/hello{end}"
+    for k in "ab":  # many times in a row, which is when it depended on how fast the computer was
+        subprocess.run([str(hello), "--sound", f"{t}/{k}.wav", "--at", "2", "--keys", ",".join(f"{0.6 + i / 10:.1f}:ok" for i in range(10))], check=True, cwd=hello.parent)
+    a, b = ((pathlib.Path(t) / f"{k}.wav").read_bytes() for k in "ab")
+    check(len(a) > 100000 and a == b, "the same steps are heard exactly the same")
 check(ask("ping") == {}, "the server is still there")
 server.stdin.close()
 check(server.wait(10) == 0, "and it leaves when it is told")

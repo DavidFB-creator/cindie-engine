@@ -58,10 +58,11 @@ main.c:5:5: error: too few arguments to function 'text_draw'
 main.c:6:5: error: 'COLOR_RED' undeclared (first use in this function)
 main.c:1:10: fatal error: graphics/camera.h: No such file or directory
 main.c:7:5: error: implicit declaration of function 'tiles_move'
-main.c:8:5: error: unknown type name 'ParticleType'"""
+main.c:8:5: error: unknown type name 'ParticleType'
+main.c:9:13: error: conflicting types for 'draw_hole'; have 'void(float,  float)'"""
     )
 )
-check(all(w in says for w in ("float opacity", "Font font, float size", "COLOR_ORANGE", "draw/camera.h", 'needs #include "rules/tiles.h"', "ParticleKind")), "the mistakes of the compiler are explained")
+check(all(w in says for w in ("float opacity", "Font font, float size", "COLOR_ORANGE", "draw/camera.h", 'needs #include "rules/tiles.h"', "ParticleKind", "draw_hole is already the name")), "the mistakes of the compiler are explained")
 check(engine_names.like("quantum_flux", 3) == [], "what looks like nothing is not made up")
 
 planner, pages = ENGINE / "skills/plan-game/scripts/check_plan.py", ENGINE / "skills/plan-game/references"

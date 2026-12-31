@@ -9,7 +9,9 @@
 #pragma once
 #include <stdbool.h>
 
-void door_number(const char *name, float *value); ///< shows a number, which can be changed; both have to last
+void door_number(const char *name,
+    float *
+        value); ///< shows a number, which can be changed; the value has to last, and the name, of 47 letters at most, is copied
 void door_whole(const char *name, int *value); ///< the same, for a whole number
 void door_flag(const char *name, bool *value); ///< the same, for yes or no
 void door_action(const char *name, void (*action)(void)); ///< something that can be asked for, such as "next_level"

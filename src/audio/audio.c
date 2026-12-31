@@ -44,6 +44,7 @@ static float effects_level = 1; ///< see sound_level()
 static float hall = .3f; ///< see music_hall()
 static bool effects_loaded; ///< the effects are there: until then, nothing sounds
 static bool by_hand; ///< nobody listens: it is only worked out in audio_render()
+static Uint64 rendered; ///< frames that have been worked out: when nobody listens, this is the clock
 
 /** @brief From here to audio_release(), nothing changes meanwhile. */
 void audio_hold(void) {
@@ -85,6 +86,7 @@ void audio_render(float *out, int frames) {
     static float ready[2 * BLOCK]; ///< recordings and instruments, already together
     static int at = BLOCK;
     memset(out, 0, (size_t)frames * 2 * sizeof *out);
+    rendered += (Uint64)frames;
     render_effects(out, frames);
     for (int i = 0; i < frames; i++) {
         if (at == BLOCK) {
@@ -258,7 +260,8 @@ void sound_play(Sound sound, float volume, float pitch) {
     // the same thing many times in a row: never on top of itself, and quieter each time
     static Uint64 last_time[MAX_SOUNDS];
     static float repeats[MAX_SOUNDS];
-    Uint64 now = SDL_GetTicks();
+    // in a test, time is that of the game and not that of the wall: the same steps have to be heard the same
+    Uint64 now = 1 + (by_hand ? rendered * 1000 / 48000 : SDL_GetTicks());
     float gone = (float)(now - last_time[sound]) / 1000;
     if (last_time[sound] && gone < TOO_SOON_S && !by_hand) {
         return;
