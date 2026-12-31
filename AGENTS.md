@@ -61,6 +61,7 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | change how it fits in each screen | `src/base/layout.c`, and `gfx_frame_begin()` in `src/graphics/gfx.c`; the tests of these three are in `tests/kit_test.c` |
 | change what the player can choose of the controls | `src/base/controls.c`, and its screen, `ui_controls()` in `src/draw/widgets.c`; its test is `tests/controls_test.c` |
 | change how the buttons are drawn | `src/draw/prompts.c`; which ones, in `kind_of()` |
+| change how games are saved | `src/base/save.c`, and its screen, `ui_saves()` in `src/draw/widgets.c`; its test is `tests/save_test.c` |
 | change how input arrives | `src/run/input.c`, which fills in `input` |
 | change how packets are sent for sure | `modules/online/link.c`; its test is `tests/link_test.c` |
 | change how what is said online is encrypted | `modules/online/secret.c`, and nothing of your own: only what Monocypher gives. Its test is `tests/secret_test.c` |

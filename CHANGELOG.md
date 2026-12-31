@@ -26,6 +26,8 @@
 - Effects of each game: a file, written once for Direct3D and Vulkan, with `EFFECTS` in `engine_game()`.
 - `ImageStyle.multiply`, to darken as a coloured glass.
 - Sounds have a place: `sound_play_at()` and `sound_ears()`. `sound_stay()` is for those that last, such as an engine, and joins any recording with itself. And there is an option to hear the same with both ears.
+- Saved games: `base/save.h`. A list says what is kept; there are several places, each one with its copy, and a broken file is noticed. `ui_saves()` is the screen to choose one.
+- On Windows, if nothing can be written next to the program, the settings and the saved games go in the folder of the player.
 - Phones as gamepads: the `phones` module, only for the games that ask for it. They point their camera at a code, the game itself gives the page, and nothing is installed. A new example, `floe`.
 - With each picture, agents are told which texts are cut, half covered, are one over another or cannot be read: `tools/review.py`.
 - `ui_field()`, to write in a menu, and `--another yes`, to open the same game twice.

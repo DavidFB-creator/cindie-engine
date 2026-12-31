@@ -62,6 +62,13 @@ char *player_file_read(const char *name) {
     return SDL_LoadFile(path, NULL);
 }
 
+/** @brief A file of the player goes. */
+bool player_file_erase(const char *name) {
+    char path[1200];
+    SDL_snprintf(path, sizeof path, "%s%s", program_folder, name);
+    return SDL_RemovePath(path); // it is also true if it was not there
+}
+
 /** @brief Saves the settings to settings.txt, next to the executable. */
 void settings_save(void) {
     if (game_testing) {

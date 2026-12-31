@@ -60,6 +60,7 @@ static void frame(void) {
 
 - To move, `input_move()`: it is the arrows, WASD, a finger and any gamepad. `input.ok` is jump, shoot or accept with all of them. With only those two, the game can already be played with anything.
 - If there is more to do, such as jump and also run, do not look at keys: put each thing in `Game.controls`, as `caves` does, and ask with `control_pressed(JUMP)` and `control_down(RUN)`. The player can then change them all, and `{jump}` in a text draws the right button.
+- If it lasts more than a quarter of an hour, it is saved on its own with `save_write()`, and the first screen has `ui_saves()`. With a test: save, change everything, read.
 - A blow, a landing or an explosion can also be felt: `input_rumble(0, .8f, .3f, .2f)`. Little and short, or it tires.
 - Everything that moves is multiplied by `dt`. What gets closer to something, such as a speed, uses `SDL_min(dt * 14, 1)`.
 - Many equal things go in a fixed array with a `here`, not in memory that you ask for and forget.

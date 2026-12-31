@@ -386,7 +386,28 @@ static int hard;
 settings_add("hard", &hard, 0, 2);
 ```
 
-To save a game, `player_file_write()`: the file is written whole or not at all. On Windows it goes next to the program and, on Linux, in `~/.local/share/ID/`.
+### Saved games
+
+[`base/save.h`](../src/base/save.h). What has to be kept is said once, in a list, and it is good for saving and for reading:
+
+```c
+static const SaveField KEPT[] = {SAVE_WHOLE("coins", &coins, 0, 9999), SAVE_NUMBER("hero.x", &hero.x, 0, 9000),
+    SAVE_FLAGS("doors", doors), SAVE_TEXT("name", name)};
+
+if (!save_write(1, "Cave 3, 24 coins", KEPT, SDL_arraysize(KEPT))) { ... } // the disk is full: say so
+save_read(1, KEPT, SDL_arraysize(KEPT));
+```
+
+There are 16 places, and [`ui_saves()`](../src/draw/widgets.h) is the whole screen to choose one, with what each one says, when it was, and a button to erase it. `interface` uses it.
+
+![The screen of the saved games: one with its date, which is going to be erased, and two empty places](saves.webp)
+
+- **It does not get lost.** The one before is always kept as a copy. If the power goes off while it is being written, or the disk is failing, the copy is read.
+- **It lasts from one version to the next.** It is a text with names: what is new in the game stays as it was, and what is not there any more is left out.
+- **It is not believed:** what is read never goes out of the limits of the list.
+- In a test nothing is written: the saved games are only in memory, and yours are not touched.
+
+They go next to the program on Windows or, if nothing can be written there, in the folder of the player; on Linux, in `~/.local/share/ID/`. For any other file, `player_file_write()`.
 
 Texts are in `assets/lang/en.txt`, `es.txt` and `ca.txt`, with a line for each one, such as `play = Play`; `text_get("play")` gives it in the language of the player. What is missing stays in English, and `\n` ends a line.
 

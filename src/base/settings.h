@@ -47,6 +47,7 @@ void settings_reset(void); ///< everything as the first time, except the languag
 char *player_file_read(const char *name);
 /** Writes one, whole or not at all: such as a saved game. False if it cannot. */
 bool player_file_write(const char *name, const char *text);
+bool player_file_erase(const char *name); ///< takes one away; true if it is not there any more
 
 const char *language_code(int lang); ///< "en", "es" or "ca"
 const char *language_name(int lang); ///< what it is called in itself

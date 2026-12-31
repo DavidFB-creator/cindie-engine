@@ -4,7 +4,7 @@
 
 ## Made with
 
-- `player_file_write()` often, and also the time when it was closed: what has grown meanwhile is given when they come back.
+- `save_write()` often, and also the time when it was closed: what has grown meanwhile is given when they come back.
 - `count_to()` for numbers that run, `come_begin()` for what is new.
 - Big numbers in a `double`, and written with letters: 1.2 K, 3.4 M.
 

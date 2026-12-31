@@ -4,6 +4,7 @@
  */
 #include "draw/widgets.h"
 #include "base/controls.h"
+#include "base/save.h"
 #include "base/layout.h"
 #include "base/text.h"
 #include "draw/prompts.h"
@@ -289,6 +290,107 @@ void ui_tip(Rect near, const char *text) {
     area.x = SDL_clamp(area.x, view_area.x + 8, view_area.x + view_area.w - area.w - 8);
     draw_shape(area, ui_style.radius, ui_style.letters);
     text_block(FONT_REGULAR, size, area.x + 16, area.y + 11, wide + 2, ALIGN_LEFT, ui_style.panel, text, -1);
+}
+
+/** @brief When something was saved, as it is written where the player lives. */
+static void write_date(SDL_Time when, char *to, size_t room) {
+    SDL_DateTime d;
+    SDL_DateFormat order = SDL_DATE_FORMAT_DDMMYYYY;
+    SDL_TimeFormat hours = SDL_TIME_FORMAT_24HR;
+    to[0] = 0;
+    if (!when || !SDL_TimeToDateTime(when, &d, true)) {
+        return;
+    }
+    SDL_GetDateTimeLocalePreferences(&order, &hours);
+    const int first = order == SDL_DATE_FORMAT_MMDDYYYY ? d.month : d.day,
+              second = order == SDL_DATE_FORMAT_MMDDYYYY ? d.day : d.month;
+    if (order == SDL_DATE_FORMAT_YYYYMMDD) {
+        SDL_snprintf(to, room, "%d-%02d-%02d  %d:%02d", d.year, d.month, d.day, d.hour, d.minute);
+    } else {
+        SDL_snprintf(to, room, "%d/%d/%d  %d:%02d", first, second, d.year, d.hour, d.minute);
+    }
+}
+
+/** @brief One of the saved games. True if it is chosen. */
+static bool save_row(int id, Rect row, int number, const SaveInfo *info, const char *empty, bool can) {
+    float hot = 0, press = 0;
+    char text[SAVE_SAYS + 8], date[40];
+    bool hit = can && ui_area(id, row, &hot, &press);
+    const char *says = info->here ? info->says : empty;
+    SDL_snprintf(text, sizeof text, "%d. %s", number, says);
+    if (can) {
+        ui_name(id, text);
+    }
+    draw_focus(row, hot);
+    draw_shape(row, ui_style.radius, info->here ? ui_style.button : color_fade(ui_style.button, .45f));
+    Rect in = rect_inset(row, 16), side = rect_left(&in, 44);
+    text_draw(FONT_BOLD, ui_style.size * 1.4f, 0, side.x + 8, row.y + row.h / 2, ALIGN_LEFT,
+        info->here ? ui_style.accent : ui_style.quiet, (SDL_snprintf(text, sizeof text, "%d", number), text));
+    write_date(info->when, date, sizeof date);
+    float middle = row.y + row.h / 2, up = date[0] ? 13 : 0;
+    clip_begin(in.x, row.y, in.w, row.h);
+    text_draw(FONT_BOLD, ui_style.size, 0, in.x, middle - up, ALIGN_LEFT,
+        info->here ? ui_style.letters : ui_style.quiet, says);
+    text_draw(FONT_REGULAR, SDL_max(ui_style.size * .8f, 16), 0, in.x, middle + up, ALIGN_LEFT,
+        color_mix(ui_style.quiet, ui_style.letters, .4f), date);
+    clip_end();
+    return hit;
+}
+
+/** @brief The screen of the saved games. */
+int ui_saves(int first_id, Rect area, int from, int count, bool with_empty) {
+    enum { TITLE, EMPTY, BROKEN, ERASE, SURE, BACK, SAYS_COUNT };
+
+    static const char *const SAYS[LANG_COUNT][SAYS_COUNT] = {
+        [LANG_EN] = {"Saved games", "Empty", "It cannot be read", "Erase", "Sure?", "Back"},
+        [LANG_ES] = {"Partidas guardadas", "Vacía", "No se puede leer", "Borrar", "¿Seguro?", "Volver"},
+        [LANG_CA] = {"Partides desades", "Buida", "No es pot llegir", "Esborrar", "Segur?", "Tornar"}};
+    static SaveInfo infos[SAVE_SLOTS];
+    static float last_seen = -9; // they are files: they are only read when this comes out, and when one changes
+    static int asks = -1; // the one that is going to be erased, if it is said again
+    const char *const *says = SAYS[SDL_clamp(settings.language, 0, LANG_COUNT - 1)];
+    from = SDL_clamp(from, 0, SAVE_SLOTS - 1);
+    count = SDL_clamp(count, 1, SAVE_SLOTS - from);
+    bool again = SDL_fabsf(input.time - last_seen) > .3f;
+    for (int i = 0; again && i < count; i++) {
+        infos[i] = save_info(from + i);
+        asks = -1;
+    }
+    last_seen = input.time;
+    int chosen = SAVES_NONE;
+    ui_panel(area);
+    Rect in = rect_inset(area, 24), top = rect_top(&in, 58), low = rect_bottom(&in, 56);
+    text_draw(FONT_BOLD, ui_style.size * 1.5f, 0, top.x + 12, top.y + 22, ALIGN_LEFT, ui_style.letters, says[TITLE]);
+    rect_bottom(&in, 12);
+    for (int i = 0; i < count; i++) {
+        Rect row = rect_inset(rect_cell(in, 1, count, 10, i), 0);
+        SaveInfo *info = &infos[i];
+        if (info->here || info->broken) {
+            Rect erase = rect_right(&row, 130);
+            rect_right(&row, 10);
+            if (ui_press(first_id + 2 * i + 1, erase, says[asks == i ? SURE : ERASE], asks == i)) {
+                if (asks == i && save_erase(from + i)) {
+                    *info = save_info(from + i);
+                    ui_select(first_id + 2 * i);
+                }
+                asks = asks == i ? -1 : i;
+            }
+        }
+        if (save_row(
+                first_id + 2 * i, row, i + 1, info, says[info->broken ? BROKEN : EMPTY], info->here || with_empty)) {
+            chosen = from + i;
+            last_seen = -9; // it may be going to be written
+        }
+    }
+    if (asks >= 0 && ui_focus() != first_id + 2 * asks + 1) {
+        asks = -1; // they have gone to something else
+    }
+    if (ui_press(first_id + 38, rect_right(&low, 160), says[BACK], false) || input.back) {
+        input.back = false;
+        last_seen = -9;
+        return SAVES_CLOSED;
+    }
+    return chosen;
 }
 
 /** The first number of the screen of the controls when it is inside the one of the options. */
