@@ -22,7 +22,8 @@ struct Look {
 };
 
 // In Metal a function cannot see what is outside of it, and in the other two it can: all of it goes in a struct, where it does.
-struct Drawing : Look {
+struct Drawing {
+#include "look.h"
     texture2d<float> image;
     sampler reader;
     float4 image_at(float2 p) { return image.sample(reader, p); }
@@ -32,7 +33,11 @@ struct Drawing : Look {
 
 fragment float4 ps_main(Out p [[stage_in]], constant Look& look [[buffer(0)]], texture2d<float> image [[texture(0)]], sampler reader [[sampler(0)]]) {
     Drawing d;
-    static_cast<thread Look&>(d) = look;
+    d.part = look.part;
+    d.tone = look.tone;
+    d.how = look.how;
+    d.shape = look.shape;
+    d.rest = look.rest;
     d.image = image;
     d.reader = reader;
     float2 pixel = fwidth(p.at);
