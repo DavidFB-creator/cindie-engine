@@ -100,9 +100,35 @@ function(engine_game NAME)
   foreach(MODULE ${G_MODULES})
     target_link_libraries(${NAME} PRIVATE engine_${MODULE})
   endforeach()
-  if(WIN32 AND G_ICON)
-    get_filename_component(ICON ${G_ICON} ABSOLUTE)
-    file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/${NAME}.rc "1 ICON \"${ICON}\"\n")
+  if(WIN32) # its icon, and what Windows says of it in its properties
+    set(ICON "")
+    if(G_ICON)
+      get_filename_component(ICON ${G_ICON} ABSOLUTE)
+      set(ICON "1 ICON \"${ICON}\"\n")
+    endif()
+    string(REPLACE "." "," NUMBERS "${PROJECT_VERSION}.0.0.0")
+    string(REGEX MATCH "^[0-9]+,[0-9]+,[0-9]+,[0-9]+" NUMBERS "${NUMBERS}")
+    file(GENERATE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${NAME}.rc CONTENT "#pragma code_page(65001)
+${ICON}1 VERSIONINFO
+FILEVERSION ${NUMBERS}
+PRODUCTVERSION ${NUMBERS}
+BEGIN
+  BLOCK \"StringFileInfo\"
+  BEGIN
+    BLOCK \"040904b0\"
+    BEGIN
+      VALUE \"FileDescription\", \"${NAME}\"
+      VALUE \"ProductName\", \"${NAME}\"
+      VALUE \"FileVersion\", \"${PROJECT_VERSION}\"
+      VALUE \"ProductVersion\", \"${PROJECT_VERSION}\"
+    END
+  END
+  BLOCK \"VarFileInfo\"
+  BEGIN
+    VALUE \"Translation\", 0x409, 1200
+  END
+END
+")
     target_sources(${NAME} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/${NAME}.rc)
   endif()
   if(G_EFFECTS)
@@ -208,7 +234,8 @@ if(PROJECT_IS_TOP_LEVEL) # when a game uses the engine, neither the example nor 
     engine_game(picture_test ASSETS examples/hello/assets SOURCES tests/picture_test.c)
     target_include_directories(picture_test PRIVATE tests)
     add_test(NAME picture COMMAND picture_test --shot seen.rgba --size 3840x2160)
+    add_test(NAME package COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/package_test.py)
     add_test(NAME live COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/live_test.py)
-    set_tests_properties(mcp tag review phones live PROPERTIES ENVIRONMENT CINDIE_BUILD=${CMAKE_CURRENT_BINARY_DIR})
+    set_tests_properties(mcp tag review phones live package PROPERTIES ENVIRONMENT CINDIE_BUILD=${CMAKE_CURRENT_BINARY_DIR})
   endif()
 endif()

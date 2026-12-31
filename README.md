@@ -90,7 +90,7 @@ int main(int argc, char **argv) {
 }
 ```
 
-Save a drawing, a map or a sound, and it changes with the game open. The [guide](docs/guide.md) has the rest: buttons that are drawn like those of the gamepad in your hands, maps, enemies that find the way, a camera, lights with soft shadows, particles, effects of your own, menus, transitions, music that follows the game, playing online, phones and televisions.
+Save a drawing, a map or a sound, and it changes with the game open. The [guide](docs/guide.md) has the rest: buttons that are drawn like those of the gamepad in your hands, maps, enemies that find the way, a camera, lights with soft shadows, particles, effects of your own, menus, transitions, music that follows the game, saved games, playing online, phones and televisions. And when it is finished, [one command](docs/guide.md#giving-it-to-people) leaves the file that is given to people.
 
 ## Examples
 

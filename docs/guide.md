@@ -2,7 +2,7 @@
 
 How to use each part of the engine. The headers in `src/` say everything else: each function is explained there.
 
-[A game](#a-game) · [Any screen](#any-screen) · [Drawing](#drawing) · [Images and layers](#images-and-layers) · [Effects](#effects) · [Lights](#lights) · [Worlds](#worlds) · [Interfaces](#interfaces) · [Movement](#movement) · [Input](#input) · [Sound](#sound) · [Settings and languages](#settings-and-languages) · [Files](#files) · [Testing](#testing) · [What it needs](#what-it-needs)
+[A game](#a-game) · [Any screen](#any-screen) · [Drawing](#drawing) · [Images and layers](#images-and-layers) · [Effects](#effects) · [Lights](#lights) · [Worlds](#worlds) · [Interfaces](#interfaces) · [Movement](#movement) · [Input](#input) · [Sound](#sound) · [Settings and languages](#settings-and-languages) · [Files](#files) · [Testing](#testing) · [Giving it to people](#giving-it-to-people) · [What it needs](#what-it-needs)
 
 ## A game
 
@@ -511,6 +511,21 @@ Time goes by in steps of a sixtieth of a second and chance is always the same, s
 `python tools/review.py path/of/the/game.exe` looks at its first screen, and says which texts are cut, are one over another or cannot be read. Agents are told on their own, with each picture.
 
 `doxygen` makes a web page of the code, in `build/docs/html`.
+
+## Giving it to people
+
+```sh
+python engine/tools/package.py mygame
+```
+
+It builds the game, and leaves in `mygame/dist` a `.zip` on Windows or a `.tar.gz` on Linux, with only what is needed to play and the notices that the licences ask for. Then it opens it in a clean folder, as whoever downloads it will, and looks at whether something is seen. It also checks that it does not need anything that is only in your computer, and that no folder of yours goes inside.
+
+The name comes from `.name` in your `Game`, and the version, from `project(mygame VERSION 1.0.0)`. Before the first one, change `.id`: on Linux, the saved games are in a folder with that name.
+
+**For both systems at once**, `--github` writes the instructions for GitHub: each time that you tag a version, it builds it on Windows and on an old Ubuntu, so that it opens in nearly all of them, and leaves both in a release that only you see until you publish it.
+
+- On [itch.io](https://itch.io/docs/butler/pushing), each file goes in its own channel, `windows` and `linux`.
+- Windows says that it does not know who has made a program that is not signed. It is so with nearly all small games: "More info", and "Run anyway". Signing costs money.
 
 ## What it needs
 

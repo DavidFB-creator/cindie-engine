@@ -40,6 +40,7 @@ Then ask for a game: *"Make a game in ../moon where a ghost jumps between planet
 | `change` | puts anybody anywhere: changes any value that the game shows |
 | `listen` | says what has been heard, and gives the sound |
 | `save_test` | turns what has just been played into a test |
+| `package` | leaves the game ready to be given to anybody, and opens it in a clean folder to see that it works. Uploading it is not its business |
 | `run_tests` | plays all the tests again, and says what is not as it was |
 | `stop` | closes it |
 

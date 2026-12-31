@@ -84,6 +84,7 @@ static void frame(void) {
 - [ ] There is always something to do: never more than two seconds without having to decide anything.
 - [ ] `listen` says that it is not silent, nor too loud.
 - [ ] There is a test for the most important thing: see `playtest`.
+- [ ] If it is going to be given to somebody, `package` leaves the file and opens it in a clean folder. Uploading it is for whoever asked for the game.
 - [ ] You say what you have not been able to check, such as a real gamepad.
 
 The headers, for what is not in the examples: `gfx` shapes and letters, `images`, `ui` buttons and `input`, `window` for `input_move()`, `text`, `settings`, `audio`, `screen` effects of the whole screen, `chance`, `door`, `engine`; and for worlds, `tiles`, `tile_set`, `camera`, `lights`, `sprite` and `particles`.

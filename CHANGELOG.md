@@ -28,6 +28,8 @@
 - Sounds have a place: `sound_play_at()` and `sound_ears()`. `sound_stay()` is for those that last, such as an engine, and joins any recording with itself. And there is an option to hear the same with both ears.
 - Saved games: `base/save.h`. A list says what is kept; there are several places, each one with its copy, and a broken file is noticed. `ui_saves()` is the screen to choose one.
 - On Windows, if nothing can be written next to the program, the settings and the saved games go in the folder of the player.
+- `tools/package.py` leaves a game ready to be given: only what is needed, with its notices, and opened in a clean folder to see that it works. With `--github`, for both systems each time that a version is tagged.
+- The programs of Windows say their name and their version in their properties.
 - Phones as gamepads: the `phones` module, only for the games that ask for it. They point their camera at a code, the game itself gives the page, and nothing is installed. A new example, `floe`.
 - With each picture, agents are told which texts are cut, half covered, are one over another or cannot be read: `tools/review.py`.
 - `ui_field()`, to write in a menu, and `--another yes`, to open the same game twice.
