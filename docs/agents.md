@@ -34,7 +34,7 @@ Then ask for a game: *"Make a game in ../moon where a ghost jumps between planet
 |---|---|
 | `new_game` | starts a game that already works |
 | `read_docs` | gives the guide, the rules, any header, or looks for a word in all of them |
-| `build` | builds it, and says what is wrong with its file and its line |
+| `build` | builds it, and says what is wrong with its file and its line. The first time takes minutes, so it says how it goes instead of making the agent wait |
 | `start` | opens it: without a window for the agent, or with one for you |
 | `play` | presses, moves, waits, goes on until something happens, and says what is on the screen |
 | `change` | puts anybody anywhere: changes any value that the game shows |

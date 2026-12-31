@@ -21,6 +21,7 @@ import time
 ENGINE = pathlib.Path(__file__).resolve().parent.parent
 PRESET = "default" if os.name == "nt" else "linux"
 LONG = 20000  # letters: the most that is answered at once
+PATIENCE_S = 45  # the most that a tool takes to answer while something is being built
 HOW = """C-Indie Engine is a small 2D game engine in C. A game is a folder with a main.c, which has a function that is called once per picture.
 
 How to work:
@@ -100,6 +101,7 @@ class Game:
 
 
 game = None
+job = None  # what is being built
 
 
 def the_game():
@@ -115,17 +117,63 @@ def folder_of(path):
     return folder
 
 
-def run(args, cwd, seconds):
+def with_compiler():
     env = dict(os.environ)
     if os.name == "nt" and not shutil.which("gcc") and pathlib.Path("C:/msys64/ucrt64/bin").exists():
         env["PATH"] = "C:\\msys64\\ucrt64\\bin;" + env["PATH"]  # where MSYS2 is usually installed
+    return env
+
+
+def run(args, cwd, seconds):
     try:
-        done = subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=seconds, stdin=subprocess.DEVNULL)
+        done = subprocess.run(args, cwd=cwd, env=with_compiler(), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=seconds, stdin=subprocess.DEVNULL)
     except FileNotFoundError:
         raise Wrong(f"{args[0]} is not installed, or it is not in the PATH") from None
     except subprocess.TimeoutExpired:
         raise Wrong(f"it took more than {seconds} seconds, and has been stopped") from None
     return done.returncode, done.stdout + done.stderr
+
+
+class Job:
+    """Some commands, one after the other, that go on while the agent does something else: most agents do not wait for more than a minute."""
+
+    def __init__(self, folder, orders):
+        self.folder, self.orders, self.lines, self.code, self.process, self.stopped = folder, orders, [], None, None, False
+        self.over = threading.Event()
+        threading.Thread(target=self.work, daemon=True).start()
+
+    def work(self):
+        code = 0
+        for args in self.orders:
+            if self.stopped:
+                break
+            self.lines = []
+            try:
+                self.process = subprocess.Popen(
+                    args, cwd=self.folder, env=with_compiler(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace"
+                )
+            except OSError:
+                self.lines, code = [f"{args[0]} is not installed, or it is not in the PATH"], 1
+                break
+            for line in self.process.stdout:
+                self.lines.append(line.rstrip("\n"))
+            code = self.process.wait()
+            if code:
+                break
+        self.code = code
+        self.over.set()
+
+    def far(self):
+        """How much is done, as Ninja says it."""
+        for line in reversed(self.lines[-50:]):
+            if step := re.match(r"\[(\d+)/(\d+)\]", line):
+                return f"{step[1]} of {step[2]} steps are done"
+        return "it is getting ready"
+
+    def stop(self):
+        self.stopped = True
+        if self.process and self.process.poll() is None:
+            self.process.kill()
 
 
 def build_folder(folder, debug):
@@ -174,19 +222,23 @@ def new_game(folder, name):
 
 
 def build(folder, debug=False):
-    global game
+    global game, job
     folder = folder_of(folder)
-    if game and game.process.poll() is None:
-        game.close()  # Windows does not let a program be written while it is open
-        game = None
     out = build_folder(folder, debug)
-    if not (out / "build.ninja").exists():
-        args = ["cmake", "-S", ".", "-B", str(out), "-G", "Ninja", f"-DCMAKE_BUILD_TYPE={'Debug' if debug else 'Release'}"]
-        code, says = run(args, folder, 600)
-        if code:
-            raise Wrong(says[-4000:])
-    code, says = run(["cmake", "--build", str(out)], folder, 1200)
-    lines = says.splitlines()
+    if job and job.name != out:
+        raise Wrong(f"{job.folder} is still being built: {job.far()}. Call build for it until it ends")
+    if not job:
+        if game and game.process.poll() is None:
+            game.close()  # Windows does not let a program be written while it is open
+            game = None
+        orders = [["cmake", "--build", str(out)]]
+        if not (out / "build.ninja").exists():
+            orders.insert(0, ["cmake", "-S", ".", "-B", str(out), "-G", "Ninja", f"-DCMAKE_BUILD_TYPE={'Debug' if debug else 'Release'}"])
+        job = Job(folder, orders)
+        job.name = out
+    if not job.over.wait(PATIENCE_S):
+        return [f"It is still being built, and that is fine: {job.far()}. Call build again to go on waiting."]
+    code, lines, job = job.code, job.lines, None
     told = [i for i, l in enumerate(lines) if re.search(r"\b(error|warning|undefined reference)\b", l) and "header save" not in l]
     kept = sorted({k for i in told for k in range(i, min(i + 3, len(lines)))})
     says = "\n".join(lines[k] for k in kept)[:8000]
@@ -198,6 +250,8 @@ def build(folder, debug=False):
 def start(folder, shown=False, debug=False, size="1280x720", which=None):
     global game
     folder = folder_of(folder)
+    if job and job.name == build_folder(folder, debug):
+        raise Wrong(f"it is still being built: {job.far()}. Call build until it ends")
     if not re.fullmatch(r"\d{3,4}x\d{3,4}", size):
         raise Wrong("size is like 1280x720")
     end = ".exe" if os.name == "nt" else ""
@@ -410,7 +464,7 @@ TEXT, YES_NO = {"type": "string"}, {"type": "boolean"}
 SEE = {**YES_NO, "description": "Send also the picture. Usually yes; no when the texts and the values are enough"}
 TOOLS = {
     "new_game": (new_game, "Starts a new game in a folder that does not exist or is empty. It already builds and works: change it from there.", {"folder": TEXT, "name": TEXT}, ["folder", "name"]),
-    "build": (build, "Builds a game, and says what is wrong with its file and its line. The first time it takes a few minutes, because it also builds SDL.", {"folder": TEXT, "debug": {**YES_NO, "description": "With what a debugger needs"}}, ["folder"]),
+    "build": (build, "Builds a game, and says what is wrong with its file and its line. The first time it takes a few minutes, because it also builds SDL: if it has not ended, it says how it goes, and you call it again.", {"folder": TEXT, "debug": {**YES_NO, "description": "With what a debugger needs"}}, ["folder"]),
     "start": (start, "Opens a game that is built, and answers with what is seen. Without a window, time only goes by with play. With shown, a window opens for a person and time goes by on its own.", {"folder": TEXT, "shown": YES_NO, "debug": YES_NO, "size": {**TEXT, "description": "1280x720 if it is not said"}, "which": {**TEXT, "description": "Its name, if the folder makes several programs"}}, ["folder"]),
     "play": (play, 'Does things, one after the other, and answers with what is seen after them: the buttons, the texts, the values that the game shows, and the picture. Each one is a text: "wait 1.5" (seconds), "step 1" (a sixtieth of a second), "press Play" (a button, by what it says or by its id), "click 640 360", "move 640 360" (the mouse), "ok", "back", "pause", "left", "right", "up", "down", "hold 1 0" (the stick or the arrows, until "hold 0 0"), "do next_level" (an action of the game), and "until hero.x > 500 20" (goes on until a value is like that, 20 seconds at most). To see how something moves, film gives some pictures of the way there.', {"do": {"type": "array", "items": TEXT}, "see": SEE, "film": {"type": "integer", "minimum": 0, "maximum": 8}}, ["do"]),
     "change": (change, "Changes values that the game shows with door_number(), door_whole() or door_flag(): put anybody anywhere, give lives, open doors. play and start say which ones there are.", {"values": {"type": "object", "additionalProperties": {"type": ["number", "boolean"]}}, "see": SEE}, ["values"]),
@@ -478,6 +532,8 @@ def main():
         print(json.dumps(out, ensure_ascii=False), flush=True)
     if game and game.process.poll() is None:
         game.close()
+    if job:
+        job.stop()
 
 
 if __name__ == "__main__":
