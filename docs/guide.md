@@ -202,6 +202,7 @@ ui_panel(area);
 if (ui_press(1, place, "Play", true)) { ... }           // the main button; the others, with false
 ui_switch(2, row, "Music", &music);
 ui_slider(3, row, "Volume", &volume, 0, 10);
+ui_field(4, row, "Name", name, sizeof name, false);      // to write in it; true when they press Enter
 ui_bar(area, life / 100, &late_life, COLOR_ORANGE);     // what has been lost stays for a moment, so that the blow is seen
 ui_tip(near, "What this is for");
 if (ui_options(40, area)) { ... }                       // the whole screen of options: volumes, full screen, less motion, language
@@ -308,6 +309,35 @@ To save a game, `player_file_write()`: the file is written whole or not at all. 
 
 Texts are in `assets/lang/en.txt`, `es.txt` and `ca.txt`, with a line for each one, such as `play = Play`; `text_get("play")` gives it in the language of the player. What is missing stays in English, and `\n` ends a line.
 
+## Playing with others
+
+[`online/online.h`](../modules/online/online.h), which is a module: only the games that ask for it have it.
+
+```cmake
+engine_game(game ASSETS assets SOURCES main.c MODULES online)
+```
+
+One of the players is the host, and the others connect to them. No server is needed, and the engine does not bring or use any.
+
+```c
+online = online_new(&(OnlineSetup){.game = "dev.example.mygame", .version = "0.1.0", .name = my_name, .most = 4});
+online_host(online, "My room", true);            // one of them
+online_join(online, "192.168.1.20");             // the others; online_look() finds those of the same network on its own
+
+online_update(online, input.dt);                 // in every picture
+online_send(online, ONLINE_ALL, &move, sizeof move, true); // true: it arrives always and in order
+while ((size = online_receive(online, &from, &move, sizeof move)) > 0) { ... }
+```
+
+- [`online/smooth.h`](../modules/online/smooth.h) draws the others smoothly, though what they send comes late and with gaps.
+- [`online/together.h`](../modules/online/together.h) is for when everything has to be the same for all, such as a fight: only what is pressed is sent.
+
+**From another house**, the router of the host has to let them in, or there has to be a server that introduces them. It is a small program, [`meet`](../modules/online/server/meet.c), which whoever makes the game puts where they want, or not at all. It also gives codes for friends, a list of open rooms and quick matches: see [how to have one](../skills/online/references/server.md).
+
+**What it does not do:** what is sent is not encrypted, and if the host leaves, the room is over. When two of them play directly, each one can know the address of the other; with `hides`, all goes through the server. It has been tried between several games in one computer, losing up to 30 % of what is sent, but not yet between houses with all kinds of routers.
+
+[`tag`](../examples/tag) is a whole game for eight, in one file. To try it alone, open it twice, with `--another yes`.
+
 ## Files
 
 What is in `assets/` is closed in a single file, `data.pak`, when the game is built. It keeps out who is only curious, not who takes the program apart. What has to stay readable, such as a licence, goes in `assets/open/`.
@@ -321,9 +351,10 @@ Any game understands these, and does not open a window for the first four:
 | `--shot seen.png` | saves what is seen |
 | `--sound heard.wav` | saves what is heard until then |
 | `--at 3` | at which second |
-| `--keys "0.5:right,1:ok"` | plays: `ok`, `let_go`, `back`, `pause`, `left`, `right`, `up`, `down`, `click=640=360`, `move=X=Y`, `stick0=X=Y` |
+| `--keys "0.5:right,1:ok"` | plays: `ok`, `let_go`, `back`, `pause`, `left`, `right`, `up`, `down`, `click=640=360`, `move=X=Y`, `stick0=X=Y`, `type=Ana`, `erase` |
 | `--size 1920x1080` | another size |
 | `--safe 0,90,0,60` | as if that many pixels could not be used at the left, the top, the right and the bottom |
+| `--another yes` | opens the game though it is already open, to play online with yourself |
 | `--door hidden` | another program gives the orders: see [agents](agents.md) |
 | `--bench 5` | opens the window, measures the pictures per second and writes `bench.txt` |
 

@@ -5,6 +5,8 @@ import re
 import sys
 
 SRC = pathlib.Path(__file__).resolve().parent.parent / "src"
+MODULES = SRC.parent / "modules"
+ALONE = {"udp", "link", "meet", "smooth", "together"}  # of online: the server and the tests use them without the engine
 CAN = {
     "rules": {"rules"},
     "platform": {"platform"},
@@ -15,10 +17,16 @@ CAN = {
     "run": {"rules", "platform", "graphics", "audio", "base", "draw", "run"},
 }
 bad = []
-for path in sorted(SRC.rglob("*.[ch]")):
-    name, text = path.relative_to(SRC).as_posix(), path.read_text(encoding="utf-8")
+for path in sorted(SRC.rglob("*.[ch]")) + sorted(MODULES.rglob("*.[ch]")):
+    module = MODULES in path.parents
+    name, text = path.relative_to(MODULES if module else SRC).as_posix(), path.read_text(encoding="utf-8")
     for other in re.findall(r'^#include "([^"]+)"', text, re.M):
-        if (SRC / other).exists() and other.split("/")[0] not in CAN[name.split("/")[0]]:
+        if module:
+            if path.stem in ALONE and pathlib.Path(other).stem not in ALONE:
+                bad.append(f"{name} uses {other}, and has to be able to go alone")
+        elif other.split("/")[0] in {m.name for m in MODULES.iterdir()}:
+            bad.append(f"{name} uses {other}: the engine does not know its modules")
+        elif (SRC / other).exists() and other.split("/")[0] not in CAN[name.split("/")[0]]:
             bad.append(f"{name} uses {other}")
     for owner in re.findall(r'"(\w+)/inside\.h"', text):
         if not name.startswith(owner + "/"):

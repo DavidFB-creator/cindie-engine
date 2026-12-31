@@ -27,8 +27,8 @@ workflow = read(".github/workflows/build.yml")
 sys.path.insert(0, str(ENGINE / "tools"))
 import names  # noqa: E402
 
-headers = sorted(h for h in (p.relative_to(ENGINE / "src").as_posix() for p in (ENGINE / "src").rglob("*.h")) if h not in names.ONLY_ENGINE)
-spoken = {"base/random.h", "base/touch_rules.h", "platform/asset.h", "draw/confetti.h"}  # helpers that explain themselves
+headers = sorted(h for h in (p.relative_to(ENGINE / where).as_posix() for where in ("src", "modules") for p in (ENGINE / where).rglob("*.h")) if h not in names.ONLY_ENGINE)
+spoken = {"base/random.h", "base/touch_rules.h", "platform/asset.h", "draw/confetti.h", "online/udp.h"}  # helpers that explain themselves
 
 check([e for e in examples if f"examples/{e})" not in readme], "the README shows all the examples")
 check([e for e in examples if not re.search(rf"for e in [\w ]*\b{e}\b", workflow)], "and GitHub looks at all of them")

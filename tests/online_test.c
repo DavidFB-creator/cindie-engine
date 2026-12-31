@@ -1,0 +1,285 @@
+/**
+ * @file online_test.c
+ * @brief Several games in this computer that play with each other, directly and with the server: online_test PATH_OF_THE_SERVER
+ */
+#include "online/online.h"
+#include "check.h"
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
+#include <string.h>
+
+/** How many games there can be in a test. */
+#define GAMES 5
+/** The door of the server in the tests. */
+#define TEST_SERVER 27461
+
+static Online *games[GAMES]; ///< all of them
+
+/** @brief A new one. */
+static Online *game(int i, const char *name, OnlineSetup setup) {
+    setup.game = "dev.example.test";
+    setup.version = setup.version ? setup.version : "1";
+    setup.name = name;
+    setup.only_here = true;
+    setup.port = setup.port ? setup.port : 27470;
+    return games[i] = online_new(&setup);
+}
+
+/** @brief All of them close. */
+static void close_all(void) {
+    for (int i = 0; i < GAMES; i++) {
+        online_free(games[i]);
+        games[i] = NULL;
+    }
+}
+
+/** @brief A picture in all of them. */
+static void picture(void) {
+    for (int i = 0; i < GAMES; i++) {
+        if (games[i]) {
+            online_update(games[i], 1 / 60.f);
+        }
+    }
+    SDL_Delay(1);
+}
+
+/** @brief Lets time go by until something is true, or those seconds of the game have gone by. */
+#define WAIT(what, seconds)                                                                                            \
+    for (int left_ = (int)((seconds) * 60); left_ > 0 && !(what); left_--) {                                           \
+        picture();                                                                                                     \
+    }
+
+/** @brief The next message of one of them says this, and comes from that one. */
+static bool hears(int i, const char *text, int from) {
+    char data[ONLINE_LONG + 1];
+    int who = -1, size = 0;
+    WAIT((size = online_receive(games[i], &who, data, ONLINE_LONG)) > 0, 5);
+    data[size] = 0;
+    return size > 0 && who == from && !strcmp(data, text);
+}
+
+/** @brief One says something to another one, or to all. */
+static bool says(int i, int to, const char *text) {
+    return online_send(games[i], to, text, (int)strlen(text), true);
+}
+
+/** @brief The address of one of them, in this computer. */
+static const char *address(int i) {
+    static char text[32];
+    char whole[32];
+    online_address(games[i], whole, sizeof whole);
+    SDL_snprintf(text, sizeof text, "127.0.0.1%s", strrchr(whole, ':'));
+    return text;
+}
+
+/** @brief A host and three more, with a bad network, and without any server. */
+static void test_direct(void) {
+    for (int i = 0; i < 4; i++) {
+        game(i, (const char *[]){"Ana", "Ben", "Cleo", "Dan"}[i], (OnlineSetup){.most = 4, .loses = .15f});
+    }
+    online_host(games[0], "The cave", true);
+    for (int i = 1; i < 4; i++) {
+        online_join(games[i], address(0));
+        WAIT(online_state(games[i]) != ONLINE_JOINING, 12);
+    }
+    WAIT(online_count(games[0]) == 4 && online_count(games[1]) == 4 && online_count(games[2]) == 4 &&
+             online_count(games[3]) == 4,
+        5);
+    check(online_count(games[0]) == 4 && online_count(games[3]) == 4,
+        "three get into the room of a host, with 15 % lost");
+    bool names = true;
+    for (int i = 0; i < 4; i++) {
+        names = names && !strcmp(online_player(games[i], 0)->name, "Ana") &&
+                !strcmp(online_player(games[i], 1)->name, "Ben") && !strcmp(online_player(games[i], 3)->name, "Dan");
+        names = names && online_me(games[i]) == i && online_is_host(games[i]) == !i;
+    }
+    check(names, "all know who is there, and who they are");
+    says(0, ONLINE_ALL, "hello");
+    check(hears(1, "hello", 0) && hears(2, "hello", 0) && hears(3, "hello", 0), "the host speaks to all");
+    says(2, 3, "a secret");
+    says(2, ONLINE_ALL, "to all");
+    check(hears(3, "a secret", 2) && hears(3, "to all", 2) && hears(0, "to all", 2) && hears(1, "to all", 2),
+        "one speaks to another one, and to all, and it is known who");
+    static char big[ONLINE_LONG + 1], got[ONLINE_LONG + 1];
+    memset(big, 'x', ONLINE_LONG);
+    says(1, 2, big);
+    int who, size = 0;
+    WAIT((size = online_receive(games[2], &who, got, ONLINE_LONG)) > 0, 20);
+    check(size == ONLINE_LONG && who == 1 && !strcmp(got, big), "something long arrives whole, through the host");
+    int last = -1, count = 0;
+    bool order = true;
+    for (int i = 0; i < 300; i++) {
+        online_send(games[1], 3, &i, sizeof i, false);
+        picture();
+        for (int v; online_receive(games[3], &who, &v, sizeof v) == sizeof v; count++) {
+            order = order && v > last;
+            last = v;
+        }
+    }
+    check(order && count > 150 && count < 300,
+        "what is only good for a moment does not wait for what gets lost, not even through the host");
+    game(4, "Eve", (OnlineSetup){.most = 4});
+    online_join(games[4], address(0));
+    WAIT(online_state(games[4]) == ONLINE_OFF, 12);
+    check(online_why(games[4]) == ONLINE_FULL, "a fifth one is told that it is full");
+    online_kick(games[0], 2);
+    WAIT(online_state(games[2]) == ONLINE_OFF && online_count(games[1]) == 3, 15);
+    check(online_why(games[2]) == ONLINE_KICKED && online_count(games[0]) == 3, "the host can put somebody out");
+    online_leave(games[3]);
+    WAIT(online_count(games[0]) == 2 && online_count(games[1]) == 2, 15);
+    check(online_count(games[0]) == 2 && online_count(games[1]) == 2, "when one leaves, the others know");
+    online_leave(games[0]);
+    WAIT(online_state(games[1]) == ONLINE_OFF, 15);
+    check(online_state(games[1]) == ONLINE_OFF, "when the host leaves, it is over for all");
+    close_all();
+}
+
+/** @brief What goes wrong. */
+static void test_wrong(void) {
+    game(0, "Ana", (OnlineSetup){0});
+    game(1, "Ben", (OnlineSetup){.version = "2"});
+    game(2, "Cleo", (OnlineSetup){0});
+    online_host(games[0], "", true);
+    online_join(games[1], address(0));
+    WAIT(online_state(games[1]) == ONLINE_OFF, 12);
+    check(online_why(games[1]) == ONLINE_OTHER_VERSION, "another version is told so");
+    online_join(games[2], "127.0.0.1:1");
+    WAIT(online_state(games[2]) == ONLINE_OFF, 15);
+    check(online_why(games[2]) == ONLINE_NO_ANSWER, "where there is nobody, it does not wait for ever");
+    online_join_code(games[2], "ABCDE");
+    check(online_state(games[2]) == ONLINE_OFF && online_why(games[2]) == ONLINE_NO_SERVER,
+        "without a server there are no codes");
+    online_join(games[2], address(0));
+    WAIT(online_count(games[0]) == 2 && online_count(games[2]) == 2, 10);
+    int64_t door = udp_open(0, true);
+    UdpAddress host;
+    udp_read(address(0), 0, &host);
+    for (int i = 0; i < 20000; i++) { // whatever comes, with the letters that mean something
+        uint8_t noise[300];
+        int size = 1 + SDL_rand(299);
+        for (int k = 0; k < size; k++) {
+            noise[k] = (uint8_t)SDL_rand(256);
+        }
+        noise[0] = (uint8_t)"HWNDBPLAMR"[SDL_rand(10)];
+        udp_send(door, host, noise, size);
+        if (i % 200 == 0) {
+            picture();
+        }
+    }
+    udp_close(door);
+    says(2, 0, "still here");
+    check(hears(0, "still here", 1) && online_count(games[0]) == 2,
+        "20000 packets of nonsense do not break it, nor put anybody out");
+    online_free(games[2]); // it goes without its goodbye arriving
+    games[2] = NULL;
+    WAIT(online_count(games[0]) == 1, 15);
+    check(online_count(games[0]) == 1, "and one that is gone is not waited for");
+    close_all();
+}
+
+/** @brief Rooms of the same network. */
+static void test_near(void) {
+    const OnlineRoom *rooms;
+    game(0, "Ana", (OnlineSetup){.most = 3});
+    game(1, "Ben", (OnlineSetup){0});
+    online_host(games[0], "Ana's\troom", true);
+    online_look(games[1], true);
+    WAIT(online_rooms(games[1], &rooms) > 0, 5);
+    int n = online_rooms(games[1], &rooms);
+    check(n == 1 && rooms[0].near && !strcmp(rooms[0].name, "Ana's room") && rooms[0].count == 1 && rooms[0].most == 3,
+        "a room of the same network is found on its own");
+    if (n) {
+        online_join_room(games[1], &rooms[0]);
+    }
+    WAIT(online_state(games[1]) != ONLINE_JOINING, 10);
+    check(online_state(games[1]) == ONLINE_IN, "and can be entered");
+    online_free(games[0]);
+    games[0] = NULL;
+    WAIT(online_rooms(games[1], &rooms) == 0, 8);
+    check(online_rooms(games[1], &rooms) == 0, "when it closes, it goes from the list");
+    close_all();
+}
+
+/** @brief With the server, which is another program. */
+static void test_server(const char *path) {
+    char port[8], where[32];
+    SDL_snprintf(port, sizeof port, "%d", TEST_SERVER);
+    SDL_snprintf(where, sizeof where, "localhost:%d", TEST_SERVER);
+    SDL_Process *server = SDL_CreateProcess((const char *[]){path, port, "here", NULL}, false);
+    check(server != NULL, "the server opens");
+    if (!server) {
+        return;
+    }
+    SDL_Delay(300);
+    OnlineSetup with = {.server = where, .most = 3};
+    for (int i = 0; i < 4; i++) {
+        game(i, (const char *[]){"Ana", "Ben", "Cleo", "Dan"}[i], with);
+    }
+    online_host(games[0], "Private", false);
+    WAIT(online_code(games[0])[0], 10);
+    char code[CODE_LONG + 1];
+    SDL_strlcpy(code, online_code(games[0]), sizeof code);
+    check(strlen(code) == CODE_LONG, "a room gets a code");
+    SDL_strlwr(code);
+    online_join_code(games[1], code);
+    WAIT(online_state(games[1]) != ONLINE_JOINING, 12);
+    check(online_state(games[1]) == ONLINE_IN, "with it one gets in, even in small letters");
+    online_join_code(games[2], "ZZZZZ");
+    WAIT(online_state(games[2]) != ONLINE_JOINING, 12);
+    check(online_why(games[2]) == ONLINE_NO_ROOM, "with another one, no");
+    online_quick(games[2]);
+    WAIT(online_state(games[2]) != ONLINE_JOINING, 12);
+    check(online_why(games[2]) == ONLINE_NO_ROOM, "a room that is not open is not given to anybody");
+    online_host(games[2], "Open", true);
+    WAIT(online_code(games[2])[0], 10);
+    const OnlineRoom *rooms;
+    int n = 0;
+    online_look(games[3], true);
+    WAIT((n = online_rooms(games[3], &rooms)) > 0 && rooms[0].code[0], 6);
+    WAIT(false, 2); // from the network and from the server
+    n = online_rooms(games[3], &rooms);
+    bool listed = false, secret = false;
+    for (int i = 0; i < n; i++) {
+        listed = listed || (n == 1 && !strcmp(rooms[i].name, "Open") && !strcmp(rooms[i].code, online_code(games[2])));
+        secret = secret || !strcmp(rooms[i].name, "Private");
+    }
+    check(listed && !secret, "in the list there are only the open ones, and none twice");
+    online_quick(games[3]);
+    WAIT(online_state(games[3]) != ONLINE_JOINING, 12);
+    check(online_state(games[3]) == ONLINE_IN && !strcmp(online_player(games[3], 0)->name, "Cleo"),
+        "a quick match finds the open one");
+    close_all();
+
+    with.hides = true;
+    game(0, "Ana", with);
+    with.hides = false;
+    game(1, "Ben", with);
+    online_host(games[0], "Hidden", true);
+    WAIT(online_code(games[0])[0], 10);
+    online_join_code(games[1], online_code(games[0]));
+    WAIT(online_state(games[1]) != ONLINE_JOINING, 12);
+    WAIT(online_count(games[0]) == 2, 5);
+    says(0, 1, "through the server");
+    says(1, 0, "and back");
+    check(hears(1, "through the server", 0) && hears(0, "and back", 1), "one that hides plays through the server");
+    SDL_KillProcess(server, true);
+    SDL_WaitProcess(server, true, NULL);
+    SDL_DestroyProcess(server);
+    WAIT(online_state(games[1]) == ONLINE_OFF, 15);
+    check(online_why(games[1]) == ONLINE_CUT, "and if the server closes, they are cut");
+    online_join_code(games[1], "ABCDE");
+    WAIT(online_state(games[1]) == ONLINE_OFF, 15);
+    check(online_why(games[1]) == ONLINE_NO_SERVER, "without it, it is said that it does not answer");
+    close_all();
+}
+
+/** @brief All the tests of playing with others. */
+int main(int argc, char **argv) {
+    test_direct();
+    test_wrong();
+    test_near();
+    if (argc > 1) {
+        test_server(argv[1]);
+    }
+    return bad != 0;
+}

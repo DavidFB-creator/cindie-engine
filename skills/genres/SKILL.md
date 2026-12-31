@@ -19,7 +19,7 @@ Find yours, and read **only its page**: it has the loop, what it is made with, t
 | hitting at the right moment | `references/rhythm.md` | `examples/music` |
 | going fast | `references/racing.md` | |
 | finding out what happens | `references/story.md` | `examples/interface` |
-| laughing with whoever is beside you | `references/together.md` | |
+| laughing with whoever is beside you, or online | `references/together.md` | `examples/tag` |
 | relaxing, growing, seeing numbers go up | `references/calm.md` | `examples/interface` |
 
 If yours is two of them, choose **which one is played every second**, and take from the other only what goes around it. A roguelite with platforms is made as a game of platforms, and then it is given rooms and prizes.

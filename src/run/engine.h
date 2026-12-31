@@ -39,7 +39,7 @@ extern bool game_quit; ///< the game wants to close
  *
  * For tests: --shot FILE.png [--at SECOND] draws without opening a window, always the same; --size 1920x1080;
  * --keys "1:ok,2:right"
- * plays on its own; --sound FILE.wav saves what is heard until --at; --door hidden|shown lets a program give the orders: see door.h; --bench SECONDS measures the frames per second and writes bench.txt.
+ * plays on its own; --sound FILE.wav saves what is heard until --at; --door hidden|shown lets a program give the orders: see door.h; --another yes opens it though it is already open, to play online with oneself; --bench SECONDS measures the frames per second and writes bench.txt.
  * @param g the game
  * @param argc from main()
  * @param argv from main()

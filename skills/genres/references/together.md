@@ -28,4 +28,6 @@ They are where to start: change them while you play.
 
 Two people, one button each, 20 seconds.
 
+From another computer, instead of beside you: `online`.
+
 Also: `game-feel`, `game-ui`.

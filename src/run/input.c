@@ -59,6 +59,22 @@ void input_clear(void) {
     input.ok = input.back = input.pause = input.click = input.right_click = input.mouse_up = input.mouse_moved = false;
     input.wheel = 0;
     input.step_x = input.step_y = 0;
+    input.typed[0] = 0;
+    input.erased = 0;
+}
+
+/** @brief The keys that do something in a text. True if this was one of them. */
+static bool on_text_key(const SDL_KeyboardEvent *key) {
+    if (key->key == SDLK_BACKSPACE) {
+        input.erased++;
+    } else if (key->key == SDLK_V && (key->mod & (SDL_KMOD_CTRL | SDL_KMOD_GUI))) {
+        char *text = SDL_GetClipboardText();
+        SDL_utf8strlcpy(input.typed, text ? text : "", sizeof input.typed);
+        SDL_free(text);
+    } else { // Enter, Esc and the arrows do what they always do
+        return key->key == SDLK_SPACE || (key->key < SDLK_SCANCODE_MASK && key->key > 32 && key->key < 127);
+    }
+    return true;
 }
 
 /** @brief A key goes down. */
@@ -74,7 +90,7 @@ static void on_key(const SDL_KeyboardEvent *key) {
         }
         return;
     }
-    if (game->on_key && game->on_key(key)) {
+    if (input.typing ? on_text_key(key) : game->on_key && game->on_key(key)) {
         return;
     }
     if (k == SDLK_LEFT || k == SDLK_RIGHT) {
@@ -233,6 +249,11 @@ bool input_event(const SDL_Event *e) {
         case SDL_EVENT_KEY_DOWN:
             on_key(&e->key);
             break;
+        case SDL_EVENT_TEXT_INPUT:
+            if (input.typing) {
+                SDL_strlcat(input.typed, e->text.text, sizeof input.typed);
+            }
+            break;
         case SDL_EVENT_KEY_UP:
             if (e->key.key == SDLK_RETURN || e->key.key == SDLK_KP_ENTER || e->key.key == SDLK_SPACE) {
                 input.ok_down = false;
@@ -276,6 +297,9 @@ bool input_event(const SDL_Event *e) {
 
 void input_before(void) {
     touch_time(&touch_pad, input.dt);
+    if (input.typing != SDL_TextInputActive(main_window)) { // on a telephone, this is what brings the keyboard out
+        input.typing ? SDL_StartTextInput(main_window) : SDL_StopTextInput(main_window);
+    }
     if (finger_gone) { // nothing is left under it, so nothing is left lit up
         finger_gone = false;
         input.mouse = (Vec2){-999, -999};
@@ -293,7 +317,7 @@ void input_act(const char *what) {
 }
 
 /**
- * @brief One thing of a test: ok, let_go, back, pause, left, right, up, down, move=X=Y, click=X=Y or stickN=X=Y.
+ * @brief One thing of a test: ok, let_go, back, pause, left, right, up, down, move=X=Y, click=X=Y, stickN=X=Y, type=TEXT or erase.
  * @param what it, which goes on until a comma
  * @param n how many letters
  */
@@ -318,6 +342,10 @@ static void act(const char *what, size_t n) {
         input.back = true;
     } else if (n == 5 && !strncmp(what, "pause", 5)) {
         input.pause = true;
+    } else if (n > 5 && !strncmp(what, "type=", 5)) {
+        SDL_strlcpy(input.typed, what + 5, SDL_min(n - 5 + 1, sizeof input.typed));
+    } else if (n == 5 && !strncmp(what, "erase", 5)) {
+        input.erased++;
     } else if (n > 5 && !strncmp(what, "with=", 5)) {
         static const char *const NAMES[WITH_COUNT] = {
             "keyboard", "xbox", "playstation", "nintendo", "gamepad", "fingers"};
