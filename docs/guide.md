@@ -207,7 +207,7 @@ ui_tip(near, "What this is for");
 if (ui_options(40, area)) { ... }                       // the whole screen of options: volumes, full screen, less motion, language
 ```
 
-They work with the mouse, the arrows, a gamepad and a finger. For any other button, `ui_area()` says how it is and you draw it. There are also three that do not follow the style: `ui_button()`, `ui_text_button()` and `ui_pixel_button()`, the one for pixel art.
+They work with the mouse, the arrows, a gamepad and a finger. For any other button, `ui_area()` says how it is and you draw it. There are also three that do not follow the style: `ui_button()`, `ui_text_button()` and `ui_pixel_button()`, the one for pixel art, in [`draw/ui.h`](../src/draw/ui.h).
 
 The number of each one is its own, and is not repeated on the same screen. What comes out over something else needs `ui_block(true)` before what is under it, and `ui_block(false)` after.
 
@@ -305,6 +305,8 @@ Any game understands these, and does not open a window for the first four:
 | `--safe 0,90,0,60` | as if that many pixels could not be used at the left, the top, the right and the bottom |
 | `--door hidden` | another program gives the orders: see [agents](agents.md) |
 | `--bench 5` | opens the window, measures the pictures per second and writes `bench.txt` |
+
+What a game shows with [`run/door.h`](../src/run/door.h) can be read and changed from outside while it is tested: where the hero is, how many lives there are, or an action such as going to another level.
 
 Time goes by in steps of a sixtieth of a second and chance is always the same, so the same command gives the same picture. Rules that are kept apart from the drawing, with the chance of [`rules/chance.h`](../src/rules/chance.h), can be tested on their own.
 

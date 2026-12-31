@@ -140,6 +140,7 @@ if(PROJECT_IS_TOP_LEVEL) # when a game uses the engine, neither the example nor 
   target_sources(score_test PRIVATE src/audio/score.c)
   add_test(NAME layers COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tools/layers.py)
   add_test(NAME skills COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/skills_test.py)
+  add_test(NAME docs COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/docs_test.py)
   add_test(NAME shaders COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tools/vulkan_shaders.py check)
   if(WIN32 OR DEFINED ENV{DISPLAY} OR DEFINED ENV{WAYLAND_DISPLAY}) # it opens a game, and for that there has to be a screen
     add_test(NAME mcp COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/mcp_test.py)
