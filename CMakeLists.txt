@@ -119,6 +119,7 @@ if(PROJECT_IS_TOP_LEVEL) # when a game uses the engine, neither the example nor 
   add_subdirectory(examples/cards)
   add_subdirectory(examples/neon)
   add_subdirectory(examples/tag)
+  add_subdirectory(examples/menus)
   enable_testing()
   foreach(T chance touch pack score tiles link secret together)
     add_executable(${T}_test tests/${T}_test.c)

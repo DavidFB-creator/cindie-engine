@@ -55,7 +55,8 @@ Will not have:
 
 ## Screens
 
-Title (the beach already moves) -> playing -> pause and options -> the end, won or lost, with the house that was built -> playing again with one press, or the title.
+- The first one: the beach from above, with the title written in the sand. The choices are four shells; the crab walks to the one that is selected, and a wave takes them away when one is pressed
+- Playing -> pause and options -> the end, won or lost, with the house that was built -> playing again with one press, or the title.
 
 ## Done when
 

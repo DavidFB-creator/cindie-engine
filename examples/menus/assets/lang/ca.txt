@@ -1,0 +1,5 @@
+continue = Continuar
+new = Partida nova
+options = Opcions
+quit = Sortir
+other = {l|Q} {r|E} un altre menú

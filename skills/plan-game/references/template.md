@@ -50,7 +50,8 @@ Will not have:
 
 ## Screens
 
-<From the title to the end and back: all of them, with how one goes from each to the next.>
+- The first one: <what it is in the world of the game, and how one chooses in it: not a list of boxes over a picture>
+- <From there to the end and back: all of them, with how one goes from each to the next>
 
 ## Done when
 

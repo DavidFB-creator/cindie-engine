@@ -208,7 +208,7 @@ ui_tip(near, "What this is for");
 if (ui_options(40, area)) { ... }                       // the whole screen of options: volumes, full screen, less motion, language
 ```
 
-They work with the mouse, the arrows, a gamepad and a finger. For any other button, `ui_area()` says how it is and you draw it. There are also three that do not follow the style: `ui_button()`, `ui_text_button()` and `ui_pixel_button()`, the one for pixel art, in [`draw/ui.h`](../src/draw/ui.h).
+They work with the mouse, the arrows, a gamepad and a finger. For any other button, `ui_area()` says how it is and you draw it: that is how the six first screens of [`menus`](../examples/menus) are made, and there is [a page about them](../skills/game-ui/references/menus.md). There are also three that do not follow the style: `ui_button()`, `ui_text_button()` and `ui_pixel_button()`, the one for pixel art, in [`draw/ui.h`](../src/draw/ui.h).
 
 The number of each one is its own, and is not repeated on the same screen. What comes out over something else needs `ui_block(true)` before what is under it, and `ui_block(false)` after.
 

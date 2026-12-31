@@ -38,6 +38,8 @@ It is not beside the game: it is the first thing that is seen, and what is touch
 
 ## Menus
 
+**The first screen is the cover of the game.** Before drawing it, read `references/menus.md`: six ways of doing it that are not a list of boxes, with their code in `examples/menus`.
+
 - From opening the game to playing, two presses at most.
 - The same button always does the same. `input.back` always goes back, from everywhere.
 - What is selected is seen from the sofa: another colour is not enough. `ui_style.focus` does it.
