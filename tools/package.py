@@ -9,6 +9,7 @@ one is built on its own system.
   --android       for phones and tablets with Android: an .apk, made here with the tools of Android Studio. With --phone, it also installs it and
                   opens it in the one that is plugged in. It goes signed with a key that is only for trying: --key says another one, with its
                   password in ANDROID_KEY_PASSWORD
+  --iphone        for iPhone and iPad, only on a Mac: an .ipa that has to be signed with an account of Apple to be installed
   --built FOLDER  with one that is already built, such as build/examples/caves/caves; then --name and --version say what it is called
 """
 import argparse
@@ -219,26 +220,40 @@ def github(folder, project):
     print(f"It is in {to}. Upload it, and from then on: git tag v0.1.0, and git push --tags. In some minutes, {project} for Windows, Linux and Mac is in the page of releases, as a draft: look at it before publishing it.")
 
 
-def for_android(folder, program, name, version, short, project, asked):
-    """The same game, in a package for Android."""
+def short_of(name):
+    """A name for files."""
+    return re.sub(r"[^\w.-]+", "-", name).strip("-.") or "game"
+
+
+def for_phone(folder, program, name, version, short, project, asked, iphone):
+    """The same game, in a package for Android or for iPhone."""
     sys.path.insert(0, str(ENGINE / "tools"))
     import android
+    import ios
 
     code = "".join(p.read_text(encoding="utf-8", errors="replace") for p in [*folder.glob("*.c"), *folder.glob("src/**/*.c")])
     found = {k: re.search(rf'\.{k}\s*=\s*"([^"]+)"', code) for k in ("id", "icon")}
     listed = (folder / "CMakeLists.txt").read_text(encoding="utf-8")
     assets = re.search(r"ASSETS\s+(\S+)", listed)
-    icon = folder / assets[1] / found["icon"][1] if assets and found["icon"] else ENGINE / "examples/blank/assets/art/icon.png"
+    icon = folder / assets[1] / found["icon"][1] if assets and found["icon"] else pathlib.Path()
+    icon = icon if icon.is_file() else ENGINE / "examples/blank/assets/art/icon.png"
     target = re.search(r"engine_game\(\s*(\S+)", listed)[1]
-    to = (asked.to or folder / "dist").resolve() / f"{short}-{version}-android.apk"
+    game_id, tall = found["id"][1] if found["id"] else f"dev.example.{project}", bool(re.search(r"\.tall\s*=\s*true", code))
     more = [f"-DENGINE={pathlib.Path(os.environ['ENGINE']).as_posix()}"] if os.environ.get("ENGINE") else []
-    key = (asked.key.resolve(), os.environ.get("ANDROID_KEY_PASSWORD", "")) if asked.key else None
+    place = (asked.to or folder / "dist").resolve()
     try:
-        who = android.make(folder, target, program.parent / "assets", folder / "build/android", to, name, found["id"][1] if found["id"] else f"dev.example.{project}", version, bool(re.search(r"\.tall\s*=\s*true", code)), icon if icon.exists() else ENGINE / "examples/blank/assets/art/icon.png", licences(program), ["arm64-v8a", "x86_64"], more, key)
+        if iphone:
+            to = place / f"{short}-{version}-{'simulator.app' if asked.simulator else 'iphone.ipa'}"
+            ios.make(folder, target, program.parent / "assets", folder / "build" / ("simulator" if asked.simulator else "iphone"), to, name, game_id, version, tall, icon, licences(program), asked.simulator, more)
+            print(f"{to}\nok   it is for iOS {ios.LEAST} or later" + ("" if asked.simulator else ". It has to be signed with an account of Apple before it can be installed"))
+            return
+        to = place / f"{short}-{version}-android.apk"
+        key = (asked.key.resolve(), os.environ.get("ANDROID_KEY_PASSWORD", "")) if asked.key else None
+        who = android.make(folder, target, program.parent / "assets", folder / "build/android", to, name, game_id, version, tall, icon, licences(program), ["arm64-v8a", "x86_64"], more, key)
         print(f"{to}\n{to.stat().st_size / 1e6:.1f} MB\nok   it is for Android {android.OLDEST} or later, with its key in place" + ("" if key else ", which is only for trying"))
         if asked.phone:
             print("ok   " + android.open_in_phone(to, who))
-    except android.Wrong as e:
+    except (android.Wrong, ios.Wrong) as e:
         stop(str(e))
 
 
@@ -250,6 +265,8 @@ def main():
     ask.add_argument("--android", action="store_true")
     ask.add_argument("--phone", action="store_true")
     ask.add_argument("--key", type=pathlib.Path)
+    ask.add_argument("--iphone", action="store_true")
+    ask.add_argument("--simulator", action="store_true", help=argparse.SUPPRESS)
     ask.add_argument("--built", type=pathlib.Path)
     ask.add_argument("--name")
     ask.add_argument("--version")
@@ -268,10 +285,13 @@ def main():
             return
         print(f"building {name} {version}: the first time it takes some minutes", flush=True)
         program = build(folder)
-        if asked.android or asked.phone:
-            for_android(folder, program, name, version, re.sub(r"[^\w.-]+", "-", name).strip("-.") or "game", project, asked)
+        if asked.iphone or asked.simulator:
+            for_phone(folder, program, name, version, short_of(name), project, asked, True)
             return
-    short = re.sub(r"[^\w.-]+", "-", name).strip("-.") or "game"
+        if asked.android or asked.phone:
+            for_phone(folder, program, name, version, short_of(name), project, asked, False)
+            return
+    short = short_of(name)
     package = (asked.to or folder / "dist").resolve() / f"{short}-{version}-{'windows.zip' if WINDOWS else 'mac.zip' if MAC else 'linux.tar.gz'}"
     good = check_program(program)
     with tempfile.TemporaryDirectory() as t:

@@ -64,7 +64,7 @@ if(NOT WIN32)
   target_link_libraries(engine PUBLIC m)
 endif()
 
-if(NOT ANDROID) # there, the files of the game are those that were already made for this computer
+if(NOT ANDROID AND NOT IOS) # there, the files of the game are those that were already made for this computer
   add_executable(pack tools/pack.c src/platform/pack.c)
   target_include_directories(pack PRIVATE src)
   if(MINGW)
@@ -118,6 +118,9 @@ function(engine_game NAME)
     target_compile_definitions(${NAME} PRIVATE main=SDL_main)
     target_link_options(${NAME} PRIVATE -Wl,-u,JNI_OnLoad -Wl,-z,max-page-size=16384)
     target_link_libraries(${NAME} PRIVATE c++_static c++abi) # a part of SDL, the one of the gamepads, is in C++
+  elseif(IOS)
+    add_executable(${NAME} ${G_SOURCES} ${ENGINE_DIR}/tools/ios/main.c)
+    target_compile_definitions(${NAME} PRIVATE main=SDL_main)
   else()
     add_executable(${NAME} WIN32 ${G_SOURCES})
   endif()
@@ -165,7 +168,7 @@ END
   if(MINGW)
     target_link_options(${NAME} PRIVATE -static)
   endif()
-  if(ANDROID)
+  if(ANDROID OR IOS)
     return()
   endif()
   file(GLOB_RECURSE FILES RELATIVE ${FROM} CONFIGURE_DEPENDS ${FROM}/*)
