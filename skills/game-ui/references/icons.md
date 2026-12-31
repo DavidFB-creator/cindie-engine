@@ -43,7 +43,7 @@ static void icon_at(void (*icon)(Color), float x, float y, float size, Color c) 
 }
 ```
 
-They can move: the bag jumps when something goes in, the key turns when it is used. Give the function a number from 0 to 1.
+They can move, and a movement explains what no drawing can: the sticks of the engine lean to where they have to go. The bag jumps when something goes in, the key turns when it is used. Give the function a number from 0 to 1.
 
 ## The buttons of the gamepad, in your style
 

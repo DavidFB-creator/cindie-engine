@@ -240,9 +240,20 @@ To say which buttons are used, do not write them: draw them, with [`draw/prompts
 prompt_text(FONT_REGULAR, 26, 640, 640, ALIGN_CENTER, COLOR_WHITE, "{move}   {ok}   {x|E}");
 ```
 
-![The same buttons with a keyboard, with gamepads of Xbox, PlayStation, Nintendo and any other, and with fingers](prompts.png)
+![The same buttons with a keyboard, with gamepads of Xbox, PlayStation, Nintendo and any other, and with fingers](prompts.webp)
 
-They change on their own to those of whatever was pressed last. There is `{move}`, `{across}`, `{up}`, `{down}`, `{ok}`, `{back}`, `{x}`, `{y}`, `{l}`, `{r}`, `{pause}` and `{click}`; after a bar goes the key, for those that depend on the game. They can also be put in the texts of `assets/lang`. A game can draw its own, with `prompts_own`: see [how to make a set of icons](../skills/game-ui/references/icons.md).
+They change on their own to those of whatever was pressed last. A stick says which one it is, and moves as it has to be moved, or is pushed in.
+
+| | |
+|---|---|
+| `{move}` `{across}` `{up}` `{down}` | the left stick, or the arrows |
+| `{aim}` | the right stick, which is `input_look()`, or the mouse |
+| `{l3}` `{r3}` | to push a stick in |
+| `{ok}` `{back}` `{x}` `{y}` | the four buttons |
+| `{l}` `{r}` `{lt}` `{rt}` | the upper ones, and the triggers |
+| `{pad}` `{pause}` `{click}` | the cross, the one in the middle, and the mouse |
+
+After a bar goes the key, for those that depend on the game. They can also be put in the texts of `assets/lang`. A game can draw its own, with `prompts_own`: see [how to make a set of icons](../skills/game-ui/references/icons.md).
 
 ## Sound
 

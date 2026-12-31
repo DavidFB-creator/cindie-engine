@@ -3,6 +3,7 @@
  * @brief The buttons, drawn.
  */
 #include "draw/prompts.h"
+#include "base/settings.h"
 #include "draw/ui.h"
 
 /** The body of all of them: dark, so that its symbol is seen whatever is behind. */
@@ -144,17 +145,77 @@ static float face_button(SDL_GamepadButton button, Color around) {
     return 1;
 }
 
-/** @brief The left stick, with where it has to go. */
-static float stick(bool left, bool right, bool up, bool down, Color around) {
+/** How big the base of a stick is, and what is on it, where the thumb goes. */
+#define BASE .47f
+/** The same. */
+#define CAP .3f
+
+/** @brief How far something that shows a movement has gone now, from -1 to 1. Quiet, it is in the middle. */
+static float sways(void) {
+    return settings.calm ? 0 : SDL_sinf(input.time * 4.5f);
+}
+
+/** @brief The base of a stick, and its cap where it is now, with the letter of its side. */
+static void draw_stick(Vec2 at, Vec2 moved, float size, const char *says, Color around) {
+    float base = BASE * size, cap = CAP * size;
+    draw_circle(at.x, at.y, base, around);
+    draw_circle(at.x, at.y, base - .045f, BODY);
+    draw_circle(at.x + moved.x, at.y + moved.y + .04f, cap, color_mix(BODY, SIGN, .3f));
+    draw_circle(at.x + moved.x, at.y + moved.y, cap, SIGN);
+    letters(at.x + moved.x, at.y + moved.y, (says[1] ? .3f : .42f) * size, BODY, says);
+}
+
+/** @brief A stick that has to be moved: it goes where it has to, and the arrows are outside, where the thumb does not hide them. */
+static float stick(bool right_one, bool left, bool right, bool up, bool down, Color around) {
+    const float w = left || right ? 1.3f : .98f;
+    if (only_measures) {
+        return w;
+    }
+    const bool goes[4] = {right, down, left, up};
+    bool all = left && right && up && down;
+    float far = .1f * sways();
+    Vec2 moved = left && right ? (Vec2){far, 0} : (Vec2){0, (up ? -1.f : 1.f) * SDL_fabsf(far)};
+    if (all) { // round and round
+        moved = settings.calm ? (Vec2){0, 0}
+                              : (Vec2){.085f * SDL_cosf(input.time * 4.5f), .085f * SDL_sinf(input.time * 4.5f)};
+    }
+    draw_stick((Vec2){w / 2, 0}, moved, all ? .9f : 1, right_one ? "R" : "L", around);
+    for (int i = 0; i < 4; i++) {
+        if (goes[i]) {
+            float turn = (float)i * PI / 2, out = all ? .53f : .575f;
+            arrow(w / 2 + SDL_cosf(turn) * out, SDL_sinf(turn) * out, .085f, turn, around);
+        }
+    }
+    return w;
+}
+
+/** @brief A stick that has to be pushed in: something presses it from above, and it sinks. */
+static float push_stick(bool right_one, Color around) {
+    const float w = .98f;
     if (!only_measures) {
-        round_button(around);
-        draw_circle(.5f, 0, .17f, SIGN);
-        const bool goes[4] = {right, down, left, up};
+        static const char *const SAYS[2][2] = {{"L", "R"}, {"L3", "R3"}};
+        float down = settings.calm ? .5f : .5f + .5f * sways();
+        draw_stick((Vec2){w / 2, .13f}, (Vec2){0, .03f * down}, .92f - .04f * down,
+            SAYS[prompts_with() == WITH_PLAYSTATION][right_one], around);
+        float y = -.5f + .1f * down;
+        draw_line(w / 2, y - .08f, w / 2, y + .04f, .13f, around);
+        arrow(w / 2, y + .11f, .15f, PI / 2, around);
+    }
+    return w;
+}
+
+/** @brief The cross. */
+static float dpad(Color around) {
+    if (!only_measures) {
+        for (int pass = 0; pass < 2; pass++) {
+            float grow = pass ? 0 : .045f, a = .43f + grow, b = .15f + grow;
+            Color c = pass ? BODY : around;
+            draw_rect(.5f - a, -b, 2 * a, 2 * b, .06f + grow, c);
+            draw_rect(.5f - b, -a, 2 * b, 2 * a, .06f + grow, c);
+        }
         for (int i = 0; i < 4; i++) {
-            if (goes[i]) {
-                float turn = (float)i * PI / 2;
-                arrow(.5f + SDL_cosf(turn) * .32f, SDL_sinf(turn) * .32f, .085f, turn, SIGN);
-            }
+            float turn = (float)i * PI / 2;
+            arrow(.5f + SDL_cosf(turn) * .29f, SDL_sinf(turn) * .29f, .075f, turn, SIGN);
         }
     }
     return 1;
@@ -202,16 +263,26 @@ static float space_key(Color around) {
     return w;
 }
 
-/** @brief The mouse, with its left button lit. */
-static float mouse(Color around) {
-    if (!only_measures) {
-        draw_rect(.015f, -.5f, .7f, 1, .35f, around);
-        draw_rect(.055f, -.46f, .62f, .92f, .31f, BODY);
-        draw_round_polygon((Vec2[]){{.17f, -.2f}, {.17f, -.12f}, {.3f, -.12f}, {.3f, -.34f}}, 4, .1f, SIGN);
-        draw_line(.365f, -.42f, .365f, -.05f, .035f, around);
-        draw_line(.055f, -.05f, .675f, -.05f, .035f, around);
+/** @brief The mouse: to press its left button, or to move it. */
+static float mouse(bool moves, Color around) {
+    const float w = moves ? 1.1f : .73f;
+    if (only_measures) {
+        return w;
     }
-    return .73f;
+    float x = w / 2 + (moves ? .05f * sways() : 0), high = moves ? .36f : .5f, wide = high * .7f;
+    draw_rect(x - wide, -high, 2 * wide, 2 * high, wide, around);
+    draw_rect(x - wide + .04f, -high + .04f, 2 * wide - .08f, 2 * high - .08f, wide - .04f, BODY);
+    if (moves) {
+        draw_line(x, -high * .5f, x, -high * .2f, .06f, SIGN); // its wheel
+        arrow(.07f, 0, .075f, PI, around);
+        arrow(w - .07f, 0, .075f, 0, around);
+    } else {
+        draw_round_polygon(
+            (Vec2[]){{x - .195f, -.2f}, {x - .195f, -.12f}, {x - .065f, -.12f}, {x - .065f, -.34f}}, 4, .1f, SIGN);
+        draw_line(x, -.42f, x, -.05f, .035f, around);
+        draw_line(x - .31f, -.05f, x + .31f, -.05f, .035f, around);
+    }
+    return w;
 }
 
 /** @brief A finger that touches, or that is dragged. */
@@ -230,19 +301,33 @@ static float finger(bool drags, Color around) {
     return 1;
 }
 
-/** @brief One of the two upper buttons. */
-static float shoulder(bool right, Color around) {
-    static const char *const SAYS[WITH_COUNT][2] = {[WITH_XBOX] = {"LB", "RB"},
-        [WITH_PLAYSTATION] = {"L1", "R1"},
-        [WITH_NINTENDO] = {"L", "R"},
-        [WITH_GAMEPAD] = {"L", "R"}};
-    const char *says = SAYS[prompts_with()][right];
-    if (!only_measures) {
-        draw_rect(-.02f, -.36f, 1.24f, .72f, .24f, around);
-        draw_rect(.02f, -.32f, 1.16f, .64f, .2f, BODY);
-        letters(.6f, 0, .42f, SIGN, says);
+/** @brief One of the upper buttons, wide and low, or of the triggers that are under them, high and with a slope. */
+static float upper_button(bool trigger, bool right, Color around) {
+    static const char *const SAYS[WITH_COUNT][2][2] = {[WITH_XBOX] = {{"LB", "RB"}, {"LT", "RT"}},
+        [WITH_PLAYSTATION] = {{"L1", "R1"}, {"L2", "R2"}},
+        [WITH_NINTENDO] = {{"L", "R"}, {"ZL", "ZR"}},
+        [WITH_GAMEPAD] = {{"L1", "R1"}, {"L2", "R2"}}};
+    const float w = trigger ? 1 : 1.2f;
+    if (only_measures) {
+        return w;
     }
-    return 1.2f;
+    const char *says = SAYS[prompts_with()][trigger][right];
+    if (trigger) {
+        for (int pass = 0; pass < 2; pass++) {
+            float r = pass ? .1f : .145f;
+            Vec2 shape[4] = {{.3f, -.36f}, {.84f, -.36f}, {.84f, .36f}, {.16f, .36f}};
+            for (int i = 0; i < 4; i++) {
+                shape[i].x = right ? 1 - shape[i].x : shape[i].x;
+            }
+            draw_round_polygon(shape, 4, 2 * r, pass ? BODY : around);
+        }
+        letters(right ? .48f : .52f, .06f, .36f, SIGN, says);
+    } else {
+        draw_rect(-.02f, -.33f, w + .04f, .66f, .27f, around);
+        draw_rect(.025f, -.285f, w - .05f, .57f, .23f, BODY);
+        letters(w / 2, 0, .38f, SIGN, says);
+    }
+    return w;
 }
 
 /** @brief The button in the middle that stops the game. */
@@ -256,54 +341,92 @@ static float menu_button(Color around) {
     return 1;
 }
 
+/** @brief One that is a key of the game with the keyboard. If the game has not said which, there is one that is usual. */
+static float game_key(const char *key, Prompt what, Color around) {
+    static const char *const USUAL[PROMPT_COUNT] = {[PROMPT_BACK] = "Esc",
+        [PROMPT_PAUSE] = "Esc",
+        [PROMPT_LEFT] = "X",
+        [PROMPT_TOP] = "C",
+        [PROMPT_SHOULDER_LEFT] = "Q",
+        [PROMPT_SHOULDER_RIGHT] = "E",
+        [PROMPT_PUSH_LEFT] = "Shift",
+        [PROMPT_PUSH_RIGHT] = "F",
+        [PROMPT_TRIGGER_LEFT] = "Z",
+        [PROMPT_TRIGGER_RIGHT] = "X"};
+    return key_with(key ? key : USUAL[what] ? USUAL[what] : "?", around);
+}
+
+/** @brief With the keyboard and the mouse. */
+static float draw_with_keys(Prompt what, const char *key, Color around) {
+    switch (what) {
+        case PROMPT_MOVE:
+        case PROMPT_DPAD:
+            return arrow_keys(true, true, true, true, around);
+        case PROMPT_ACROSS:
+            return arrow_keys(true, true, false, false, around);
+        case PROMPT_UP:
+        case PROMPT_DOWN:
+            return arrow_keys(false, false, what == PROMPT_UP, what == PROMPT_DOWN, around);
+        case PROMPT_OK:
+            return space_key(around);
+        case PROMPT_CLICK:
+        case PROMPT_AIM:
+            return mouse(what == PROMPT_AIM, around);
+        default:
+            return game_key(key, what, around);
+    }
+}
+
+/** @brief With a gamepad, of any brand. */
+static float draw_with_pad(Prompt what, Color around) {
+    switch (what) {
+        case PROMPT_MOVE:
+        case PROMPT_AIM:
+            return stick(what == PROMPT_AIM, true, true, true, true, around);
+        case PROMPT_ACROSS:
+            return stick(false, true, true, false, false, around);
+        case PROMPT_UP:
+        case PROMPT_DOWN:
+            return stick(false, false, false, what == PROMPT_UP, what == PROMPT_DOWN, around);
+        case PROMPT_PUSH_LEFT:
+        case PROMPT_PUSH_RIGHT:
+            return push_stick(what == PROMPT_PUSH_RIGHT, around);
+        case PROMPT_DPAD:
+            return dpad(around);
+        case PROMPT_BACK:
+            return face_button(SDL_GAMEPAD_BUTTON_EAST, around);
+        case PROMPT_LEFT:
+            return face_button(SDL_GAMEPAD_BUTTON_WEST, around);
+        case PROMPT_TOP:
+            return face_button(SDL_GAMEPAD_BUTTON_NORTH, around);
+        case PROMPT_PAUSE:
+            return menu_button(around);
+        case PROMPT_SHOULDER_LEFT:
+        case PROMPT_SHOULDER_RIGHT:
+            return upper_button(false, what == PROMPT_SHOULDER_RIGHT, around);
+        case PROMPT_TRIGGER_LEFT:
+        case PROMPT_TRIGGER_RIGHT:
+            return upper_button(true, what == PROMPT_TRIGGER_RIGHT, around);
+        default:
+            return face_button(SDL_GAMEPAD_BUTTON_SOUTH, around);
+    }
+}
+
 /** @brief Any of them, for what they are playing with. */
 static float draw_any(Prompt what, const char *key, Color around) {
     PromptWith with = prompts_with();
-    bool keys = with == WITH_KEYBOARD, touch = with == WITH_FINGERS;
     float own = prompts_own ? prompts_own(what, with, key, !only_measures) : 0;
     if (own > 0) {
         return own;
     }
-    switch (what) {
-        case PROMPT_MOVE:
-        case PROMPT_ACROSS:
-        case PROMPT_UP:
-        case PROMPT_DOWN: {
-            bool all = what == PROMPT_MOVE, side = all || what == PROMPT_ACROSS, up = all || what == PROMPT_UP,
-                 down = all || what == PROMPT_DOWN;
-            return touch  ? finger(true, around)
-                   : keys ? arrow_keys(side, side, up, down, around)
-                          : stick(side, side, up, down, around);
-        }
-        case PROMPT_OK:
-            return touch  ? finger(false, around)
-                   : keys ? space_key(around)
-                          : face_button(SDL_GAMEPAD_BUTTON_SOUTH, around);
-        case PROMPT_BACK:
-            return touch  ? finger(false, around)
-                   : keys ? key_with("Esc", around)
-                          : face_button(SDL_GAMEPAD_BUTTON_EAST, around);
-        case PROMPT_LEFT:
-            return touch  ? finger(false, around)
-                   : keys ? key_with(key ? key : "X", around)
-                          : face_button(SDL_GAMEPAD_BUTTON_WEST, around);
-        case PROMPT_TOP:
-            return touch  ? finger(false, around)
-                   : keys ? key_with(key ? key : "C", around)
-                          : face_button(SDL_GAMEPAD_BUTTON_NORTH, around);
-        case PROMPT_PAUSE:
-            return touch ? menu_button(around) : keys ? key_with("Esc", around) : menu_button(around);
-        case PROMPT_SHOULDER_LEFT:
-        case PROMPT_SHOULDER_RIGHT:
-            return touch  ? finger(false, around)
-                   : keys ? key_with(key                            ? key
-                                     : what == PROMPT_SHOULDER_LEFT ? "Q"
-                                                                    : "E",
-                                around)
-                          : shoulder(what == PROMPT_SHOULDER_RIGHT, around);
-        default:
-            return touch ? finger(false, around) : keys ? mouse(around) : face_button(SDL_GAMEPAD_BUTTON_SOUTH, around);
+    if (with == WITH_KEYBOARD) {
+        return draw_with_keys(what, key, around);
     }
+    if (with != WITH_FINGERS) {
+        return draw_with_pad(what, around);
+    }
+    bool drags = what <= PROMPT_DOWN || what == PROMPT_AIM || what == PROMPT_DPAD;
+    return what == PROMPT_PAUSE ? menu_button(around) : finger(drags, around);
 }
 
 /** @brief Draws one. While it is held it sinks, so that it is known that it has been noticed. */
@@ -327,8 +450,8 @@ float prompt_draw(Prompt what, const char *key, float x, float center_y, float s
 
 /** @brief Which one is written between braces, and what its key says. PROMPT_COUNT if it is none of them. */
 static Prompt read_prompt(const char *text, size_t length, char *key, size_t room) {
-    static const char *const NAMES[PROMPT_COUNT] = {
-        "move", "across", "up", "down", "ok", "back", "x", "y", "pause", "l", "r", "click"};
+    static const char *const NAMES[PROMPT_COUNT] = {"move", "across", "up", "down", "ok", "back", "x", "y", "pause",
+        "l", "r", "click", "aim", "l3", "r3", "lt", "rt", "pad"};
     const char *bar = memchr(text, '|', length);
     size_t name = bar ? (size_t)(bar - text) : length;
     key[0] = 0;

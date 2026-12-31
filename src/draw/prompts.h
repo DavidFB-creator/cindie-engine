@@ -21,7 +21,7 @@ typedef enum {
 
 /** @brief What has to be done. */
 typedef enum {
-    PROMPT_MOVE, ///< {move}: to any side
+    PROMPT_MOVE, ///< {move}: the left stick or the arrows, to any side
     PROMPT_ACROSS, ///< {across}: only left and right
     PROMPT_UP, ///< {up}
     PROMPT_DOWN, ///< {down}
@@ -33,6 +33,12 @@ typedef enum {
     PROMPT_SHOULDER_LEFT, ///< {l}: the upper left button. The same: {l|1}
     PROMPT_SHOULDER_RIGHT, ///< {r}: the upper right button. The same: {r|2}
     PROMPT_CLICK, ///< {click}: the left button of the mouse
+    PROMPT_AIM, ///< {aim}: the right stick, or the mouse
+    PROMPT_PUSH_LEFT, ///< {l3}: to push the left stick in, as a button. The key is said by the game: {l3|Shift}
+    PROMPT_PUSH_RIGHT, ///< {r3}: the same with the right one
+    PROMPT_TRIGGER_LEFT, ///< {lt}: the lower left button, the one with a long way. The same: {lt|Q}
+    PROMPT_TRIGGER_RIGHT, ///< {rt}: the lower right one
+    PROMPT_DPAD, ///< {pad}: the cross, for menus and for choosing things
     PROMPT_COUNT ///< how many there are
 } Prompt;
 
