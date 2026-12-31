@@ -17,6 +17,27 @@
 
 All of that is in [`examples`](#examples), and each one is a single `main.c`.
 
+## An engine that can be asked
+
+Any game made with this can be opened without a window, and asked what is on the screen, what is being heard and where everybody is. Time stops until you say so. The same steps always give the same result.
+
+We made it to test our own games. It turned out that an AI agent can use it to *play* what it is making, so it notices on its own that the jump is too low.
+
+These three were made by a small model, `mistral-5-0-nano`, that had never seen the engine. Nobody touched their code.
+
+| | | |
+|---|---|---|
+| <img src="docs/made/moon-moth.png" alt="A moth among moons and meteors"> | <img src="docs/made/ember-leap.png" alt="A frog with a helmet at the foot of a tower"> | <img src="docs/made/kindred-garden.png" alt="A title among flowers, in soft colours"> |
+| *"One screen, your idea"* | *"A firefighter frog that climbs a burning tower"* | *"A puzzle game for phones, about joining flowers in a garden. No pixel art"* |
+
+In Claude Code:
+
+```
+/plugin install cindie --marketplace DavidFB-creator/cindie-engine
+```
+
+[For any other agent](docs/agents.md). It brings a server with which it builds and plays, and [ten skills](skills) with what we have learnt about making games.
+
 ## Start
 
 [Install the tools](docs/guide.md#what-it-needs) once, and then:
@@ -59,7 +80,7 @@ static void frame(void) {
 static const Game GAME = {
     .name = "My game",
     .id = "dev.example.mygame",
-    .gfx = {.font = {"fonts/CindiePixel-Regular.ttf", "fonts/CindiePixel-Bold.ttf"}},
+    .gfx = {.font = {"fonts/Archivo-SemiBold.ttf", "fonts/Archivo-ExtraBold.ttf"}},
     .start = start,
     .frame = frame,
 };
@@ -70,27 +91,6 @@ int main(int argc, char **argv) {
 ```
 
 The [guide](docs/guide.md) has the rest: maps, enemies that find the way, a camera, particles, menus, transitions, music that follows the game, phones and televisions.
-
-## An engine that can be asked
-
-Any game made with this can be opened without a window, and asked what is on the screen, what is being heard and where everybody is. Time stops until you say so. The same steps always give the same result.
-
-We made it to test our own games. It turned out that an AI agent can use it to *play* what it is making, so it notices on its own that the jump is too low.
-
-These three were made by a small model, `mistral-5-0-nano`, that had never seen the engine. Nobody touched their code.
-
-| | | |
-|---|---|---|
-| <img src="docs/made/moon-moth.png" alt="A moth among moons and meteors"> | <img src="docs/made/ember-leap.png" alt="A frog with a helmet at the foot of a tower"> | <img src="docs/made/kindred-garden.png" alt="A title among flowers, in soft colours"> |
-| *"One screen, your idea"* | *"A firefighter frog that climbs a burning tower"* | *"A puzzle game for phones, about joining flowers in a garden. No pixel art"* |
-
-In Claude Code:
-
-```
-/plugin install cindie --marketplace DavidFB-creator/cindie-engine
-```
-
-[For any other agent](docs/agents.md). It brings a server with which it builds and plays, and [ten skills](skills) with what we have learnt about making games.
 
 ## Examples
 
