@@ -6,7 +6,7 @@ import sys
 
 SRC = pathlib.Path(__file__).resolve().parent.parent / "src"
 MODULES = SRC.parent / "modules"
-ALONE = {"udp", "link", "meet", "monocypher", "secret", "smooth", "together"}  # of online: the server and the tests use them without the engine
+ALONE = {"udp", "link", "meet", "monocypher", "net", "secret", "smooth", "together", "web"}  # the server of online and the tests use them without the engine
 CAN = {
     "rules": {"rules"},
     "platform": {"platform"},
@@ -31,7 +31,7 @@ for path in sorted(SRC.rglob("*.[ch]")) + sorted(MODULES.rglob("*.[ch]")):
     for owner in re.findall(r'"(\w+)/inside\.h"', text):
         if not name.startswith(owner + "/"):
             bad.append(f"{name} uses {owner}/inside.h, which is only for that folder")
-    if re.search(r"https?://", text):
+    if re.search(r"https?://(?!%|192\.168\.)", text):  # that of the computer where it is played is of nobody
         bad.append(f"{name} has a web address")
     if name.endswith(".h"):
         lines = text.splitlines()

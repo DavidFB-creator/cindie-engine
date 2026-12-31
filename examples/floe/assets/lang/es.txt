@@ -1,0 +1,13 @@
+title = Témpano
+open = En tu móvil, abre
+same = Tiene que estar en la misma wifi que este ordenador
+start = Empezar
+more = Falta uno más
+dash = Embestir
+ready = ¿Listos? Dadle a Empezar aquí o en un móvil
+push = ¡Tira a los demás al agua!
+out = Estás en el agua
+won = ¡Has ganado!
+wins = Gana %s
+again = Otra ronda en %d
+player = Jugador %d

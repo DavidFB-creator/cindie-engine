@@ -9,6 +9,7 @@ A crab moves house on a beach, carrying one shell at a time, before each wave ta
 - Headline: "The game in which you move house every twelve seconds"
 - Known: walking with the arrows, taking things and leaving them with one button
 - New: the sea draws the map again with each wave, and what you build is what saves you
+- The first idea that came out: a hermit crab in a platform game; this one decides something every few seconds, and that one only jumped
 - Left out: a lighthouse that is tuned like a radio (nothing to decide); bees that deliver letters (the same as many others)
 
 ## The loop
