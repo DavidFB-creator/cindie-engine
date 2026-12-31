@@ -81,6 +81,8 @@ static void frame(void) {
 - Why it could not be, in words: `online_why()` has eight reasons. "Error" is not one.
 - If the host leaves, it is over for all. Say it, and take them back to the first screen.
 
+What they say to each other is encrypted on its own, and there is nothing to do for that. But it is not known who is who: do not ask for passwords, real names or money in a game.
+
 With strangers, `hides` keeps each one's address from the others; all goes through the server, which is slower. And think about the names that they can write.
 
 ## Try it alone

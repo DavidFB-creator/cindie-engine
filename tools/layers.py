@@ -6,7 +6,7 @@ import sys
 
 SRC = pathlib.Path(__file__).resolve().parent.parent / "src"
 MODULES = SRC.parent / "modules"
-ALONE = {"udp", "link", "meet", "smooth", "together"}  # of online: the server and the tests use them without the engine
+ALONE = {"udp", "link", "meet", "monocypher", "secret", "smooth", "together"}  # of online: the server and the tests use them without the engine
 CAN = {
     "rules": {"rules"},
     "platform": {"platform"},

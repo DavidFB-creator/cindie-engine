@@ -177,6 +177,70 @@ static void test_wrong(void) {
     close_all();
 }
 
+/** @brief Is this text in those bytes? */
+static bool has(const uint8_t *data, int size, const char *text) {
+    int n = (int)strlen(text);
+    for (int i = 0; i + n <= size; i++) {
+        if (!memcmp(data + i, text, (size_t)n)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** @brief Somebody on the way between two of them, who reads all, changes some and sends all again. */
+static void test_spy(void) {
+    game(0, "Anastasia", (OnlineSetup){0});
+    game(1, "Bartholomew", (OnlineSetup){0});
+    online_host(games[0], "", false);
+    int64_t to_guest = udp_open(0, true), to_host = udp_open(0, true);
+    UdpAddress host, guest = {0, 0}, from;
+    udp_read(address(0), 0, &host);
+    char text[32];
+    SDL_snprintf(text, sizeof text, "127.0.0.1:%d", udp_port(to_guest));
+    online_join(games[1], text);
+    uint8_t data[UDP_MOST];
+    bool read = false, order = true;
+    int sent = 0, got = 0, passed = 0;
+    for (int i = 0; i < 2400 && got < 300; i++) {
+        picture();
+        if (online_count(games[0]) == 2 && sent < 300) {
+            SDL_snprintf(text, sizeof text, "attack at dawn %d", sent);
+            sent += says(1, 0, text);
+        }
+        for (int way = 0; way < 2; way++) {
+            for (int size; (size = udp_receive(way ? to_host : to_guest, &from, data, sizeof data)) > 0; passed++) {
+                guest = way ? guest : from;
+                read =
+                    read || has(data, size, "attack") || has(data, size, "Anastasia") || has(data, size, "Bartholomew");
+                int64_t door = way ? to_guest : to_host;
+                UdpAddress to = way ? guest : host;
+                if (passed % 5) { // one of each five only goes changed
+                    udp_send(door, to, data, size);
+                    udp_send(door, to, data, size);
+                }
+                if (data[0] !=
+                    'H') { // the first one is open: changing it only keeps them from getting in, as cutting the cable would
+                    data[SDL_rand(size)] ^= (uint8_t)(1 << SDL_rand(8));
+                    udp_send(door, to, data, size);
+                }
+            }
+        }
+        char said[64];
+        for (int who, size; (size = online_receive(games[0], &who, said, sizeof said - 1)) > 0; got++) {
+            said[size] = 0;
+            SDL_snprintf(text, sizeof text, "attack at dawn %d", got);
+            order = order && !strcmp(said, text);
+        }
+    }
+    check(got == 300 && order,
+        "though somebody on the way changes and repeats packets, all arrives as it was sent, once");
+    check(!read && passed > 300, "and whoever is on the way cannot read what they say, nor their names");
+    udp_close(to_guest);
+    udp_close(to_host);
+    close_all();
+}
+
 /** @brief Rooms of the same network. */
 static void test_near(void) {
     const OnlineRoom *rooms;
@@ -277,6 +341,7 @@ static void test_server(const char *path) {
 int main(int argc, char **argv) {
     test_direct();
     test_wrong();
+    test_spy();
     test_near();
     if (argc > 1) {
         test_server(argv[1]);

@@ -120,6 +120,8 @@ One player opens a room, and the rest go in: those of the same network see it on
 
 If you want codes for friends, quick matches, or to get through routers that do not let anybody in, there is a server that you can put wherever you like: two files of C, without a database. [How it is used](docs/guide.md#playing-with-others), and what it does not do yet.
 
+What the players say to each other is encrypted, also when it goes through that server.
+
 ## How heavy it is
 
 A game is one program of 4.5 MB and uses about 160 MB of memory. Pictures per second at 1280 × 720:
@@ -146,7 +148,7 @@ Ideas, bugs and code are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) is short.
 
 ## Thanks
 
-To [SDL](https://github.com/libsdl-org/SDL) and [stb](https://github.com/nothings/stb), which are all that this is built on, and to [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), whose free instruments play in the examples. The licences are in [THIRD_PARTY.md](THIRD_PARTY.md).
+To [SDL](https://github.com/libsdl-org/SDL) and [stb](https://github.com/nothings/stb), which are all that this is built on, to [Monocypher](https://github.com/LoupVaillant/Monocypher), which closes what is said online, and to [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), whose free instruments play in the examples. The licences are in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## License
 

@@ -334,7 +334,9 @@ while ((size = online_receive(online, &from, &move, sizeof move)) > 0) { ... }
 
 **From another house**, the router of the host has to let them in, or there has to be a server that introduces them. It is a small program, [`meet`](../modules/online/server/meet.c), which whoever makes the game puts where they want, or not at all. It also gives codes for friends, a list of open rooms and quick matches: see [how to have one](../skills/online/references/server.md).
 
-**What it does not do:** what is sent is not encrypted, and if the host leaves, the room is over. When two of them play directly, each one can know the address of the other; with `hides`, all goes through the server. It has been tried between several games in one computer, losing up to 30 % of what is sent, but not yet between houses with all kinds of routers.
+**What is sent goes encrypted.** Each connection makes new keys with [Monocypher](https://monocypher.org), and nobody else can read the messages, change them or send them again, not even the server that passes them on. The names of the rooms and their codes are not hidden.
+
+**What it does not do:** it does not prove who is at the other side, so somebody who controls the network, or a server that lies, could put themselves in the middle at the start. Do not use it for passwords or money. If the host leaves, the room is over. When two of them play directly, each one can know the address of the other; with `hides`, all goes through the server. It has been tried between several games in one computer, losing up to 30 % of what is sent, but not yet between houses with all kinds of routers.
 
 [`tag`](../examples/tag) is a whole game for eight, in one file. To try it alone, open it twice, with `--another yes`.
 

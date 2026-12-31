@@ -5,8 +5,9 @@
  * To get in there is: an address, the rooms of the same network and, if the game says where a server is (see server/), a code, a list of
  * open rooms and a quick match. No server comes with the engine: OnlineSetup.server is empty until a game puts its own.
  *
- * What is sent is not encrypted: do not send anything secret. And what arrives has been sent by somebody else's computer: look at it before
- * believing it.
+ * What the players say to each other goes closed, with keys that are new each time: whoever is on the way, also the server, only sees that
+ * something goes by. The names of the rooms and their codes do not. And what arrives has been sent by somebody else's computer: look at it
+ * before believing it.
  */
 #pragma once
 #include "meet.h"

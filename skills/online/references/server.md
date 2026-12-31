@@ -64,7 +64,9 @@ In the game, a name and not a number, so that it can be moved to another compute
 - It limits how much each address asks, how many rooms it opens and how much is passed on.
 - It only passes on what comes from the two that it has introduced.
 
-What it does not do: it does not encrypt, it does not know who anybody is, and it does not throw out whoever cheats. A big game needs more than this.
+- What the players say goes encrypted between them, and the server cannot read it.
+
+What it does not do: it does not know who anybody is, it does not throw out whoever cheats, and what is asked to the server itself, such as the names of the rooms and their codes, goes open. A big game needs more than this.
 
 ## When it grows
 
