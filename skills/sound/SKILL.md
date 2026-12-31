@@ -16,6 +16,8 @@ In this order: what the player does (jump, hit), what they win, what hurts them,
 enum { S_JUMP, S_COIN, S_HURT };
 static const SoundFile SOUNDS[] = {{"jump", .vary = .08f}, {"coin", .tuned = true}, {"hurt", .takes = 3}};
 sound_play(S_COIN, .6f, SDL_powf(2, combo / 12.f)); // each one in a row, a semitone higher
+sound_play_at(S_HIT, enemy.x, enemy.y, .8f, 1);      // in a world, from where it is, with sound_ears() in every picture
+sound_stay(S_ENGINE, 0, car.x, car.y, .5f, .6f + car.speed / 500); // what lasts: an engine, a fire, rain
 ```
 
 - `assets/sfx/NAME.wav`, short, and starting at once: cut the silence before it.

@@ -28,8 +28,9 @@ static Entry list[MAX_SETTINGS] = {{"full", &settings.fullscreen, 0, 1, 0}, {"vs
     {"calm", &settings.calm, 0, 1, 0}, {"fps", &settings.show_fps, 0, 1, 0},
     {"fps_limit", &settings.fps_limit, 0, FPS_MAX, 0}, {"fx", &settings.effects_volume, 0, 10, 8},
     {"music", &settings.music_volume, 0, 10, 5}, {"language", &settings.language, 0, LANG_COUNT - 1, LANG_EN},
-    {"rumble", &settings.rumble, 0, 10, 10}, {"press_once", &settings.press_once, 0, 1, 0}};
-static int list_count = 10; ///< how many there are
+    {"rumble", &settings.rumble, 0, 10, 10}, {"press_once", &settings.press_once, 0, 1, 0},
+    {"mono", &settings.mono, 0, 1, 0}};
+static int list_count = 11; ///< how many there are
 
 void settings_add(const char *name, int *value, int low, int high) {
     if (list_count < MAX_SETTINGS) {

@@ -21,6 +21,17 @@
 /** Half of how wide the guard is. */
 #define HALF 17.f
 
+/** @brief The sounds, in the order of SOUNDS. */
+enum { S_HUM, S_ALARM, S_STEP };
+
+/** Their files. */
+static const SoundFile SOUNDS[] = {{"hum"}, {"alarm"}, {"step", .takes = 3, .vary = .1f}};
+
+/** Where the lamp that is failing is. */
+static const Vec2 LAMP = {TILE * 26.5f, TILE * 11.5f};
+/** And the light of the alarm. */
+static const Vec2 ALARM = {TILE * 4.5f, TILE * 15.5f};
+
 static TileMap map; ///< the museum
 static TileBody guard; ///< whoever plays
 static float facing; ///< where the torch points, in radians
@@ -204,12 +215,9 @@ static void draw_lights(void) {
         .color = color_hex(0x4B6FC4),
         .size = 40,
         .into = 26}); // the moon
-    lights_add((Light){.at = {TILE * 26.5f, TILE * 11.5f},
-        .reach = 360,
-        .color = fails ? color_hex(0x40301C) : color_hex(0xE8A85A),
-        .size = 12,
-        .into = 26});
-    lights_add((Light){.at = {TILE * 4.5f, TILE * 15.5f},
+    lights_add((Light){
+        .at = LAMP, .reach = 360, .color = fails ? color_hex(0x40301C) : color_hex(0xE8A85A), .size = 12, .into = 26});
+    lights_add((Light){.at = ALARM,
         .reach = 380,
         .color = color_mix(color_hex(0x200408), color_hex(0xE8283C), beats),
         .size = 14,
@@ -218,10 +226,22 @@ static void draw_lights(void) {
     lights_end();
 }
 
+/** @brief What is heard, from where it is: the lamp, the alarm and the steps of the guard. */
+static void hear(float before) {
+    sound_ears(guard.x + HALF, guard.y + HALF, 1100);
+    sound_stay(S_HUM, 0, LAMP.x, LAMP.y, .35f, 1);
+    sound_stay(S_ALARM, 0, ALARM.x, ALARM.y, .5f, 1);
+    if ((int)(walked / 62) != (int)(before / 62)) {
+        sound_play(S_STEP, .5f, 1);
+    }
+}
+
 /** @brief Every picture. */
 static void frame(void) {
     float dt = SDL_min(input.dt, 1 / 30.f);
+    float before = walked;
     walk(dt);
+    hear(before);
     camera_follow(&camera, guard.x + HALF + SDL_cosf(facing) * 90, guard.y + HALF + SDL_sinf(facing) * 60, 4, dt);
     camera_begin(&camera);
     draw_rooms();
@@ -254,6 +274,7 @@ static const Game MUSEUM = {.name = "Museum",
     .id = "dev.cindie.museum",
     .version = "0.1.0",
     .gfx = {.font = {"fonts/Archivo-SemiBold.ttf", "fonts/Archivo-ExtraBold.ttf"}},
+    .audio = {.sounds = SOUNDS, .sound_count = SDL_arraysize(SOUNDS)},
     .start = start,
     .stop = stop,
     .frame = frame};

@@ -344,6 +344,16 @@ sound_play(S_HIT, .8f, 1);
 music_play(M_CAVE); // one song fades into the other
 ```
 
+In a world, each thing is heard where it is, on its side and less the farther it is:
+
+```c
+sound_ears(hero.x, hero.y, 1100);                      // in every picture: from where it is heard, and how far
+sound_play_at(S_HIT, slime.x, slime.y, .8f, 1);
+sound_stay(S_FIRE, i, fire[i].x, fire[i].y, .5f, 1);   // it lasts while it is called in every picture
+```
+
+`sound_stay()` is for engines, fires and alarms. Any recording is good: its end is joined with its beginning. Whoever only hears with one ear has an option to hear the same with both, which is already in `ui_options()`.
+
 | | File | Good for |
 |---|---|---|
 | Effects | `assets/sfx/NAME.wav` | anything short: it sounds at once |

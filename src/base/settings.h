@@ -24,6 +24,7 @@ typedef struct {
     int effects_volume; ///< from 0 to 10
     int music_volume; ///< from 0 to 10
     int rumble; ///< how much the gamepads shake, from 0 to 10
+    int mono; ///< the same in both ears, for whoever only hears with one: 0 or 1
     int press_once; ///< what has to be held is only pressed once: 0 or 1
 } Settings;
 

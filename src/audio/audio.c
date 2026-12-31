@@ -15,6 +15,14 @@
 #define TOO_SOON_S .04f
 /** Seconds that it takes to forget that an effect has been played many times in a row. */
 #define COOL_S .4f
+/** What a sound that lasts takes to join its end with its beginning, in moments. */
+#define JOIN 960
+/** Seconds without being asked for until a sound that lasts starts to go. */
+#define FORGOTTEN_S .12f
+/** How far to a side a sound can go: with 1, the other ear hears nothing, which is tiring with headphones. */
+#define MOST_SIDE .85f
+/** How near a sound has to be to be heard whole, of all that is heard. */
+#define NEAR_PART .12f
 /** The most moments that are worked out at once. */
 #define BLOCK 512
 
@@ -30,6 +38,15 @@ typedef struct {
     double position; ///< which sample it is on
     float step; ///< how far it moves each time: this sets the pitch
     float volume; ///< volume
+    bool placed; ///< it is somewhere: if not, it is heard the same on both sides
+    float x; ///< where
+    float y; ///< the same, downwards
+    bool stays; ///< it lasts: see sound_stay()
+    int which; ///< its number, if it does
+    Uint64 asked; ///< when it was last asked for, in milliseconds
+    float left; ///< how loud it is now on each side: it goes to its place little by little
+    float right; ///< the same
+    bool started; ///< the two of before are already good
 } Voice;
 
 SDL_AudioStream *audio_output;
@@ -42,6 +59,10 @@ static float music_lowered = 1; ///< see music_lower(): 1 is not lowered
 static float music_now = -1; ///< how loud the music is at this moment: it goes to its place little by little
 static float effects_level = 1; ///< see sound_level()
 static float hall = .3f; ///< see music_hall()
+static float ears_x = 640; ///< see sound_ears()
+static float ears_y = 360; ///< the same, downwards
+static float ears_reach = 1400; ///< how far they hear
+static bool mono; ///< see audio_mono()
 static bool effects_loaded; ///< the effects are there: until then, nothing sounds
 static bool by_hand; ///< nobody listens: it is only worked out in audio_render()
 static Uint64 rendered; ///< frames that have been worked out: when nobody listens, this is the clock
@@ -60,22 +81,93 @@ void audio_release(void) {
     }
 }
 
+/** @brief What time it is, in milliseconds. In a test it is that of the game and not that of the wall: the same steps have to be heard the same. */
+static Uint64 now_ms(void) {
+    return 1 + (by_hand ? rendered * 1000 / RATE : SDL_GetTicks());
+}
+
+/** @brief How loud a voice has to be on each side. */
+static void loud_of(const Voice *v, float *left, float *right) {
+    float loud = v->volume * effects_volume;
+    *left = *right = loud;
+    if (!v->placed) {
+        return;
+    }
+    float x = v->x - ears_x, y = v->y - ears_y, far = SDL_sqrtf(x * x + y * y) / ears_reach,
+          near_ = SDL_clamp(1 - (far - NEAR_PART) / (1 - NEAR_PART), 0, 1),
+          side = SDL_clamp(x / (ears_reach * .5f), -1, 1) * MOST_SIDE;
+    loud *= near_ * near_;
+    // as strong on a side as in the middle, where each ear has what it always had
+    *left = loud * SDL_cosf((side + 1) * .785398f) * 1.414214f;
+    *right = loud * SDL_sinf((side + 1) * .785398f) * 1.414214f;
+}
+
+/** @brief A moment of a recording, between two of its numbers. */
+static void moment_of(const Clip *clip, double position, float out[2]) {
+    int sample = (int)position;
+    float between = (float)(position - sample);
+    const float *s = &clip->samples[sample * 2];
+    out[0] = s[0] * (1 - between) + s[2] * between;
+    out[1] = s[1] * (1 - between) + s[3] * between;
+}
+
+/** @brief The next moment of a voice. False if it is over. */
+static bool next_of(Voice *v, float out[2]) {
+    const Clip *clip = v->clip;
+    int last = clip->count - 1, join = SDL_min(JOIN, last / 2), turn = last - join;
+    if (v->stays && v->position >= turn) { // its end is over its beginning, one going and the other coming
+        v->position -= turn * SDL_floor(v->position / turn);
+    }
+    if (v->position >= last) {
+        return false;
+    }
+    moment_of(clip, v->position, out);
+    if (v->stays && v->position < join) {
+        float end[2], comes = (float)(v->position / join);
+        moment_of(clip, v->position + turn, end);
+        out[0] = out[0] * comes + end[0] * (1 - comes);
+        out[1] = out[1] * comes + end[1] * (1 - comes);
+    }
+    v->position += v->step;
+    return true;
+}
+
 /** @brief Adds the effects. */
 static void render_effects(float *out, int frames) {
+    Uint64 now = now_ms();
     for (int k = 0; k < MAX_VOICES; k++) {
-        Voice *voice = &voices[k];
-        for (int i = 0; voice->clip && i < frames; i++) {
-            int sample = (int)voice->position;
-            if (sample + 1 >= voice->clip->count) {
-                voice->clip = NULL;
+        Voice *v = &voices[k];
+        if (!v->clip) {
+            continue;
+        }
+        float left, right;
+        bool forgotten = v->stays && (float)(now - v->asked) / 1000 > FORGOTTEN_S;
+        loud_of(v, &left, &right);
+        left = forgotten ? 0 : left;
+        right = forgotten ? 0 : right;
+        if (!v->started) { // what starts, starts at its place; but what lasts comes in softly
+            v->left = v->stays ? 0 : left;
+            v->right = v->stays ? 0 : right;
+            v->started = true;
+        }
+        for (int i = 0; i < frames; i++) {
+            float s[2];
+            if (!next_of(v, s)) {
+                v->clip = NULL;
                 break;
             }
-            float between = (float)(voice->position - sample);
-            const float *s = &voice->clip->samples[sample * 2];
-            for (int ear = 0; ear < 2; ear++) {
-                out[i * 2 + ear] += (s[ear] * (1 - between) + s[ear + 2] * between) * voice->volume * effects_volume;
+            v->left += (left - v->left) * .002f;
+            v->right += (right - v->right) * .002f;
+            if (v->placed) { // towards a side, each ear hears more of both
+                float middle = (s[0] + s[1]) / 2, part = SDL_fabsf(v->left - v->right) / (v->left + v->right + 1e-6f);
+                s[0] += (middle - s[0]) * part;
+                s[1] += (middle - s[1]) * part;
             }
-            voice->position += voice->step;
+            out[i * 2] += s[0] * v->left;
+            out[i * 2 + 1] += s[1] * v->right;
+        }
+        if (forgotten && v->left + v->right < .0005f) {
+            v->clip = NULL;
         }
     }
 }
@@ -108,6 +200,9 @@ void audio_render(float *out, int frames) {
             out[i * 2 + ear] = x / (1 + SDL_fabsf(x) * .25f); // when there is too much, it bends and does not break
         }
         at++;
+    }
+    for (int i = 0; mono && i < frames; i++) {
+        out[i * 2] = out[i * 2 + 1] = (out[i * 2] + out[i * 2 + 1]) / 2;
     }
 }
 
@@ -267,56 +362,112 @@ void sound_level(float level) {
     effects_level = SDL_clamp(level, 0, 1);
 }
 
-/** @brief Plays an effect. If there is no room, the oldest one goes. */
-void sound_play(Sound sound, float volume, float pitch) {
+/** @brief The same in both ears. */
+void audio_mono(bool on) {
+    mono = on;
+}
+
+/** @brief From where it is heard. */
+void sound_ears(float x, float y, float reach) {
+    audio_hold();
+    ears_x = x;
+    ears_y = y;
+    ears_reach = SDL_max(reach, 1);
+    audio_release();
+}
+
+/** @brief A place for another voice. If there is none, the oldest one goes; but not one that lasts, while there is another. */
+static Voice *free_voice(void) {
+    Voice *oldest = NULL;
+    for (int i = 0; i < MAX_VOICES; i++) {
+        Voice *v = &voices[i];
+        if (!v->clip) {
+            return v;
+        }
+        if (!oldest || (oldest->stays && !v->stays) || (oldest->stays == v->stays && v->position > oldest->position)) {
+            oldest = v;
+        }
+    }
+    return oldest;
+}
+
+/** @brief Is there an effect with this number, and somebody to hear it? */
+static bool can_sound(Sound sound, float volume) {
+    return setup && sound >= 0 && sound < SDL_min(setup->sound_count, MAX_SOUNDS) && (audio_output || by_hand) &&
+           effects_volume > 0 && volume > 0;
+}
+
+/** @brief Plays an effect, as the voice says it has to be. */
+static void play(Sound sound, Voice how) {
     static Uint64 seed = 1; // its own, so that the games always come out the same with the same seed
     static int last_take[MAX_SOUNDS];
-    if (!setup || sound < 0 || sound >= SDL_min(setup->sound_count, MAX_SOUNDS)) {
+    how.volume *= effects_level;
+    how.step = SDL_clamp(how.step, .01f, 16);
+    if (!can_sound(sound, how.volume)) {
         return; // this game has none for this
     }
     const SoundFile *file = &setup->sounds[sound];
     int takes = SDL_clamp(file->takes, 1, MAX_TAKES);
-    volume *= effects_level;
     if (takes > 1) { // never the same one twice in a row
         last_take[sound] = (last_take[sound] + 1 + SDL_rand_r(&seed, takes - 1)) % takes;
     }
-    Clip *clip = &clips[sound][last_take[sound]];
-    if ((!audio_output && !by_hand) || !clip->samples || effects_volume <= 0 || volume <= 0) {
+    how.clip = &clips[sound][last_take[sound]];
+    if (!how.clip->samples) {
         return;
     }
     if (file->vary > 0) { // a thing never sounds quite the same
-        pitch *= 1 + file->vary * (SDL_randf_r(&seed) - .5f);
+        how.step *= 1 + file->vary * (SDL_randf_r(&seed) - .5f);
     }
     // the same thing many times in a row: never on top of itself, and quieter each time
     static Uint64 last_time[MAX_SOUNDS];
     static float repeats[MAX_SOUNDS];
-    // in a test, time is that of the game and not that of the wall: the same steps have to be heard the same
-    Uint64 now = 1 + (by_hand ? rendered * 1000 / 48000 : SDL_GetTicks());
+    Uint64 now = now_ms();
     float gone = (float)(now - last_time[sound]) / 1000;
     if (last_time[sound] && gone < TOO_SOON_S && !by_hand) {
         return;
     }
     repeats[sound] = last_time[sound] ? repeats[sound] * SDL_expf(-gone / COOL_S) : 0;
-    volume /= 1 + repeats[sound] * .2f;
+    how.volume /= 1 + repeats[sound] * .2f;
     repeats[sound]++;
     last_time[sound] = now;
     audio_hold();
     if (file->tuned) {
-        pitch *= songs_key();
+        how.step *= songs_key();
     }
-    int place = 0;
-    double oldest = -1;
-    for (int i = 0; i < MAX_VOICES; i++) {
-        if (!voices[i].clip) {
-            place = i;
-            break;
-        }
-        if (voices[i].position > oldest) {
-            oldest = voices[i].position;
-            place = i;
-        }
+    *free_voice() = how;
+    audio_release();
+}
+
+/** @brief Plays an effect. */
+void sound_play(Sound sound, float volume, float pitch) {
+    play(sound, (Voice){.step = pitch, .volume = volume});
+}
+
+/** @brief Plays an effect in a place. */
+void sound_play_at(Sound sound, float x, float y, float volume, float pitch) {
+    play(sound, (Voice){.step = pitch, .volume = volume, .placed = true, .x = x, .y = y});
+}
+
+/** @brief A sound that goes on while it is asked for. */
+void sound_stay(Sound sound, int which, float x, float y, float volume, float pitch) {
+    if (!can_sound(sound, volume) || clips[sound][0].count < 100) {
+        return;
     }
-    voices[place] = (Voice){clip, 0, pitch, volume};
+    audio_hold();
+    Voice *mine = NULL;
+    for (int i = 0; i < MAX_VOICES && !mine; i++) {
+        Voice *v = &voices[i];
+        mine = v->clip == &clips[sound][0] && v->stays && v->which == which ? v : NULL;
+    }
+    if (!mine) {
+        mine = free_voice();
+        *mine = (Voice){.clip = &clips[sound][0], .stays = true, .which = which, .placed = true};
+    }
+    mine->x = x;
+    mine->y = y;
+    mine->volume = volume * effects_level;
+    mine->step = SDL_clamp(pitch, .05f, 8);
+    mine->asked = now_ms();
     audio_release();
 }
 

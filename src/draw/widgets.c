@@ -394,13 +394,13 @@ bool ui_controls(int first_id, Rect area) {
 
 /** @brief A whole screen of options. */
 bool ui_options(int first_id, Rect area) {
-    static const char *const SAYS[LANG_COUNT][9] = {
+    static const char *const SAYS[LANG_COUNT][10] = {
         [LANG_EN] = {"Options", "Effects", "Music", "Full screen", "Less motion", "Language", "Smooth picture", "Done",
-            "Controls"},
+            "Controls", "Same in both ears"},
         [LANG_ES] = {"Opciones", "Efectos", "Música", "Pantalla completa", "Menos movimiento", "Idioma",
-            "Imagen sin cortes", "Listo", "Controles"},
+            "Imagen sin cortes", "Listo", "Controles", "Igual en los dos oídos"},
         [LANG_CA] = {"Opcions", "Efectes", "Música", "Pantalla completa", "Menys moviment", "Idioma",
-            "Imatge sense talls", "Fet", "Controls"}};
+            "Imatge sense talls", "Fet", "Controls", "Igual a les dues orelles"}};
     const char *const *says = SAYS[SDL_clamp(settings.language, 0, LANG_COUNT - 1)];
     static bool in_controls;
     if (in_controls) {
@@ -413,12 +413,14 @@ bool ui_options(int first_id, Rect area) {
     }
     ui_panel(area);
     text_draw(FONT_BOLD, ui_style.size * 1.5f, 0, area.x + 42, area.y + 46, ALIGN_LEFT, ui_style.letters, says[0]);
-    float high = (area.h - 88 - 84) / 6;
+    float high = (area.h - 88 - 84) / 7;
     Rect row = {area.x + 24, area.y + 84, area.w - 48, high - 6};
     bool changed = false, screen = false;
     changed |= ui_slider(first_id, row, says[1], &settings.effects_volume, 0, 10);
     row.y += high;
     changed |= ui_slider(first_id + 1, row, says[2], &settings.music_volume, 0, 10);
+    row.y += high;
+    changed |= ui_switch(first_id + 8, row, says[9], &settings.mono);
     row.y += high;
     screen |= ui_switch(first_id + 2, row, says[3], &settings.fullscreen);
     row.y += high;
@@ -436,6 +438,7 @@ bool ui_options(int first_id, Rect area) {
     }
     if (changed || screen) {
         audio_volume((float)settings.effects_volume / 10, (float)settings.music_volume / 10);
+        audio_mono(settings.mono);
         settings_save();
     }
     if (controls_count() &&

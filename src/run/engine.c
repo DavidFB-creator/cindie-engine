@@ -477,9 +477,11 @@ int engine_run(const Game *g, int argc, char **argv) {
     } else if (o.sound || (o.door && !o.shown)) {
         audio_init(&g->audio, false);
         audio_volume((float)settings.effects_volume / 10, (float)settings.music_volume / 10);
+        audio_mono(settings.mono);
     } else if (!o.shot) {
         audio_init(&g->audio, true);
         audio_volume((float)settings.effects_volume / 10, (float)settings.music_volume / 10);
+        audio_mono(settings.mono);
         window_apply();
     }
     if (g->start) {
