@@ -60,6 +60,24 @@ Vec2 transform_point(Vec2 point) {
     return (Vec2){m->a * point.x + m->c * point.y + m->e, m->b * point.x + m->d * point.y + m->f};
 }
 
+/** @brief What can be seen, in the units of the current transform: the corners of the screen, or of the layer, brought back. */
+Rect transform_seen(void) {
+    const Transform *m = &transforms[transform_depth];
+    float turn = m->a * m->d - m->b * m->c, left = 0, top = 0, right = 0, bottom = 0;
+    if (SDL_fabsf(turn) < 1e-9f) {
+        return (Rect){0};
+    }
+    for (int i = 0; i < 4; i++) {
+        float x = (i & 1 ? (float)inside.target_w : 0) - m->e, y = (i & 2 ? (float)inside.target_h : 0) - m->f;
+        float u = (m->d * x - m->c * y) / turn, v = (m->a * y - m->b * x) / turn;
+        left = i ? SDL_min(left, u) : u;
+        right = i ? SDL_max(right, u) : u;
+        top = i ? SDL_min(top, v) : v;
+        bottom = i ? SDL_max(bottom, v) : v;
+    }
+    return (Rect){left, top, right - left, bottom - top};
+}
+
 /** @brief How much the current transform enlarges, on average. */
 float transform_size(void) {
     Transform *m = &transforms[transform_depth];

@@ -1,0 +1,5 @@
+how = Arrows to move, Space to jump
+won = You did it!
+lost = Oh, no!
+again = Again
+coins = Coins

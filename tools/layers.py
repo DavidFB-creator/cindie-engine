@@ -11,8 +11,8 @@ CAN = {
     "graphics": {"platform", "graphics"},
     "audio": {"platform", "audio"},
     "base": {"platform", "graphics", "audio", "base"},
-    "draw": {"platform", "graphics", "audio", "base", "draw"},
-    "run": {"platform", "graphics", "audio", "base", "draw", "run"},
+    "draw": {"rules", "platform", "graphics", "audio", "base", "draw"},
+    "run": {"rules", "platform", "graphics", "audio", "base", "draw", "run"},
 }
 bad = []
 for path in sorted(SRC.rglob("*.[ch]")):

@@ -2,7 +2,7 @@
 
 How to use each part of the engine. The headers in `src/` say everything else: each function is explained there.
 
-[A game](#a-game) · [Drawing](#drawing) · [Images and layers](#images-and-layers) · [Effects](#effects) · [Buttons and input](#buttons-and-input) · [Sound](#sound) · [Settings and languages](#settings-and-languages) · [Files](#files) · [Testing](#testing) · [What it needs](#what-it-needs)
+[A game](#a-game) · [Drawing](#drawing) · [Images and layers](#images-and-layers) · [Effects](#effects) · [Worlds](#worlds) · [Buttons and input](#buttons-and-input) · [Sound](#sound) · [Settings and languages](#settings-and-languages) · [Files](#files) · [Testing](#testing) · [What it needs](#what-it-needs)
 
 ## A game
 
@@ -94,6 +94,75 @@ screen_effects.blur = paused ? 1 : 0;
 ```
 
 There are also `curve`, `lines`, `split`, `corners` and `grain`. While they are all at 0, the screen does not go through anything.
+
+## Worlds
+
+What a game needs when its world is bigger than the screen. The example [`caves`](../examples/caves/main.c) uses all of it.
+
+**Maps** ([`rules/tiles.h`](../src/rules/tiles.h), [`draw/tile_set.h`](../src/draw/tile_set.h)) are made of tiles, and are a text: each letter is a tile.
+
+```
+ P   ooo
+        ====
+######^^######
+```
+
+```c
+static TileMap map;
+static TileSet tiles;
+
+map.kinds['#'] = TILE_SOLID;                       // what each letter is for whoever moves
+map.kinds['='] = TILE_LEDGE;                       // it can be jumped through, and stood on
+tiles.sheet = image_load("art/tiles.png", true);   // and how it looks
+tiles.size = 16;
+tiles.looks['#'] = (TileLook){.seen = true, .joined = true}; // 4 x 4 drawings: the edges are put on their own
+tile_map_load(&map, "maps/cave.txt", 48);
+
+tile_set_draw(&tiles, &map); // only what is seen, so it can be as big as you want
+```
+
+**Bodies** are boxes that move in a map. However fast they go, they do not go through anything:
+
+```c
+hero.speed_x = input_stick(0).x * 330;
+hero.speed_y += 2600 * input.dt;
+if (input.ok && hero.on_floor) {
+    hero.speed_y = -930;
+}
+tiles_move(&map, &hero, input.dt); // now hero.x, hero.y, hero.on_floor and hero.on_wall are right
+```
+
+`tiles_touch()` says if a body touches a letter, such as a coin or some spikes, and `tiles_next()` finds where the map has put each one.
+
+**The camera** ([`draw/camera.h`](../src/draw/camera.h)) goes after somebody, without going out of the map:
+
+```c
+camera.limits = (Rect){0, 0, map.width * map.size, map.height * map.size};
+camera_follow(&camera, hero.x, hero.y, 5, input.dt);
+camera_begin(&camera);
+// here, what is in the world
+camera_end();
+// and here, what is on the screen, such as the points
+```
+
+**Animations** ([`draw/sprite.h`](../src/draw/sprite.h)) take their drawings from a sheet:
+
+```c
+static const Animation RUNNING = {.row = 0, .first = 2, .count = 4, .per_second = 12};
+static Sprite look; // in start(): look = (Sprite){.sheet = image_load("art/hero.png", true), .width = 16, .height = 16};
+
+sprite_play(&look, &RUNNING); // it can be called in every picture: it only starts when it changes
+sprite_update(&look, input.dt);
+sprite_draw(&look, x, y, 3, goes_left, (ImageStyle){0}); // x is its middle, and y its feet
+```
+
+**Particles** ([`draw/particles.h`](../src/draw/particles.h)) are dust, sparks, smoke... You say once what they are like, and throw them whenever you want:
+
+```c
+static const ParticleKind DUST = {.angle = -PI / 2, .spread = PI, .speed_low = 20, .speed_high = 90, .life_low = .2f, .life_high = .5f,
+    .size_from = 9, .size_to = 3, .from = {255, 255, 255, 200}, .to = {255, 255, 255, 0}};
+particles_throw(&DUST, x, y, 8);
+```
 
 ## Buttons and input
 

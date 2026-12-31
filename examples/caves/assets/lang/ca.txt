@@ -1,0 +1,5 @@
+how = Fletxes per moure't, Espai per saltar
+won = Ho has aconseguit!
+lost = Oh, no!
+again = Un altre cop
+coins = Monedes

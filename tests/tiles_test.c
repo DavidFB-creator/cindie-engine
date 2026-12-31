@@ -1,0 +1,142 @@
+/**
+ * @file tiles_test.c
+ * @brief Tests of the maps, and of how bodies move in them.
+ */
+#include "rules/tiles.h"
+#include "check.h"
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+/** @brief Are they almost the same? */
+static bool near(float a, float b) {
+    return fabsf(a - b) < .02f;
+}
+
+/** @brief A map with a floor, a wall and a ledge. */
+static TileMap room(void) {
+    TileMap map = {0};
+    map.kinds['#'] = TILE_SOLID;
+    map.kinds['='] = TILE_LEDGE;
+    tiles_read(&map,
+        "#        #\n"
+        "#        #\n"
+        "#  ==    #\n"
+        "#        #\n"
+        "#    o  ##\n"
+        "##########\n",
+        10);
+    return map;
+}
+
+/** @brief Reading, looking and changing. */
+static void test_map(void) {
+    TileMap map = {0};
+    check(tiles_read(&map, "ab\r\n\r\nc\n\n\n", 16) && map.width == 2 && map.height == 3,
+        "the empty rows in the middle count, and those at the end do not");
+    check(tiles_at(&map, 1, 0) == 'b' && tiles_at(&map, 0, 2) == 'c' && tiles_at(&map, 1, 2) == ' ',
+        "short rows are filled with air");
+    check(tiles_at(&map, -1, 0) == ' ' && tiles_at(&map, 0, 99) == ' ', "outside there is air");
+    tiles_set(&map, 5, 5, 'x');
+    tiles_set(&map, 1, 2, 'x');
+    int column = -1, row = 0;
+    check(tiles_next(&map, 'x', &column, &row) && column == 1 && row == 2 && !tiles_next(&map, 'x', &column, &row),
+        "a tile is changed, and found once");
+    check(tiles_index(&map, -1) == -1 && tiles_index(&map, 16) == 1,
+        "a place on the left of the map is not in its first column");
+    check(!tiles_read(&map, "\n\n", 16) && !map.cells && !tiles_read(&map, "a", 0), "nothing is not a map");
+    char *wide = malloc(MAX_TILES + 2);
+    memset(wide, '#', MAX_TILES + 1);
+    wide[MAX_TILES + 1] = 0;
+    check(!tiles_read(&map, wide, 16), "and one that is too big is not read");
+    free(wide);
+    TileBody body = {.w = 5, .h = 5, .speed_y = 100};
+    tiles_move(&map, &body, 1);
+    check(body.y == 0 && !body.on_floor, "without a map, nobody moves and nothing breaks");
+    tiles_free(&map);
+}
+
+/** @brief Falling, walking and jumping. */
+static void test_move(void) {
+    TileMap map = room();
+    TileBody body = {.x = 62, .y = 5, .w = 6, .h = 8, .speed_y = 1e5f};
+    tiles_move(&map, &body, 1);
+    check(near(body.y, 42) && body.on_floor && body.speed_y == 0,
+        "however fast it falls, it does not go through the floor");
+    bool stays = true;
+    for (int i = 0; i < 200; i++) { // a computer that draws a thousand pictures a second
+        body.speed_y += 2000 * .001f;
+        tiles_move(&map, &body, .001f);
+        stays = stays && body.on_floor && near(body.y, 42);
+    }
+    check(stays, "standing still, it is always on the floor");
+    body.speed_x = 1e5f;
+    tiles_move(&map, &body, 1);
+    check(near(body.x, 74) && body.on_wall == 1 && body.speed_x == 0 && body.on_floor, "nor through a wall");
+    body.speed_x = -1e5f;
+    tiles_move(&map, &body, 1);
+    check(near(body.x, 10) && body.on_wall == -1, "and the same to the left");
+    body.speed_x = 100;
+    tiles_move(&map, &body, .1f);
+    check(near(body.x, 20) && !body.on_wall && body.on_floor, "along the floor nothing gets in its way");
+    TileBody jumper = {.x = 32, .y = 32, .w = 6, .h = 8, .speed_y = -150};
+    tiles_move(&map, &jumper, .1f);
+    check(near(jumper.y, 17) && !jumper.on_ceiling, "a ledge is crossed from below");
+    jumper.y = 8;
+    jumper.speed_y = 200;
+    tiles_move(&map, &jumper, .1f);
+    check(near(jumper.y, 12) && jumper.on_floor, "and holds whoever falls on it");
+    jumper.drops = true;
+    jumper.speed_y = 50;
+    tiles_move(&map, &jumper, .1f);
+    check(near(jumper.y, 17) && !jumper.on_floor, "unless they want to go down");
+    jumper.drops = false;
+    jumper.speed_y = 20;
+    tiles_move(&map, &jumper, .1f);
+    check(near(jumper.y, 19) && !jumper.on_floor, "and halfway through it does not throw them up");
+    TileBody head = {.x = 12, .y = 5, .w = 6, .h = 8, .speed_y = -1e5f};
+    tiles_set(&map, 1, 0, '#');
+    head.y = 25;
+    tiles_move(&map, &head, 1);
+    check(near(head.y, 10) && head.on_ceiling && !head.on_floor, "a ceiling stops whoever jumps");
+    int column = 0, row = 0;
+    TileBody hand = {.x = 45, .y = 42, .w = 6, .h = 6};
+    check(tiles_touch(&map, &hand, 'o', &column, &row) && column == 5 && row == 4, "what is touched is found");
+    hand.x = 44;
+    check(!tiles_touch(&map, &hand, 'o', NULL, NULL), "being next to it is not to touch it");
+    TileBody lost = {.x = 5000, .y = 5000, .w = 5, .h = 5, .speed_x = 1e9f, .speed_y = 1e9f};
+    tiles_move(&map, &lost, 1);
+    check(!lost.on_floor, "whoever is far from the map falls for ever, and at once");
+    TileBody back = {.x = 44, .y = 900, .w = 6, .h = 8, .speed_y = -1e5f};
+    tiles_move(&map, &back, 1);
+    check(near(back.y, 60) && back.on_ceiling, "and whoever comes back from outside does not go through either");
+    tiles_free(&map);
+}
+
+/** @brief Many bodies by chance: none of them ends inside of a wall. */
+static void test_many(void) {
+    TileMap map = room();
+    unsigned seed = 1;
+    bool out = true;
+    for (int i = 0; i < 20000; i++) {
+        TileBody body = {.x = 21, .y = 31, .w = 7, .h = 9};
+        for (int k = 0; k < 8; k++) {
+            seed = seed * 1664525u + 1013904223u;
+            body.speed_x = (float)((int)(seed >> 8) % 4001 - 2000);
+            seed = seed * 1664525u + 1013904223u;
+            body.speed_y = (float)((int)(seed >> 8) % 4001 - 2000);
+            tiles_move(&map, &body, .016f);
+            out = out && !tiles_touch(&map, &body, '#', NULL, NULL);
+        }
+    }
+    check(out, "in 160,000 moves by chance, nobody ends inside of a wall");
+    tiles_free(&map);
+}
+
+/** @brief All the tests of the maps. */
+int main(void) {
+    test_map();
+    test_move();
+    test_many();
+    return bad != 0;
+}
