@@ -27,7 +27,8 @@ static const char *const LANGUAGES[LANG_COUNT][2] = {{"en", "English"}, {"es", "
     {"nl", "Nederlands"}, {"sv", "Svenska"}, {"da", "Dansk"}, {"nb", "Norsk"}, {"fi", "Suomi"}, {"pl", "Polski"},
     {"cs", "Čeština"}, {"sk", "Slovenčina"}, {"hu", "Magyar"}, {"ro", "Română"}, {"hr", "Hrvatski"}, {"tr", "Türkçe"},
     {"el", "Ελληνικά"}, {"bg", "Български"}, {"ru", "Русский"}, {"uk", "Українська"}, {"vi", "Tiếng Việt"},
-    {"id", "Bahasa Indonesia"}, {"ja", "日本語"}, {"zh", "简体中文"}, {"zh-TW", "繁體中文"}, {"ko", "한국어"}};
+    {"id", "Bahasa Indonesia"}, {"ja", "日本語"}, {"zh", "简体中文"}, {"zh-TW", "繁體中文"}, {"ko", "한국어"},
+    {"ar", "العربية"}, {"he", "עברית"}, {"hi", "हिन्दी"}, {"th", "ไทย"}};
 
 Settings settings = {.vsync = 1, .effects_volume = 8, .music_volume = 5, .rumble = 10};
 bool game_testing;
@@ -126,7 +127,8 @@ static void guess_lang(void) {
     for (int k = 0; had && k < n && best < 0; k++) {
         bool far_china = had[k]->country && (!strcmp(had[k]->country, "TW") || !strcmp(had[k]->country, "HK"));
         for (int l = 0; l < LANG_COUNT; l++) {
-            bool same = !strcmp(had[k]->language, "zh") && far_china && language_there(LANG_ZH_TW) ? l == LANG_ZH_TW
+            bool same = !strcmp(had[k]->language, "iw") ? l == LANG_HE // as it was called before
+                        : !strcmp(had[k]->language, "zh") && far_china && language_there(LANG_ZH_TW) ? l == LANG_ZH_TW
                         : !SDL_strcasecmp(had[k]->language, "no") ? l == LANG_NB
                                                                   : !SDL_strcasecmp(had[k]->language, language_code(l));
             best = same && (language_there(l) || !asset_ready()) ? l : best;

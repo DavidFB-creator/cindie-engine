@@ -5,6 +5,7 @@
 #include "graphics/gfx.h"
 #include "graphics/borrowed.h"
 #include "graphics/inside.h"
+#include "graphics/writing.h"
 #include <stddef.h>
 // the shaders: for Vulkan always and, on Windows, also for Direct3D 12, already compiled. On a Mac, for Metal, which compiles them itself
 #ifdef SDL_PLATFORM_APPLE
@@ -265,6 +266,7 @@ void gfx_wait_letters(bool on) {
 /** @brief The language of the game. */
 void gfx_language(const char *code) {
     borrowed_language(code);
+    writing_language(code);
 }
 
 /** @brief The graphics card, for SDL. */

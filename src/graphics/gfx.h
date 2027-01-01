@@ -171,7 +171,7 @@ float text_width(Font font, float size, float spacing, const char *text); ///< h
  * @param x its left side, its middle or its right side, depending on align
  * @param y its top
  * @param width how wide it can be
- * @param align which part of each line is at x
+ * @param align which part of each line is at x. What starts from the right, as Arabic, with ALIGN_LEFT goes to the other side
  * @param color colour
  * @param text the text, in UTF-8
  * @param letters how many of its letters are seen, for texts that come out little by little; -1 for all of them
@@ -179,6 +179,7 @@ float text_width(Font font, float size, float spacing, const char *text); ///< h
  */
 float text_block(
     Font font, float size, float x, float y, float width, Align align, Color color, const char *text, int letters);
+bool text_from_right(const char *text); ///< does it start from the right, as in Arabic and in Hebrew?
 int text_letters(const char *text); ///< how many letters a text has: for text_block()
 /** Can the typeface draw this letter? It says no to emoji and to alphabets that it does not have. */
 bool text_has_letter(Uint32 letter);
