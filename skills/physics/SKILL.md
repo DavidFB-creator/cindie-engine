@@ -1,6 +1,6 @@
 ---
 name: physics
-description: Makes things fall, pile up, roll, hang, break and be carried in games made with C-Indie Engine, with its physics module - towers, vehicles, ropes, balls, catapults, ragdolls and explosions. Use it when the fun of a game is in how things move on their own, or when something of that kind shakes, sinks, flies away or goes through the floor.
+description: Things that fall, pile up, roll, hang or break on their own, with the physics module (Box2D). Use it for towers, vehicles, ropes, ragdolls or carrying things, or when they shake, sink or go through the floor. Not for a hero of platforms, who only needs tiles.
 license: MIT
 ---
 

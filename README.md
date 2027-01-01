@@ -36,7 +36,7 @@ In Claude Code:
 /plugin install cindie --marketplace DavidFB-creator/cindie-engine
 ```
 
-[For any other agent](docs/agents.md). It brings a server with which it builds and plays, and [twenty-three skills](skills) about making games: from planning one before writing a line, to enemies that warn before they hurt, a camera that does not make anybody dizzy, or finding out why it is not fun yet. One of them has [35 kinds of games](skills/genres/SKILL.md), from metroidvania to farms, with what the best ones do and the numbers they use, and where each thing comes from.
+[For any other agent](docs/agents.md). It brings a server with which it builds and plays, and [twenty-three skills](skills) about making games: from planning one before writing a line, to enemies that warn before they hurt, a camera that does not make anybody dizzy, or finding out why it is not fun yet. One of them has [36 kinds of games](skills/genres/SKILL.md), from metroidvania to farms, with what the best ones do and the numbers they use, and where each thing comes from.
 
 ## Start
 
@@ -96,8 +96,8 @@ Save a drawing, a map or a sound, and it changes with the game open. The [guide]
 
 | | |
 |---|---|
-| <img src="docs/siesta.webp" alt="A mural of blue tiles falls piece by piece, and behind it there is a village: grandpa sleeps in a hammock, and a brass band comes up the street"> | <img src="docs/effects.png" alt="A card that shines, turns to metal, burns, glows and waves like a flag"> |
-| [**siesta**](examples/siesta), a tower defense so that grandpa can sleep | [**effects**](examples/effects), what can be done to an image |
+| <img src="docs/styles.webp" alt="One street with a fruit shop, a tree and somebody with a dog, drawn in nineteen styles, one after the other: cartoon, watercolour, silhouettes, cut paper, ink, a printed comic, neon and more"> | <img src="docs/siesta.webp" alt="A mural of blue tiles falls piece by piece, and behind it there is a village: grandpa sleeps in a hammock, and a brass band comes up the street"> |
+| [**styles**](examples/styles), one street in nineteen styles | [**siesta**](examples/siesta), a tower defense so that grandpa can sleep |
 | <img src="docs/caves.png" alt="A blue explorer jumps between ledges at dusk"> | <img src="docs/cards.png" alt="A golem of stone, and a hand of cards"> |
 | [**caves**](examples/caves), platforms | [**cards**](examples/cards), by turns |
 | <img src="docs/neon.png" alt="A ship of light among shapes of neon"> | <img src="docs/interface.png" alt="The same menu in four styles"> |
@@ -111,7 +111,7 @@ Save a drawing, a map or a sound, and it changes with the game open. The [guide]
 | <img src="docs/moving.png" alt="A red van that carries a piano and a wardrobe, stuck on the fridge that has just fallen"> | <img src="docs/bay.png" alt="Somebody rows at sunset among buoys, in front of an island with a lighthouse"> |
 | [**moving**](examples/moving), furniture on a van, with physics | [**bay**](examples/bay), a sunset in 3D |
 
-Also [hello](examples/hello) and [blank](examples/blank), where new games start.
+Also [effects](examples/effects), what can be done to an image, [hello](examples/hello) and [blank](examples/blank), where new games start.
 
 ## Is it for you?
 

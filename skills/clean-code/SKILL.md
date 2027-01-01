@@ -1,7 +1,8 @@
 ---
 name: clean-code
-description: Keeps the code of a game made with C-Indie Engine easy to read, to change and to trust - nothing written twice, functions that do one thing, names that explain themselves, rules apart from drawing. Use it when a file passes 400 lines, when changing something breaks another thing, before adding a second enemy, card or level that is like the first, when cleaning up, or before giving a game to somebody else.
+description: Keeps the code of a game easy to change - nothing written twice, tables instead of copies, functions that do one thing, rules apart from drawing. A script finds repeated code. Use it before adding a second enemy, card or level, when a file passes 400 lines, or when a change breaks another thing.
 license: MIT
+compatibility: Its scripts need Python 3.10 or later, and nothing else
 ---
 
 # Code that can be changed
@@ -27,7 +28,7 @@ The one that comes back the most is **the steps of an enemy**. An agent that mad
 `build` tells you where the same code is written again, also with other names and other numbers. You can ask whenever you want:
 
 ```sh
-python skills/clean-code/scripts/repeats.py path/of/the/game
+python scripts/repeats.py path/of/the/game
 ```
 
 It does not see two functions that do the same in a different way: for those, look for the name of what they do before writing one more.

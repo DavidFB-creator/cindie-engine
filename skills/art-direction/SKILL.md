@@ -1,36 +1,69 @@
 ---
 name: art-direction
-description: Chooses how a game made with C-Indie Engine looks, and keeps it that way - flat shapes, paper, cartoon, neon, minimal, silhouettes, pixel art, painted images - with its colours, letters, light and what to draw each thing with. Use it before drawing anything in a new game, when a game looks like the examples, plain, messy or as if each part were from another place, or when somebody asks for a style that is not pixel art.
+description: Chooses how a game looks and keeps it that way - 36 drawing styles - flat, cartoon, anime, comic, paper, clay, poster, watercolour, oil, ink, silhouettes, minimal, isometric, one bit, neon... - with their rules, colours, letters and how to draw them. Use it before drawing anything, or when a game looks plain, messy or like an example. Not for drawing pixels (pixel-art).
 license: MIT
 ---
 
 # How a game looks
 
-The engine has no style. It draws sharp shapes at any size, images, light and effects, so nearly any look can be made with code alone. The examples have five different ones: look at their pictures, and **do not copy any of them**.
+The engine has no style. It draws sharp shapes at any size, images, light and effects, so nearly any look can be made with code alone. There are many of them below, to choose from. The examples have theirs: look at their pictures, and **do not copy any of them**. An agent that began from the code of `neon` planned a warm fireplace, and made a ship in a grid again.
 
 ## Decide this first, in five lines
 
 Write it in the `AGENTS.md` of the game, and follow it to the end:
 
 1. **What it feels like**, in three words: "warm, clumsy, handmade".
-2. **What everything is made of**: only one of the ways of the table below.
+2. **How it is drawn**: only one of the ways of the table below, and its page read.
 3. **Five colours**: what is behind, the player, what is good, what is bad, and one to be used only for what matters the most.
 4. **Letters**: smooth or pixel. Another typeface can be put in `assets/fonts`, if its licence lets you.
 5. **What it will never have.** "No lines", "nothing straight", "nothing that shines". This is what makes a style, more than all the rest.
 
 ## Ways of drawing
 
-| | With what | Goes well with |
-|---|---|---|
-| **Flat** | `draw_round_polygon`, `draw_circle`, `draw_ellipse`; two tones of each colour, no lines. See `examples/cards` | nearly everything; the best one to start |
-| **Paper** | the same, with a shadow under each piece: draw it in black at `.2f`, 4 to 8 units lower. Rough edges and slow movements | stories, puzzles, children |
-| **Cartoon** | the shape in dark, 5 bigger, and over it in colour; big eyes; everything stretches when it moves | platforms, fights, jokes |
-| **Neon** | black behind, only lines with `draw_stroke`, and `screen_effects.bloom` at .75. See `examples/neon` | shooters, rhythm, racing |
-| **Minimal** | two or three colours, a lot of air, and one shape for each idea | puzzles, mobile |
-| **Silhouettes** | everything in front in nearly black, and light only behind, in three layers | sad, scary or quiet adventures |
-| **Pixels** | the skill `pixel-art`. See `examples/caves` | all the classics |
-| **Lights** | `draw/lights.h` over any of the others: draw it all as if it were day, and then darken it. See `examples/museum` | hiding, fear, caves, nights in a city |
-| **Images** | PNG from an artist, with `image_load(name, false)`. Layers, tilts and effects make them alive | cards, adventures |
+Each one has its page, with its rules in numbers, how it moves, its letters, how to draw it here and what gives it away. **Choose two, read both pages, and keep one.** Nearly all of them can be seen on the same street in `examples/styles`: go from one to another with the arrows.
+
+| | It feels | Goes well with | Page |
+|---|---|---|---|
+| **Flat, with long shadows** | clear, calm, like a toy | strategy, towers, cities | `references/flat-long-shadows.md` |
+| **Cartoon with a thick line** | round, cross and funny | fights, platforms, towers | `references/thick-outline-cartoon.md` |
+| **Cartoon of the 1930s** | joy with teeth | bosses, rhythm, one screen | `references/rubber-hose.md` |
+| **Clear line** | sunny, curious, exact | exploring, mystery, building | `references/clear-line.md` |
+| **Printed comic** | loud and quick | fights, heroes, detectives | `references/comic-halftone.md` |
+| **Cut paper** | close, patient, playful | stories, puzzles, children | `references/cut-paper.md` |
+| **Clay and felt** | clumsy, tender | comedy, adventures | `references/clay-felt.md` |
+| **The fifties** | clever, elegant, dry | puzzles, cards, music | `references/mid-century.md` |
+| **Poster** | bold, rebellious | action, heists, loud menus | `references/constructivist-type.md` |
+| **Two inks** | popular, made by somebody | villages, food, cards | `references/printed-matter.md` |
+| **Folk art** | proud, generous | legends, feasts, cards | `references/folk-pattern.md` |
+| **Pen and brush** | alive, intimate | adventures, myths | `references/ink-and-brush.md` |
+| **Watercolour** | tender, remembered | stories, gardens, walking | `references/watercolour.md` |
+| **Layers of haze** | slow, far away | gliding, running, quiet stories | `references/layered-haze.md` |
+| **Silhouettes** | small, alert | fear, chases, sneaking | `references/silhouettes.md` |
+| **Minimal** | calm, under control | puzzles, networks, phones | `references/minimal.md` |
+| **Seen from a corner** | a world on a table | building, tactics, towers | `references/isometric-toy.md` |
+| **One bit** | strict, mysterious | mystery, one button, jams | `references/one-bit.md` |
+| **Pixels with lamps** | nostalgic and alive | adventures, role playing, farms | `references/pixel-lights.md`, and the skill `pixel-art` |
+| **Neon** | fast, exact | shooters, rhythm, races | `references/vector-neon.md` |
+| **Blueprint** | clever, exact, not built yet | building, heists, puzzles | `references/blueprint.md` |
+| **Terminal** | lonely, tense | mystery, words, machines | `references/terminal.md` |
+| **Collage of old pictures** | learned and absurd | jokes, point and click | `references/photo-collage.md` |
+| **Paint on a wall** | free, quick, forbidden | action, skating, sneaking | `references/street-art.md` |
+| **Old computer** | funny, and a bit sad | detectives, stories | `references/early-web.md` |
+| **Shadow theatre** | a tale told at night | legends, puzzles | `references/shadow-theatre.md` |
+| **Pixels on a stage** | a treasured toy theatre | role playing, by turns | `references/hd-pixels.md` |
+| **3D of the nineties** | a dream half remembered | fear, exploring | `references/early-3d.md` |
+| **Anime** | close, young, dramatic | visual novels, role playing, duels | `references/anime-cel.md` |
+| **Japanese print** | calm, wide, a bit cold | travel, weather, cards | `references/woodblock.md` |
+| **Old manuscript** | learned, holy and silly | turns, mysteries, beasts | `references/manuscript.md` |
+| **Stained glass** | holy, old, fragile | puzzles, legends, bosses | `references/stained-glass.md` |
+| **Art nouveau** | elegant, enchanted | cards, romance, magic | `references/art-nouveau.md` |
+| **Art deco** | rich, proud | casinos, detectives, cities | `references/art-deco.md` |
+| **Oil paint** | heavy, human, true | stories, war, sad places | `references/painted-oil.md` |
+| **Chalk and crayons** | warm, funny, free | physics, memories, jams | `references/chalk-crayon.md` |
+
+Lights go over any of them: draw it all as if it were day, and darken it after with `draw/lights.h`, as in `examples/museum`. And images of an artist, in PNG, come in with `image_load(name, false)`.
+
+**Take the rules of the page, and not its colours.** The palettes that are there, and those of the examples, are of the thing that each one says. Somebody else has already read them: look for your own thing.
 
 A drawing in code is a function that draws around 0, 0. Then it can be moved, turned, made bigger and flipped with `transform_`, and it moves on its own if it takes the time.
 
@@ -52,7 +85,7 @@ When a drawing takes many shapes, `layer_begin()` turns it into an image, which 
 
 ## Colours
 
-**The ones that you know by heart are the ones that everybody has.** A small model made four games for us, one after the other: three of them had a night blue behind, and three had exactly the same yellow, `0xFFD166`. Others that come out on their own: `0xFF6B6B`, `0x4ECDC4`, `0xE76F51` with `0x2A9D8F`, and `0x1A1A2E`. If yours are among those, you have not chosen yet.
+**The ones that you know by heart are the ones that everybody has.** A small model made four games for us, one after the other: three of them had the same night behind, and three exactly the same yellow. `build` tells you if it sees them.
 
 Take them from **a thing that exists** and has to do with your game, and say which: the tin of some sardines, a bus ticket, the tiles of a kitchen, a football shirt from the eighties, a box of plasters. Write its colours as you would to somebody who does not see it, and only then in numbers. Things have odd colours together, and that is why they look true.
 

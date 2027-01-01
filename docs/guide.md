@@ -514,7 +514,7 @@ Vec2 at = physics_at(world, box);                // its middle, and physics_angl
 
 ## 3D
 
-[`space/space.h`](../modules/space/space.h), another module, with `MODULES space`. What it draws is an image, as that of a layer: under it goes any sky, and over it the same menus, texts and effects as in any other game.
+[`scenes-3d/space.h`](../modules/space/space.h), another module, with `MODULES space`. What it draws is an image, as that of a layer: under it goes any sky, and over it the same menus, texts and effects as in any other game.
 
 ```c
 tree = mesh_cone(.8f, 1.6f, 7);                  // in start(): shapes are made only once
@@ -530,7 +530,7 @@ image_draw(space_end(), view_area);
 - **Light:** a sun with its shadows, the sky, what comes back from the ground, up to eight lamps, what shines on its own, and fog.
 - **The mouse:** `space_towards()` says where it points, `space_on_ground()` where that gets to the ground, and `space_seen()`, the other way round, where to write a name over somebody.
 - **It is for small worlds, of few faces.** There are no animated people, nor physics in 3D. Lamps give no shadow. It needs a graphics card, though a small one: without any, `bay` stays at 32 pictures per second on an i7-12700K.
-- Without any image, only with colours and light, it already looks like something: that is what [the skill](../skills/space/SKILL.md) is about.
+- Without any image, only with colours and light, it already looks like something: that is what [the skill](../skills/scenes-3d/SKILL.md) is about.
 
 [`bay`](../examples/bay) is a whole game: all of it is made with code, except for the gulls.
 

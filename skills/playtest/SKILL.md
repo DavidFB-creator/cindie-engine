@@ -1,7 +1,8 @@
 ---
 name: playtest
-description: Plays games made with C-Indie Engine to find what is wrong with them - by hand with the MCP tools, with a bot that plays by itself, or with tests that are repeated after each change. Use it after changing a game, when something fails or only fails sometimes, to know whether a game is too hard or too easy, to balance numbers, or before showing it to anybody.
+description: Finds what is wrong by playing - what to look at, bots that play like a person, tests that go on working, and how to find a bug. Use it after each part, when something fails or is too hard or too easy, and before saying that it is done.
 license: MIT
+compatibility: Its scripts need Python 3.10 or later, and nothing else
 ---
 
 # Play it to break it

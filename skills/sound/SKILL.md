@@ -1,7 +1,8 @@
 ---
 name: sound
-description: Gives sound and music to games made with C-Indie Engine - which effects a game needs, where to get free ones, how loud each thing is, and how to write a tune as code that the engine plays with real instruments and that changes with the game. Use it when a game is silent, when its sounds are annoying, repeated or badly mixed, or when it needs music.
+description: Effects and music for a game - what needs a sound, how to make them with code or find them with a good licence, scores that follow what happens, and how loud each thing is. Use it when a game is silent, when sounds tire, or for any effect or song.
 license: MIT
+compatibility: Its scripts need Python 3.10 or later, and nothing else
 ---
 
 # Sound and music

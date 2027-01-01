@@ -1,7 +1,8 @@
 ---
 name: economy
-description: Designs the money of a game made with C-Indie Engine - what gives it, what takes it, shops, prices, upgrades, crafting, things that wear out, and risking what has been won - and checks the numbers with a script. Use it when a game has coins that are spent, a shop, upgrades, materials or recipes, or when players have more money than they can use, never reach anything, keep everything for later, or have found a way of getting rich for nothing.
+description: The money of a game - what gives it, what takes it, prices, shops, upgrades, recipes, chances. A script plays with the prices and finds who gets stuck. Use it with any shop, currency, crafting or upgrade, or when money is left over or never enough.
 license: MIT
+compatibility: Its scripts need Python 3.10 or later, and nothing else
 ---
 
 # Economy

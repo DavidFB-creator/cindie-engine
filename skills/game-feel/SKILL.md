@@ -1,6 +1,6 @@
 ---
 name: game-feel
-description: Makes a game made with C-Indie Engine nice to touch - jumps that forgive, hits that are felt, coins that sound better and better, screens that answer. Use it when a game works but is dull, stiff, floaty, slippery or "does not feel right", when somebody asks for juice, polish or impact, or after the first version of any movement, attack or pick-up.
+description: Makes a game feel good in the hands - weight, hits, jumps, shakes, sparks, pauses and forgiveness, with numbers to start from. Use it when something works but feels flat, floaty, slow or weak, or when somebody asks for juice. Not for how to draw the poses (animation).
 license: MIT
 ---
 

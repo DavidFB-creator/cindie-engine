@@ -1,6 +1,6 @@
 ---
-name: teaching
-description: Makes a game made with C-Indie Engine explain itself while it is played, and be as hard as it has to be for whoever plays it - the first minute, lessons without words, hints only for who is lost, the names and numbers of each difficulty, and help that does not shame. Use it when people do not understand a game, when it starts with a wall of text, when nearly everybody leaves early, or when it is too hard or too easy.
+name: tutorial-and-difficulty
+description: The first minute, teaching without a wall of text, hints, how hard it gets, modes and help. Use it when people do not know what to do, when a game begins with instructions, or when it is too hard, too easy or has one wall. Not for measuring it (playtest).
 license: MIT
 ---
 

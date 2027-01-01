@@ -68,6 +68,7 @@ finds("what is wholly out is somewhere else", "", ("text", "Continue", 500, 100,
 finds("too small", "too small", ("text", "Continue", 40, 100, 10, INK))
 finds("two texts in the same place", "one over the other", ("text", "Continue", 40, 100, 30, INK), ("text", "Options", 60, 104, 30, INK))
 finds("a key that is said by its name", "draw it with prompt_text()", ("text", "Press Space to jump", 40, 100, 30, INK))
+finds("a button that has been left as letters", "with its brackets", ("text", "{ok} to jump", 40, 100, 30, INK))
 finds("but not one that is drawn, nor a name", "", ("text", "Space", 40, 60, 30, INK), ("text", "Space Pirates", 40, 130, 30, INK))
 finds("two cards in a hand are not a mistake", "", ("text", "Continue", 40, 100, 30, INK, False), ("text", "Options", 60, 104, 30, INK, False))
 screen = Screen(WHITE)

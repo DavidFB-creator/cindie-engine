@@ -1,6 +1,6 @@
 ---
 name: releasing
-description: Takes a finished game made with C-Indie Engine to people - itch.io or Steam, in which order and how long before, the page, its pictures, a trailer, a demo, the price, and honest sums of how many could be sold. Use it when a game is nearly finished and somebody asks how to publish it, sell it or make it known, when they need a page, a cover or a trailer, or to know whether it makes sense to sell it.
+description: Gets a finished game to people - the page of the shop, pictures, trailer, demo, dates, price and what usually sells. Use it when somebody asks about Steam, itch.io, wishlists, trailers or prices, or how to show a game. Publishing is for the person to do.
 license: MIT
 ---
 

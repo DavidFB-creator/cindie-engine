@@ -1,6 +1,6 @@
 ---
 name: animation
-description: Animates heroes, enemies and things in games made with C-Indie Engine, with drawings or with code - how long each pose lasts, blows that weigh, feet that do not slide, squash and stretch, hair and tails that follow - and checks it from pictures. Use it when something moves stiffly, floats, slides, is not understood in time, or when a game needs attacks, runs or landings that are felt.
+description: How many poses each movement needs, how long each one lasts, and what moves with code - walking, jumping, hitting, idling, bosses. Use it when something slides, floats, looks stiff or robotic, or when drawing any movement. Not for how a hit is felt (game-feel).
 license: MIT
 ---
 

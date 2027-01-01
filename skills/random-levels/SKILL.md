@@ -1,6 +1,6 @@
 ---
-name: generation
-description: Makes worlds and levels by chance for games made with C-Indie Engine - rooms and ways, caves, islands, locks and keys, prizes and enemies - so that all of them can be finished and no two feel the same, and checks thousands of them without looking. Use it for roguelites, infinite worlds, daily levels or anything that has to be different each time, or when generated levels are impossible, empty, or all alike.
+name: random-levels
+description: Worlds, caves, rooms, loot and waves made by chance that are fair and not all the same - seeds, rooms joined, noise, bags instead of dice, and how to check thousands of them. Use it for roguelikes, endless games or maps that change each time. Not for maps by hand (level-design).
 license: MIT
 ---
 

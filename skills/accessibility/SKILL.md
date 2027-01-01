@@ -1,7 +1,8 @@
 ---
 name: accessibility
-description: Lets more people play a game made with C-Indie Engine - who does not hear, does not tell colours apart, does not see small letters, cannot hold a button or press quickly, gets dizzy, or could have a seizure with flashes - with what the engine already does, what each game has to do, and scripts that count flashes and compare colours. Use it from the first drawing of any game, before giving one to people, and always when something flashes, shakes or is told only by its colour or its sound.
+description: Makes a game that more people can play - sight, colours, flashes, hearing, hands, reading and dizziness. Two scripts count flashes and check colours. Use it when choosing colours or controls, when something flashes or shakes, and before showing a game. Not for how hard it is (tutorial-and-difficulty).
 license: MIT
+compatibility: Its scripts need Python 3.10 or later, and nothing else
 ---
 
 # So that everybody can play
@@ -88,4 +89,4 @@ On the page of the game, say what it has. Some people decide with that whether t
 
 From: [the rule of the web for flashes](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html) and [the one of television](https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.1702-3-202311-I!!PDF-E.pdf), the guidelines of Xbox for [letters](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/101), [contrast](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/102), [subtitles](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/104) and [flashes](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/118), [Ubisoft](https://news.ubisoft.com/en-us/article/1etr8zW1Vo6XCeh0UM5KJO/how-ubisoft-is-putting-the-spotlight-on-accessibility), [how colours are seen](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html), and the [list of everything that can be done](https://gameaccessibilityguidelines.com/full-list/).
 
-Also: `game-ui`, `teaching` for how hard it is, `camera` for who gets dizzy.
+Also: `game-ui`, `tutorial-and-difficulty` for how hard it is, `camera` for who gets dizzy.

@@ -1,12 +1,13 @@
 ---
 name: pixel-art
-description: Draws pixel art for games by writing it as code - heroes, enemies, animations, tiles that join on their own, objects and icons - with a script that needs nothing but Python, in the style and colours of C-Indie Engine. Use it whenever a game needs a drawing, a sprite sheet, a tile set or an icon, or when its drawings do not look as if they belonged together.
+description: Draws pixel art by writing it as code - heroes, enemies, animations, tiles that join on their own, objects and icons, with a script that needs nothing but Python and the colours of your plan. Use it for a sprite, a sheet, a tile set or an icon in pixels. Not for choosing the style (art-direction).
 license: MIT
+compatibility: Its scripts need Python 3.10 or later, and nothing else
 ---
 
 # Pixel art, written as code
 
-`scripts/pixels.py` has what all the drawings of the engine are made with: it lights a shape from the top left and puts a dark line around it. That is why they look like one family. Keep to it, and yours will belong there too.
+`scripts/pixels.py` has what all the drawings of the engine are made with: it lights a shape from the top left and puts a dark line around it. That is why drawings look like one family. The light and the line are its; **the colours are yours**: make the tones from the ones in `PLAN.md`, and not from those that it brings, which are the ones of the engine.
 
 ## The way
 

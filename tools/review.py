@@ -26,6 +26,7 @@ OTHER = 120  # how far a colour is from being a mix of two others for it to be a
 ACROSS = 0.06  # how much of a piece can be of a colour that is neither that of the letters nor that of what is behind
 EYES = {}
 KEYS = re.compile(r"\b(space ?bar|space|enter|esc|escape|wasd|shift|ctrl|arrow keys|arrows|left click|right click|click)\b", re.I)
+BUTTON = re.compile(r"\{[a-z_]+\}")
 ORDER = re.compile(r"\b(press|hold|tap|hit|push|pulsa|mantén|prem|toca)\b", re.I)
 
 
@@ -187,6 +188,8 @@ def look(screen, path, before=()):
                 bad.append((1, f"something is drawn across {name}: leave a gap between them"))
             elif worst < enough - 0.2:  # the edges of small letters are soft, and it is never exact
                 bad.append((1 if worst < 3 else 3, f"{name} is hard to read: its contrast with what is behind is {worst:.1f}, and {enough} is the least"))
+        if text["plain"] and BUTTON.search(text["says"]):
+            bad.append((1, f"{name} is seen with its brackets, and not as a button: draw it with prompt_text()"))
         if names_keys(text["says"]):
             bad.append((2, f"{name} says a key by its name: draw it with prompt_text() and {{ok}}, {{move}}..., and it is right with any gamepad"))
         if text["size"] < SMALL - 0.5:

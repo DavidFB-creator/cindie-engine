@@ -51,7 +51,8 @@ Will not have:
 ## How it looks and sounds
 
 - Three words: warm, wet, tiny
-- Colours: those of a beach towel left in the sun. What can be taken is a washed coral; the sea and its danger, petrol; the sand is the pale stripe, and has nothing that shines
+- Drawn as: cut paper
+- Colours: those of a beach towel left in the sun. The sand is its pale stripe, #EADFC4, and has nothing that shines; the crab, #7A3B2E; what can be taken, a washed coral, #E08A72; the sea and its danger, petrol, #1E5B66; only the foam is #FFFDF4
 - Sound: the sea, louder as the wave comes near, so that it can be played by ear; a wooden click for each shell
 
 ## Screens

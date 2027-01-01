@@ -1,12 +1,13 @@
 ---
 name: plan-game
-description: Plans a great game before producing it - finding ideas and choosing one, trying the biggest doubt with a toy, deciding how big it is, and writing a plan of one page with a list of what has to be true at the end. Use it before writing a new game, when an idea is vague or too big, when somebody asks for something special and not just one more, or when a game grows without an end.
+description: Plans a game before making it - three ideas, trying the biggest doubt with a toy, and one page with what has to be true at the end, checked by a script. Use it before the code of any game, when an idea is vague or too big, or when a game has been growing for days without an end.
 license: MIT
+compatibility: Its scripts need Python 3.10 or later, and nothing else
 ---
 
 # Plan it before making it
 
-A plan does not make a game fun. It keeps you from spending all the time on one that is not, and from leaving it half made. In [a test of 2026](https://arxiv.org/abs/2610.26098), agents were asked for 50 games, many times over: nearly all of them opened, only 16 in 100 could be played to their ending, and 4 in 100 had everything right. What helped the most was checking what had been asked for, one thing after another, by playing.
+A plan does not make a game fun. It keeps you from spending all the time on one that is not, and from leaving it half made. In [a test of 2026](https://arxiv.org/abs/2610.26098), agents were asked for 50 games, many times over: nearly all of them fitted into the engine, only 16 in 100 could be played to their ending, and 4 in 100 had everything right. What they tried, and helped, was checking what had been asked for, one thing after another, by playing.
 
 **How much to plan:** for a small game, the page and little more, in ten minutes. For a big one, all of this. Never more than two pages: what is written about a game that nobody has played is nearly always wrong.
 
@@ -46,7 +47,7 @@ What costs the most to get right:
 Then:
 
 ```sh
-python skills/plan-game/scripts/check_plan.py path/of/the/game
+python scripts/check_plan.py path/of/the/game
 ```
 
 It says what is empty, vague or missing, and `build` reminds you. If the person is there, show them the page before going on: changing a line now costs a minute.
@@ -62,7 +63,7 @@ Then multiply: if that minute took an hour and the plan has ten, there are ten h
 ## 5. While it is made
 
 - Always in this order: what can be lost and won from the start to the end, then what is new, then how it looks. That way there is a whole game at every moment, though it is small.
-- After each step, play it and mark what is true in **Done when**, with what you have seen: `- [x] ... -> played: 3 lives, lost at 41 s`. Without having seen it, it is not marked. `check_plan.py` counts them.
+- After each step, play it and mark what is true in **Done when**, with the number that `play` gave you and what was seen: `- [x] ... -> r17: lives 0 at 41 s`. The number is looked for: what has not been played cannot be marked. If it cannot be seen from here, such as a real gamepad or whether it is fun, it is `- [?] ... -> why`, and that is an honest answer. `check_plan.py` counts them.
 - A better idea for this game goes in **Would be nice**. One for another game goes in another file, and stays there.
 - If it changes, change the page. A plan that lies is worse than none.
 - When one thing depends on another, try them together: that the key is taken and that the door opens can both work, and the game still not be finished.

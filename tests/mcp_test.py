@@ -1,6 +1,7 @@
 """Tests of the MCP server, talking to it as an agent does. It needs the examples built: python tests/mcp_test.py"""
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -74,13 +75,35 @@ with tempfile.TemporaryDirectory() as t:
     subprocess.run([sys.executable, str(ENGINE / "tools/new_game.py"), str(made), "One"], check=True, stdout=subprocess.DEVNULL)
     check((made / "PLAN.md").read_text(encoding="utf-8").startswith("# One\n") and "is not ready" in mcp.plan_of(made), "a new game has its plan, and who builds it is told that it is empty")
     (made / "PLAN.md").write_text((ENGINE / "skills/plan-game/references/example.md").read_text(encoding="utf-8"), encoding="utf-8")
+    check("without the number of the play" in mcp.plan_of(made), "what came out of the toy needs the number of the play where it was seen")
+    (made / "tests").mkdir(exist_ok=True)
+    log, good = made / "tests/played.jsonl", (made / "PLAN.md").read_text(encoding="utf-8").replace("What came out: with", "What came out: r1: with")
+    log.write_text(json.dumps({"play": "r1", "code": mcp.code_of(made), "do": ["wait 1"]}) + "\n", encoding="utf-8")
+    (made / "PLAN.md").write_text(good, encoding="utf-8")
     check("0 of 10" in mcp.plan_of(made) and "The next one" in mcp.plan_of(made), "and once it is filled in, what has not been seen yet")
+    check("Of the 5 colours of PLAN.md, 0 are in the code" in mcp.plan_of(made), "who draws with colours that are not those of the plan is told so")
+    foam = "- [ ] The foam is seen 2 s before each wave, and the wave gets exactly to it"
+    (made / "PLAN.md").write_text(good.replace(foam, foam.replace("[ ]", "[x]") + " -> seen, and it is fine"), encoding="utf-8")
+    check("without the number of the play" in mcp.plan_of(made), "what is marked needs it too")
+    (made / "PLAN.md").write_text(good.replace(foam, foam.replace("[ ]", "[x]") + " -> r9: 2 s"), encoding="utf-8")
+    check("r9, which has never been played" in mcp.plan_of(made), "and it has to be true")
+    (made / "PLAN.md").write_text(good.replace(foam, foam.replace("[ ]", "[x]") + " -> r1: 2 s"), encoding="utf-8")
+    check("1 of 10" in mcp.plan_of(made), "then it counts")
+    log.unlink()
     (made / "PLAN.md").unlink()
     check(mcp.plan_of(made) == "", "a game without a plan is left alone")
     check(mcp.repeated_in(made) == "", "in a new game nothing is written twice")
+    check(mcp.taken_from(made) == "", "nor does it look like any example")
+    shutil.copy(ENGINE / "examples/neon/main.c", made / "taken.c")
+    check("examples/neon" in mcp.taken_from(made), "who begins from the code of an example is told that it still looks like it")
+    (made / "taken.c").unlink()
     once = "void ONE(Foe *foe, float dt) {\n" + "".join(f"    foe->{w} -= dt * {i};\n    if (foe->{w} < {i}) {{\n        foe->{w} = {i} + foe->base;\n        {w}_now(foe);\n    }}\n" for i, w in enumerate(("warn", "hit", "rest", "turn", "look"))) + "}\n"
     (made / "foes.c").write_text(once + once.replace("ONE", "two"), encoding="utf-8")
     check("foes.c:28-" in mcp.repeated_in(made) and "// apart:" in mcp.repeated_in(made), "and who writes the same again is told where")
+
+
+check("COLOR_OF_YOURS_1" in mcp.read_docs("neon")[0] and "0x" not in mcp.read_docs("neon")[0] and "here go yours" in mcp.read_docs("neon")[0], "the code of an example comes without its look")
+check(mcp.read_docs("neon whole")[0] == (ENGINE / "examples/neon/main.c").read_text(encoding="utf-8") and mcp.read_docs("caves")[0], "unless it is asked for, and by any of its names")
 
 
 def caves(*do):

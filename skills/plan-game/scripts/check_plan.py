@@ -2,6 +2,7 @@
 
 It says what is empty, vague or missing, and how much of what was promised has been seen by playing. It does not know if the idea is good.
 """
+import json
 import pathlib
 import re
 import sys
@@ -13,6 +14,8 @@ NUMBER = r"\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|una?|uno|dos|d
 ENDING = r"\b(again|lose|losing|lost|ends?|over|dies?|dead|win|won|perd\w+|pierd\w+|termin\w+|acab\w+|gan\w+|guany\w+|otra vez|reinici\w+|empezar|un altre cop)\b"
 NOT_YET = r"\b(not (yet|played|tried|done)|yet to|todo|to do|tbd|to be (filled|done|seen|tried)|pending|later|a[uú]n no|todav[ií]a no|pendiente|sin probar|encara no)\b"
 LONGEST = 150  # lines
+PLAYED = "tests/played.jsonl"  # what has been played through the MCP server: a line for each time, with its number
+RECEIPT = r"\br(\d+)\b"
 # the last things that fail, also to the best agents: what goes around the rules. Each one, with what would show that it is there
 AROUND = (
     (r"\bpaus\w*", "pausing at the worst moment"),
@@ -41,14 +44,40 @@ def lists_of(body):
     return out
 
 
+def played_in(folder):
+    """What has been played, or None if nobody has written it down: then what the plan says has to be believed."""
+    file = pathlib.Path(folder) / PLAYED
+    if not file.exists():
+        return None
+    return [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def receipt(says, played, code):
+    """Is what is said backed by something that has been played? What is missing, if it is not; and whether the code has changed since."""
+    numbers = [f"r{n}" for n in re.findall(RECEIPT, says)]
+    there = {one["play"]: one["code"] for one in played}
+    if not numbers:
+        return "without the number of the play where it was seen, such as r17: play gives one each time", False
+    unknown = [n for n in numbers if n not in there]
+    if unknown:
+        return f"with {unknown[0]}, which has never been played", False
+    return None, bool(code) and all(there[n] != code for n in numbers)
+
+
+def came_out(text):
+    """What the plan says that came out of playing the toy, or None if it does not say it yet."""
+    came = re.search(r"(?mi)^[-*] *what came out: *(\S.*)$", parts_of(text).get("the biggest doubt", ""))
+    return came[1].strip() if came and not re.search(NOT_YET, came[1], re.I) and not came[1].startswith("<") else None
+
+
 def not_seen(text):
     """What was promised and nobody has seen yet."""
     return re.findall(r"(?m)^[-*] \[ \] +(.+)$", parts_of(text).get("done when", ""))
 
 
-def look(text):
-    """What is wrong with a plan, what could be better, and how much of it is done."""
-    wrong, better, parts = [], [], parts_of(text)
+def look(text, played=None, code=None):
+    """What is wrong with a plan, what could be better, and how much of it is done. With what has been played, what it says is checked."""
+    wrong, better, parts, old = [], [], parts_of(text), []
     for title in PARTS:
         body = parts.get(title.lower())
         if not body:
@@ -67,9 +96,10 @@ def look(text):
     if parts.get("why this one") and not left:
         wrong.append('"Why this one" does not say which other two ideas were left out, and why')
     doubt = parts.get("the biggest doubt", "")
-    came = re.search(r"(?mi)^[-*] *what came out: *(\S.*)$", doubt)
-    if doubt and (not came or re.search(NOT_YET, came[1], re.I)):
+    if doubt and not came_out(text):
         wrong.append('"The biggest doubt" does not say what came out: make the toy, and play it')
+    elif doubt and played is not None and (missing := receipt(came_out(text), played, None)[0]):
+        wrong.append(f'"The biggest doubt" says what came out {missing}')
     there = lists_of(parts.get("what there is", ""))
     if parts.get("what there is"):
         if not there["must"]:
@@ -79,7 +109,7 @@ def look(text):
         if len(there["must"]) > 12:
             wrong.append(f'there are {len(there["must"])} things that it must have: with more than 12, some of them would be nice')
         better += [f'how many? "{one}"' for one in there["must"] if not re.search(NUMBER, one, re.I)]
-    asked = re.findall(r"(?m)^[-*] \[( |x|X)\] +(.+)$", parts.get("done when", ""))
+    asked = re.findall(r"(?m)^[-*] \[( |x|X|\?)\] +(.+)$", parts.get("done when", ""))
     if parts.get("done when") and len(asked) < 5:
         wrong.append(f'"Done when" has {len(asked)} things: with fewer than 5, too much is left without checking')
     for mark, says in asked:
@@ -88,6 +118,14 @@ def look(text):
             better.append(f'this cannot be checked by playing: "{promise.strip()}"')
         if mark != " " and not seen.strip():
             wrong.append(f'marked without saying what has been seen, after "->": "{promise.strip()}"')
+        elif mark in "xX" and played is not None:
+            missing, changed = receipt(seen, played, code)
+            if missing:
+                wrong.append(f'marked {missing}: "{promise.strip()}"')
+            elif changed:
+                old.append(promise.strip())
+    if old:
+        better.append(f'{len(old)} things were seen before the code changed for the last time: look at them again at the end. The first one: "{old[0]}"')
     if asked and not any(re.search(ENDING, says, re.I) for _, says in asked):
         better.append('nothing in "Done when" is about losing, ending or starting again: it is where games are left half made')
     elif asked:
@@ -100,7 +138,7 @@ def look(text):
             better.append(f"at {max(fast):g} a second, crossing the screen takes {WIDE / max(fast):.0f} s. A game is not longer for being slow: give it more to do, and let them move")
     if len(text.splitlines()) > LONGEST:
         better.append(f"it has {len(text.splitlines())} lines: what does not fit in {LONGEST} is better decided by playing")
-    return wrong, better, (sum(mark != " " for mark, _ in asked), len(asked))
+    return wrong, better, (sum(mark in "xX" for mark, _ in asked), len(asked))
 
 
 def main():
@@ -110,12 +148,14 @@ def main():
     path = path / "PLAN.md" if path.is_dir() else path
     if not path.exists():
         sys.exit(f"there is no {path}: copy references/template.md there")
-    wrong, better, (done, asked) = look(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    wrong, better, (done, asked) = look(text, played_in(path.parent))
+    unseen = len(re.findall(r"(?m)^[-*] \[\?\] ", parts_of(text).get("done when", "")))
     for one in wrong:
         print("FIX   ", one)
     for one in better:
         print("think ", one)
-    print(f"{done} of {asked} things have been seen by playing" + ("" if wrong or done < asked else ": it is finished"))
+    print(f"{done} of {asked} things have been seen by playing" + (f", and {unseen} cannot be seen from here" if unseen else "") + ("" if wrong or done + unseen < asked else ": it is finished"))
     print("the plan is not ready" if wrong else "the plan is ready")
     sys.exit(bool(wrong))
 

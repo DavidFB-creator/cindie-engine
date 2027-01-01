@@ -217,6 +217,7 @@ if(PROJECT_IS_TOP_LEVEL) # when a game uses the engine, neither the example nor 
   add_subdirectory(examples/bay)
   add_subdirectory(examples/moving)
   add_subdirectory(examples/siesta)
+  add_subdirectory(examples/styles)
   enable_testing()
   foreach(T chance touch pack score tiles sight link secret together)
     add_executable(${T}_test tests/${T}_test.c)
