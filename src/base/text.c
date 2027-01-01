@@ -47,6 +47,11 @@ static void end_lines(char *text) {
     *to = 0;
 }
 
+/** @brief None of them is known any more. Their files stay for a while, because somebody could be using one in this picture. */
+void language_forget(void) {
+    text_count = 0;
+}
+
 /** @brief Loads the texts of a language over those already loaded: whatever it does not have stays as it was. */
 void language_load(const char *code) {
     char path[40];

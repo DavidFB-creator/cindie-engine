@@ -3,6 +3,7 @@
  * @brief The graphics card, and each picture from beginning to end. What is drawn is in the other files of this folder.
  */
 #include "graphics/gfx.h"
+#include "graphics/borrowed.h"
 #include "graphics/inside.h"
 #include <stddef.h>
 // the shaders, already compiled: for Vulkan always and, on Windows, also for Direct3D 12
@@ -231,6 +232,16 @@ bool gfx_init(SDL_Window *main, const GfxSetup *setup) {
            batches_init(setup->triangles > 0 ? setup->triangles : DEFAULT_TRIANGLES) && letters_init(setup->font);
 }
 
+/** @brief In a test, no letter comes later. */
+void gfx_wait_letters(bool on) {
+    borrowed_wait(on);
+}
+
+/** @brief The language of the game. */
+void gfx_language(const char *code) {
+    borrowed_language(code);
+}
+
 /** @brief The graphics card, for SDL. */
 SDL_GPUDevice *gfx_device(void) {
     return inside.device;
@@ -243,6 +254,7 @@ int gfx_vertices(void) {
 
 /** @brief Gives everything back: closing the graphics card frees all that it had. */
 void gfx_quit(void) {
+    borrowed_quit();
     if (inside.device) {
         SDL_WaitForGPUIdle(inside.device);
         SDL_ReleaseWindowFromGPUDevice(inside.device, window);

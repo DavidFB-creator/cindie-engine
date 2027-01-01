@@ -3,6 +3,7 @@
  * @brief Start-up and the main loop, for any game.
  */
 #include "run/engine.h"
+#include "base/own_texts.h"
 #include "base/settings.h"
 #include "base/window.h"
 #include "draw/ui.h"
@@ -90,8 +91,7 @@ static Options read_options(int argc, char **argv) {
  * @brief Something that the player has to know before the texts of the game can be read, or when they cannot be
  * drawn.
  */
-static void warn(Uint32 kind, const char *en, const char *es, const char *ca) {
-    const char *what = settings.language == LANG_ES ? es : settings.language == LANG_CA ? ca : en;
+static void warn(Uint32 kind, const char *what) {
     SDL_Log("%s", what);
     if (!game_testing) {
         SDL_ShowSimpleMessageBox(kind, game->name, what, main_window);
@@ -216,9 +216,7 @@ static void run_window(const Options *o) {
     SDL_AddEventWatch(while_dragged, (void *)o);
     while (!game_quit) {
         if (gfx_lost()) {
-            warn(SDL_MESSAGEBOX_WARNING, "The graphics card has stopped answering. Open the game again.",
-                "La tarjeta gráfica ha dejado de responder. Vuelve a abrir el juego.",
-                "La targeta gràfica ha deixat de respondre. Torna a obrir el joc.");
+            warn(SDL_MESSAGEBOX_WARNING, text_own(OWN_CARD_GONE));
             break;
         }
         gfx_wait();
@@ -428,10 +426,7 @@ static void bench_save(const char *folder) {
 /** @brief The files of the game, the window and the graphics card. If something fails, it says so. */
 static bool open_all(const Options *o) {
     if (!asset_ready()) {
-        warn(SDL_MESSAGEBOX_ERROR,
-            "Some files of the game are missing, or somebody has changed them. Install it again.",
-            "Faltan archivos del juego, o alguien los ha cambiado. Vuelve a instalarlo.",
-            "Falten fitxers del joc, o algú els ha canviat. Torna’l a instal·lar.");
+        warn(SDL_MESSAGEBOX_ERROR, text_own(OWN_FILES_MISSING));
         return false;
     }
     main_window = SDL_CreateWindow(game->name, o->w, o->h,
@@ -439,7 +434,7 @@ static bool open_all(const Options *o) {
             (o->shot || o->sound || (o->door && !o->shown) ? SDL_WINDOW_HIDDEN : 0));
     if (!main_window || !gfx_init(main_window, &game->gfx)) {
         const char *why = SDL_GetError();
-        warn(SDL_MESSAGEBOX_ERROR, why, why, why);
+        warn(SDL_MESSAGEBOX_ERROR, why);
         return false;
     }
     SDL_SetWindowMinimumSize(main_window, game->gfx.tall ? LEAST_SIDE : 640, LEAST_SIDE);
@@ -457,9 +452,10 @@ int engine_run(const Game *g, int argc, char **argv) {
     gfx_safe(o.unsafe[0], o.unsafe[1], o.unsafe[2], o.unsafe[3]);
     input_game(g);
     game_testing = o.shot || o.sound || o.bench > 0 || o.door;
+    gfx_wait_letters(game_testing);
     SDL_SetAppMetadata(g->name, g->version, g->id);
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
-        warn(SDL_MESSAGEBOX_ERROR, SDL_GetError(), SDL_GetError(), SDL_GetError());
+        warn(SDL_MESSAGEBOX_ERROR, SDL_GetError());
         return 1;
     }
     const char *base = SDL_GetBasePath();
