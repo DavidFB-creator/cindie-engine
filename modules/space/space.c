@@ -103,6 +103,8 @@ static struct {
     SDL_GPUSampleCount many; ///< how many places are looked at in each pixel
     Canvas canvas[MAX_SCENES]; ///< one for each scene of a picture
     int used; ///< how many of them are of this picture
+    SDL_GPUCommandBuffer *waiting[MAX_SCENES]; ///< what has to be drawn, until it is known that somebody will see it
+    int waiting_count; ///< how many there are
     int picture; ///< which one it is
     bool failed; ///< it could not be made ready, and it has already been said
     bool open; ///< between space_begin() and space_end()
@@ -306,6 +308,18 @@ static SDL_GPUTexture *texture(
                                                .sample_count = many});
 }
 
+/** @brief Draws the scenes of a picture or, if nobody is going to see it, lets them go: without a graphics card they take long. */
+static void send(bool seen) {
+    for (int i = 0; i < my.waiting_count; i++) {
+        if (seen) {
+            SDL_SubmitGPUCommandBuffer(my.waiting[i]);
+        } else {
+            SDL_CancelGPUCommandBuffer(my.waiting[i]);
+        }
+    }
+    my.waiting_count = 0;
+}
+
 /** @brief All that is made only once. */
 static bool get_ready(void) {
     if (my.device || my.failed) {
@@ -315,6 +329,7 @@ static bool get_ready(void) {
     if (!my.device) {
         return false; // the game has not been opened yet
     }
+    gfx_before_sending(send);
     const SDL_GPUTextureUsageFlags READ = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
     my.depth = SDL_GPUTextureSupportsFormat(my.device, SDL_GPU_TEXTUREFORMAT_D32_FLOAT, SDL_GPU_TEXTURETYPE_2D, READ)
                    ? SDL_GPU_TEXTUREFORMAT_D32_FLOAT
@@ -652,7 +667,7 @@ static Canvas *canvas_for(int width, int height) {
     return c;
 }
 
-/** @brief Draws all of it, and gives its image. */
+/** @brief Gets all of it ready to be drawn, and gives its image. */
 Image space_end(void) {
     SDL_assert(my.open);
     my.open = false;
@@ -675,7 +690,7 @@ Image space_end(void) {
         run_shade(commands);
     }
     run_seen(commands, on);
-    SDL_SubmitGPUCommandBuffer(commands);
+    my.waiting[my.waiting_count++] = commands;
     out.texture = on->seen;
     out.right = my.width * detail / (float)on->width;
     out.bottom = my.height * detail / (float)on->height;

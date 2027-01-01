@@ -22,6 +22,7 @@ static const SpaceLight NOTHING = {
     .sun_color = {0, 0, 0, 255}, .sky = {0, 0, 0, 255}, .ground = {0, 0, 0, 255}, .fog = {200, 0, 0, 255}};
 
 static Mesh box, ground, letter, gull, broken, mended; ///< the shapes
+static Image kept; ///< a scene that is drawn only once, in the first picture, which nobody sees
 
 /** @brief The shapes, and two files: one that asks for what does not exist, and one that is written in other ways. */
 static void start(void) {
@@ -46,9 +47,23 @@ static void put(Vec3 at, Vec3 size, Color color) {
     space_draw(box, (SpacePlace){.at = at, .size = size}, (SpaceLook){.color = color});
 }
 
+/** @brief A scene on a layer that is kept, with a shape that is not there any more when it is drawn. */
+static void keep(void) {
+    Mesh once = mesh_ground(1, 1);
+    layer_begin(40, 40);
+    space_begin(&ABOVE, &(SpaceLight){.fog = COLOR_WHITE}, 40, 40);
+    space_draw(once, (SpacePlace){.size = {60, 1, 60}}, (SpaceLook){.color = color_hex(0x00FF00), .glow = 1});
+    image_draw(space_end(), (Rect){0, 0, 40, 40});
+    kept = layer_keep(layer_end());
+    mesh_free(&once);
+}
+
 /** @brief The three scenes: what covers what, only a lamp, and fog. */
 static void frame(void) {
     draw_sharp_rect(view_area.x, view_area.y, view_area.w, view_area.h, color_hex(0x0000FF));
+    if (!kept.texture) {
+        keep();
+    }
     space_begin(&ABOVE, &(SpaceLight){.sun = {-1, -1, 0}, .shadows = 14}, HALF_W, 2 * HALF_H);
     put((Vec3){0, 0, 4}, (Vec3){2, .5f, 2}, (Color){0, 200, 0, 128});
     put((Vec3){4, 2, -4}, (Vec3){1, 1, 1}, color_hex(0xFFFF00));
@@ -67,6 +82,7 @@ static void frame(void) {
     space_begin(&AHEAD, &fog, HALF_W, HALF_H);
     put((Vec3){0, 0, -40}, (Vec3){10, 10, 10}, COLOR_WHITE);
     image_draw(space_end(), (Rect){HALF_W, HALF_H, HALF_W, HALF_H});
+    image_draw(kept, (Rect){4, 4, 40, 40});
 }
 
 /** What the engine has to know about this test. */
@@ -120,6 +136,9 @@ static void look(void) {
     check(near_.r > 150 && away.r < 12 && away.b < 12, "a lamp gives light around, and only as far as it gets");
     c = at(&AHEAD, HALF_W, HALF_H, HALF_H, (Vec3){0, 5, -35});
     check(SDL_abs(c.r - 200) < 4 && c.g < 4 && c.b < 4, "what is far gets lost in the exact colour of the fog");
+    const Uint8 *k = seen + (24 * 1280 + 24) * 4;
+    check(k[1] > 200 && k[0] < 60 && k[2] < 60,
+        "a scene that is kept is still there, though it was drawn in a picture that nobody saw");
     SDL_free(file);
 }
 
