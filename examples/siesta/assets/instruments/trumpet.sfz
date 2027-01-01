@@ -1,0 +1,5 @@
+// trumpet: made by sounds.py
+<global> ampeg_attack=0.005 ampeg_release=0.07
+<region> sample=trumpet/64.wav lokey=0 hikey=67 pitch_keycenter=64 tune=5 loop_mode=loop_continuous loop_start=5256 loop_end=8102
+<region> sample=trumpet/71.wav lokey=68 hikey=74 pitch_keycenter=71 tune=14 loop_mode=loop_continuous loop_start=5243 loop_end=8133
+<region> sample=trumpet/78.wav lokey=75 hikey=127 pitch_keycenter=78 tune=-23 loop_mode=loop_continuous loop_start=5280 loop_end=8159

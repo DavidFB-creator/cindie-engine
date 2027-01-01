@@ -96,6 +96,8 @@ Save a drawing, a map or a sound, and it changes with the game open. The [guide]
 
 | | |
 |---|---|
+| <img src="docs/siesta.webp" alt="A mural of blue tiles falls piece by piece, and behind it there is a village: grandpa sleeps in a hammock, and a brass band comes up the street"> | <img src="docs/effects.png" alt="A card that shines, turns to metal, burns, glows and waves like a flag"> |
+| [**siesta**](examples/siesta), a tower defense so that grandpa can sleep | [**effects**](examples/effects), what can be done to an image |
 | <img src="docs/caves.png" alt="A blue explorer jumps between ledges at dusk"> | <img src="docs/cards.png" alt="A golem of stone, and a hand of cards"> |
 | [**caves**](examples/caves), platforms | [**cards**](examples/cards), by turns |
 | <img src="docs/neon.png" alt="A ship of light among shapes of neon"> | <img src="docs/interface.png" alt="The same menu in four styles"> |
@@ -109,7 +111,7 @@ Save a drawing, a map or a sound, and it changes with the game open. The [guide]
 | <img src="docs/moving.png" alt="A red van that carries a piano and a wardrobe, stuck on the fridge that has just fallen"> | <img src="docs/bay.png" alt="Somebody rows at sunset among buoys, in front of an island with a lighthouse"> |
 | [**moving**](examples/moving), furniture on a van, with physics | [**bay**](examples/bay), a sunset in 3D |
 
-Also [effects](examples/effects), [hello](examples/hello) and [blank](examples/blank), where new games start.
+Also [hello](examples/hello) and [blank](examples/blank), where new games start.
 
 ## Is it for you?
 

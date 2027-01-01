@@ -1,0 +1,6 @@
+// guitar: made by sounds.py
+<global> ampeg_release=0.3
+<region> sample=guitar/45.wav lokey=0 hikey=49 pitch_keycenter=45 loop_mode=one_shot
+<region> sample=guitar/54.wav lokey=50 hikey=58 pitch_keycenter=54 loop_mode=one_shot
+<region> sample=guitar/63.wav lokey=59 hikey=67 pitch_keycenter=63 loop_mode=one_shot
+<region> sample=guitar/72.wav lokey=68 hikey=127 pitch_keycenter=72 loop_mode=one_shot

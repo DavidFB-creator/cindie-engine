@@ -1,0 +1,5 @@
+// tuba: made by sounds.py
+<global> ampeg_attack=0.004 ampeg_release=0.06
+<region> sample=tuba/34.wav lokey=0 hikey=37 pitch_keycenter=34 tune=1 loop_mode=loop_continuous loop_start=4944 loop_end=7827
+<region> sample=tuba/41.wav lokey=38 hikey=44 pitch_keycenter=41 tune=1 loop_mode=loop_continuous loop_start=5225 loop_end=7974
+<region> sample=tuba/48.wav lokey=45 hikey=127 pitch_keycenter=48 tune=-4 loop_mode=loop_continuous loop_start=5124 loop_end=8051

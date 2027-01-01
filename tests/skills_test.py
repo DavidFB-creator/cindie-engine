@@ -104,6 +104,13 @@ fast, slow, soft = ([[float(i // 3 % 2) for i in range(120)]], [[float(i % 21 < 
 check(flashes.worst(fast)[0] > flashes.MOST >= flashes.worst(slow)[0] > 0 == flashes.worst(soft)[0], "flashes are counted: many are bad, three in a second are not, and trembling a bit is nothing")
 white = bytes((255, 255, 255, 255)) * (160 * 90)
 check(all(abs(v - 1) < 1e-6 for v in flashes.lights(white, 160, 90)) and max(flashes.lights(bytes(len(white)), 160, 90)) == 0, "white is all the light, and black none")
+walks = []
+for at in range(100):  # somebody dark of 50 units, who crosses a light screen
+    seen = bytearray(white)
+    for y in range(20, 27):
+        seen[(y * 160 + at) * 4 : (y * 160 + at + 6) * 4] = bytes((0, 0, 0, 255)) * 6
+    walks.append(flashes.lights(seen, 160, 90))
+check(flashes.worst(list(zip(*walks)))[0] == 0, "somebody who walks by is not a flash")
 check(colors.far("E2453C", "4CAF50") > 60 and colors.far("E2453C", "4CAF50", "without green") < colors.APART, "a red and a green are the same for who does not see green")
 check(all(colors.far("F28C28", "2F6FDE", eyes) > 60 for eyes in colors.EYES), "an orange and a blue are not")
 wrong, better = check_texts.look({"en": {"a": "{ok} go on", "b": "Lives: %d", "c": "You have lost again", "d": "Play"}, "es": {"a": "seguir", "b": "Vidas: %d", "c": "You have lost again"}})

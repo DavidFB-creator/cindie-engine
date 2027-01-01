@@ -80,6 +80,7 @@ typedef struct {
     int target_h; ///< its height
     float time; ///< seconds since the game was opened
     bool calm; ///< nothing moves on its own
+    bool keeps; ///< a layer of this picture is kept, so it has to be drawn though nobody sees the picture
 } Inside;
 
 extern Inside inside; ///< the only one

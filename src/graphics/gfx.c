@@ -337,10 +337,29 @@ void gfx_safe(int left, int top, int right, int bottom) {
     unsafe[3] = bottom;
 }
 
+/** @brief Draws only the layers of a picture that was not shown. */
+static void draw_kept(void) {
+    inside.keeps = false;
+    SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(inside.device);
+    if (!commands) {
+        return;
+    }
+    SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
+    batches_send(copy);
+    letters_send(copy);
+    SDL_EndGPUCopyPass(copy);
+    batches_run_layers(commands);
+    SDL_SubmitGPUCommandBuffer(commands);
+}
+
 /** @brief Starts a picture, and works out the scale so that the space of the game fits. */
 bool gfx_frame_begin(int width, int height) {
     if (width < 8 || height < 8 || !answers()) {
         return false;
+    }
+    if (inside
+            .keeps) { // the last picture was not shown, such as with the window minimized, but something of it is still wanted
+        draw_kept();
     }
     design_size = can_be_tall && height > width ? (Vec2){720, 1280} : (Vec2){1280, 720};
     pixels_per_unit = SDL_min((float)width / design_size.x, (float)height / design_size.y);
@@ -417,6 +436,7 @@ void gfx_frame_end(Color back, const char *png) {
     letters_send(copy);
     SDL_EndGPUCopyPass(copy);
     batches_run_layers(commands);
+    inside.keeps = false;
     SDL_GPUTexture *before = screen_wanted() ? screen_texture(inside.target_w, inside.target_h) : NULL;
     if (before) {
         batches_run_screen(commands, before, true, back);
