@@ -14,7 +14,7 @@ Thank you for being here. Bugs, ideas, words that are not clear and code are all
 git clone --recurse-submodules --shallow-submodules https://github.com/YOU/cindie-engine
 cd cindie-engine
 git switch -c my-change
-cmake --preset default          # on Linux, linux instead of default
+cmake --preset default          # on Linux, linux instead of default; on a Mac, mac
 cmake --build --preset default
 ctest --preset default
 ```
@@ -27,7 +27,7 @@ Then:
 4. If it can be seen, add a picture. If it is a rule or a file that is read, add a test in `tests/`.
 5. Push your branch and open the pull request against `main`.
 
-`main` is protected: everything goes in through a pull request, with the build of Windows and that of Linux in green.
+`main` is protected: everything goes in through a pull request, with the builds of Windows, Linux and Mac in green.
 
 ## Using AI
 

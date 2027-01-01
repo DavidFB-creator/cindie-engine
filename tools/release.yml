@@ -1,4 +1,4 @@
-# Builds the game for Windows and for Linux each time that a version is tagged, and leaves both in a release that nobody sees until you
+# Builds the game for Windows, Linux and Mac each time that a version is tagged, and leaves all of it in a release that nobody sees until you
 # publish it: git tag v0.1.0, and git push --tags. Made by tools/package.py --github of C-Indie Engine.
 name: Release
 on:
@@ -38,9 +38,21 @@ jobs:
       - run: ENGINE="$PWD/engine" xvfb-run -a python3 engine/tools/package.py game
       - uses: actions/upload-artifact@v7
         with: { name: linux, path: game/dist/*, if-no-files-found: error }
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with: { path: game }
+      - uses: actions/checkout@v7
+        with: { repository: "@ENGINE@", ref: "@WHICH@", path: engine, submodules: true }
+      - run: which ninja || brew install ninja
+      - run: ENGINE="$PWD/engine" python3 engine/tools/package.py game
+      - uses: actions/upload-artifact@v7
+        with: { name: mac, path: game/dist/*, if-no-files-found: error }
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [windows, linux]
+    needs: [windows, linux, mac]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v7

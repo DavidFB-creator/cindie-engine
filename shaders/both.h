@@ -1,4 +1,5 @@
-// What makes the same code valid in the two languages of shaders: HLSL, for Direct3D 12 on Windows, and GLSL, for Vulkan on Linux.
+// What makes the same code valid in the three languages of shaders: HLSL, for Direct3D 12 on Windows; GLSL, for Vulkan on Linux; and the one of
+// Metal, on a Mac.
 // The files .h of this folder are written only once, in GLSL, with these rules:
 //   - a vector is made with all its numbers: vec3(1.0, 1.0, 1.0), and not vec3(1.0)
 //   - no matrices, and no mod(): fract() is enough
@@ -9,4 +10,9 @@
 #define vec4 float4
 #define mix lerp
 #define fract frac
+#endif
+#ifdef METAL
+#define vec2 float2
+#define vec3 float3
+#define vec4 float4
 #endif

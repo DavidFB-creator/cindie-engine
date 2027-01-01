@@ -51,7 +51,7 @@ cmake --preset default && cmake --build --preset default
 ./build/game/game.exe
 ```
 
-On Linux, the preset is `linux` and the game is `./build/linux/game/game`.
+On Linux, the preset is `linux` and the game is `./build/linux/game/game`; on a Mac, `mac` and `./build/mac/game/game`.
 
 You get a circle that moves. This is what a card that tilts and a button look like:
 
@@ -112,7 +112,7 @@ Also [effects](examples/effects), [hello](examples/hello) and [blank](examples/b
 
 ## Is it for you?
 
-It is version 0.1, and nobody has sold a game made with it yet. There is no editor: you write code and look at the result. It does not do 3D for now, and it runs on Windows and Linux.
+It is version 0.1, and nobody has sold a game made with it yet. There is no editor: you write code and look at the result. It does not do 3D for now. It runs on Windows, Linux and Mac; the Mac is the newest, and has only been tried in those of GitHub, which nobody plays with.
 
 If you want to place things with the mouse, [Godot](https://godotengine.org) is great. If you prefer Lua, [LÖVE](https://love2d.org). If what you like is C and starting from nearly nothing, [raylib](https://www.raylib.com). This one is for whoever likes C, and wants the menus, the sound and the tests already done.
 

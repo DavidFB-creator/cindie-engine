@@ -1,16 +1,17 @@
 """Leaves a game ready to be given to anybody: python tools/package.py FOLDER
 
 It builds it, puts in a file only what is needed to play, with the notices that its licences ask for, and then opens it in a clean folder, as
-whoever downloads it will, to see that it works. It is left in FOLDER/dist: a .zip on Windows, and a .tar.gz on Linux, because each one is
-built on its own system.
+whoever downloads it will, to see that it works. It is left in FOLDER/dist: a .zip on Windows and on a Mac, and a .tar.gz on Linux, because each
+one is built on its own system.
 
-  --github        does not build anything: writes .github/workflows/release.yml, with which GitHub builds both each time that a version is
+  --github        does not build anything: writes .github/workflows/release.yml, with which GitHub builds all of them each time that a version is
                   tagged, and leaves them in its page of releases
   --built FOLDER  with one that is already built, such as build/examples/caves/caves; then --name and --version say what it is called
 """
 import argparse
 import os
 import pathlib
+import plistlib
 import re
 import shutil
 import struct
@@ -21,7 +22,7 @@ import tempfile
 import zipfile
 
 ENGINE = pathlib.Path(__file__).resolve().parent.parent
-WINDOWS = os.name == "nt"
+WINDOWS, MAC = os.name == "nt", sys.platform == "darwin"
 END = ".exe" if WINDOWS else ""
 # what every Windows has since the 10; anything else would be missing in the computer of whoever plays
 OF_WINDOWS = re.compile(r"(?i)^(api-ms-win-.*|advapi32|gdi32|imm32|kernel32|ole32|oleaut32|setupapi|shell32|user32|version|winmm|ws2_32|iphlpapi|ntdll|dwmapi|bcrypt|ucrtbase|rpcrt4|cfgmgr32|dbghelp|shlwapi|uxtheme|hid|crypt32)\.dll$")
@@ -51,7 +52,7 @@ def build(folder):
     out = folder / "build" / "package"
     paths = [str(p) for p in (pathlib.Path("C:/msys64/ucrt64/bin"),) if WINDOWS and p.is_dir()]
     env = {**os.environ, "PATH": os.pathsep.join([*paths, os.environ["PATH"]])}
-    for order in (["cmake", "-S", str(folder), "-B", str(out), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", *([f"-DENGINE={os.environ['ENGINE']}"] if os.environ.get("ENGINE") else [])], ["cmake", "--build", str(out)]):
+    for order in (["cmake", "-S", str(folder), "-B", str(out), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", *(["-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64", "-DCMAKE_OSX_DEPLOYMENT_TARGET=11.0"] if MAC else []), *([f"-DENGINE={os.environ['ENGINE']}"] if os.environ.get("ENGINE") else [])], ["cmake", "--build", str(out)]):
         done = subprocess.run(order, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if done.returncode:
             stop("it does not build\n" + (done.stdout + done.stderr)[-3000:])
@@ -106,6 +107,13 @@ def check_program(program):
         if strange:
             stop(f"it needs {', '.join(strange)}, which are only in this computer")
         return ["it only needs what Windows 10 has"]
+    if MAC:
+        needs = [l.split()[0] for l in subprocess.run(["otool", "-L", str(program)], capture_output=True, text=True).stdout.splitlines() if l.startswith("\t")]
+        strange = [n for n in needs if not n.startswith(("/usr/lib/", "/System/Library/"))]
+        if strange:
+            stop(f"it needs {', '.join(strange)}, which are only in this computer")
+        which = subprocess.run(["lipo", "-archs", str(program)], capture_output=True, text=True).stdout.split()
+        return [f"it only needs what every Mac has, and it is for {' and '.join(which)}"]
     needs = subprocess.run(["ldd", str(program)], capture_output=True, text=True).stdout
     strange = [l.split()[0] for l in needs.splitlines() if l.split() and not any(pathlib.PurePath(l.split()[0]).name.startswith(o) for o in OF_LINUX)]
     if strange:
@@ -131,10 +139,30 @@ def check_private(folder):
     return "nothing of this computer goes in it"
 
 
+def mac_program(clean, program, short, name, version):
+    """On a Mac a program is a folder with its name, and inside, each thing has its place."""
+    inside = clean / f"{short}.app/Contents"
+    (inside / "MacOS").mkdir(parents=True)
+    shutil.copytree(program.parent / "assets", inside / "Resources/assets")
+    shutil.copy2(program, inside / "MacOS" / short)
+    who = re.sub(r"[^a-z0-9-]", "", short.lower()) or "game"
+    keys = {"CFBundleName": name, "CFBundleDisplayName": name, "CFBundleExecutable": short, "CFBundleIdentifier": f"game.{who}", "CFBundleVersion": version, "CFBundleShortVersionString": version, "CFBundlePackageType": "APPL", "LSMinimumSystemVersion": "11.0", "NSHighResolutionCapable": True, "LSApplicationCategoryType": "public.app-category.games"}
+    with (inside / "Info.plist").open("wb") as f:
+        plistlib.dump(keys, f)
+    (inside / "Resources/LICENCES.txt").write_text(licences(program), encoding="utf-8")
+    # it is signed by nobody, but without this a Mac says that it is damaged, and not only that it does not know who made it
+    done = subprocess.run(["codesign", "--force", "-s", "-", str(clean / f"{short}.app")], capture_output=True, text=True)
+    if done.returncode:
+        stop(f"it could not be signed: {done.stderr}")
+
+
 def pack(folder, to):
     """All of it in a file, inside a folder with its name, so that it does not scatter."""
     to.parent.mkdir(parents=True, exist_ok=True)
     to.unlink(missing_ok=True)
+    if MAC:  # the one of the system, which keeps what can be opened and what is signed
+        subprocess.run(["ditto", "-c", "-k", "--keepParent", str(folder), str(to)], check=True)
+        return
     files = sorted(p for p in folder.rglob("*") if p.is_file())
     if to.suffix == ".zip":
         with zipfile.ZipFile(to, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -155,7 +183,10 @@ def try_it(package, program):
     with tempfile.TemporaryDirectory() as t:
         there = pathlib.Path(t) / "Descargas de José (1)"
         there.mkdir()
-        shutil.unpack_archive(package, there, **({"filter": "data"} if package.suffix == ".gz" and sys.version_info >= (3, 12) else {}))
+        if MAC:
+            subprocess.run(["ditto", "-x", "-k", str(package), str(there)], check=True)
+        else:
+            shutil.unpack_archive(package, there, **({"filter": "data"} if package.suffix == ".gz" and sys.version_info >= (3, 12) else {}))
         inside = next(there.iterdir())
         seen = there / "seen.rgba"
         done = subprocess.run([str(inside / program), "--shot", str(seen), "--at", "2"], cwd=t, capture_output=True, text=True, errors="replace", timeout=120)
@@ -169,7 +200,7 @@ def try_it(package, program):
 
 
 def github(folder, project):
-    """The instructions for GitHub to build it on the two systems."""
+    """The instructions for GitHub to build it on the three systems."""
     remote = subprocess.run(["git", "-C", str(ENGINE), "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
     where = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?$", remote)
     which = subprocess.run(["git", "-C", str(ENGINE), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
@@ -180,7 +211,7 @@ def github(folder, project):
     to = folder / ".github/workflows/release.yml"
     to.parent.mkdir(parents=True, exist_ok=True)
     to.write_text(text, encoding="utf-8", newline="\n")
-    print(f"It is in {to}. Upload it, and from then on: git tag v0.1.0, and git push --tags. In some minutes, {project} for Windows and for Linux is in the page of releases, as a draft: look at it before publishing it.")
+    print(f"It is in {to}. Upload it, and from then on: git tag v0.1.0, and git push --tags. In some minutes, {project} for Windows, Linux and Mac is in the page of releases, as a draft: look at it before publishing it.")
 
 
 def main():
@@ -207,16 +238,21 @@ def main():
         print(f"building {name} {version}: the first time it takes some minutes", flush=True)
         program = build(folder)
     short = re.sub(r"[^\w.-]+", "-", name).strip("-.") or "game"
-    package = (asked.to or folder / "dist").resolve() / f"{short}-{version}-{'windows.zip' if WINDOWS else 'linux.tar.gz'}"
+    package = (asked.to or folder / "dist").resolve() / f"{short}-{version}-{'windows.zip' if WINDOWS else 'mac.zip' if MAC else 'linux.tar.gz'}"
     good = check_program(program)
     with tempfile.TemporaryDirectory() as t:
         clean = pathlib.Path(t) / short
-        shutil.copytree(program.parent / "assets", clean / "assets")
-        shutil.copy2(program, clean / (short + END))
-        (clean / "LICENCES.txt").write_text(licences(program), encoding="utf-8", newline="\r\n" if WINDOWS else "\n")
+        inside = short + END
+        if MAC:
+            mac_program(clean, program, short, name, version)
+            inside = f"{short}.app/Contents/MacOS/{short}"
+        else:
+            shutil.copytree(program.parent / "assets", clean / "assets")
+            shutil.copy2(program, clean / inside)
+            (clean / "LICENCES.txt").write_text(licences(program), encoding="utf-8", newline="\r\n" if WINDOWS else "\n")
         good.append(check_private(clean))
         pack(clean, package)
-    good.append(try_it(package, short + END))
+    good.append(try_it(package, inside))
     print(f"{package}\n{package.stat().st_size / 1e6:.1f} MB\n" + "\n".join(f"ok   {g}" for g in good))
 
 

@@ -32,6 +32,7 @@
 - `tools/package.py` leaves a game ready to be given: only what is needed, with its notices, and opened in a clean folder to see that it works. With `--github`, for both systems each time that a version is tagged.
 - The programs of Windows say their name and their version in their properties.
 - Any language: a game has those of its files in `assets/lang`, of 31 that are known. The screens of the engine speak thirteen. Letters that the typefaces of the game do not have come from the computer, and Chinese and Japanese are cut in lines as they have to be. `language_next()`, to go from one to the next.
+- On a Mac, with Metal. Its shaders come from the same files as the others, and all the tests also run there. A game is packaged as an `.app`, for those of Apple and those of Intel.
 - Phones as gamepads: the `phones` module, only for the games that ask for it. They point their camera at a code, the game itself gives the page, and nothing is installed. A new example, `floe`.
 - With each picture, agents are told which texts are cut, half covered, are one over another or cannot be read: `tools/review.py`.
 - `ui_field()`, to write in a menu, and `--another yes`, to open the same game twice.
