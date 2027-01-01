@@ -1,4 +1,4 @@
-// Made by tools/vulkan_shaders.py from modules/space/shaders/space.vert: do not change it by hand. c5b0ef19b643197f
+// Made by tools/vulkan_shaders.py from modules/space/shaders/space.vert: do not change it by hand. eb18c279b0c2d82f
 static const unsigned shade_vertex_vulkan[] = {
     0x07230203, 0x00010000, 0x0008000b, 0x00000094, 0x00000000, 0x00020011, 0x00000001, 0x0006000b, 0x00000001, 0x4c534c47,
     0x6474732e, 0x3035342e, 0x00000000, 0x0003000e, 0x00000000, 0x00000001, 0x000e000f, 0x00000000, 0x00000004, 0x6e69616d,

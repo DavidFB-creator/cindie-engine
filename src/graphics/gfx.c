@@ -58,8 +58,7 @@ static SDL_GPUGraphicsPipeline *draw_pipelines[ON_COUNT][JOIN_COUNT]; ///< to dr
 static SDL_GPUGraphicsPipeline
     *own_pipelines[ON_COUNT][JOIN_COUNT]; ///< the same with the effects of the game, if it has any
 static SDL_GPUGraphicsPipeline *screen_pipelines[ON_COUNT][2]; ///< for the effects of the screen; the second ones add
-static SDL_GPUSampler
-    *smooth; ///< how textures are read. To see their pixels is something that the shader does: see shaders/draw.h
+static SDL_GPUSampler *samplers[2]; ///< how textures are read: smoothly, and directly
 static bool direct3d; ///< it is Direct3D 12, and not Vulkan
 static int pictures; ///< see gfx_pictures()
 static int lost; ///< pictures in a row that the graphics card has not taken
@@ -177,9 +176,9 @@ SDL_GPUGraphicsPipeline *pipeline_screen(int on, bool add) {
     return screen_pipelines[on][add];
 }
 
-/** @brief How all the textures are read. */
-SDL_GPUSampler *sampler_smooth(void) {
-    return smooth;
+/** @brief How a texture is read. */
+SDL_GPUSampler *sampler_for(bool direct) {
+    return samplers[direct];
 }
 
 /** @brief Creates a texture that can be drawn on. */
@@ -245,13 +244,17 @@ bool gfx_init(SDL_Window *main, const GfxSetup *setup) {
     }
     direct3d = (SDL_GetGPUShaderFormats(inside.device) & SDL_GPU_SHADERFORMAT_DXBC) != 0;
     SDL_SetGPUAllowedFramesInFlight(inside.device, 1); // nothing waits in a queue: what is drawn is the latest
-    smooth = SDL_CreateGPUSampler(inside.device, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_LINEAR,
-                                                     .mag_filter = SDL_GPU_FILTER_LINEAR,
-                                                     .mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_LINEAR,
-                                                     .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-                                                     .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-                                                     .max_lod = 1000});
-    return smooth && make_pipelines(setup->effects) &&
+    for (int direct = 0; direct < 2; direct++) {
+        SDL_GPUFilter filter = direct ? SDL_GPU_FILTER_NEAREST : SDL_GPU_FILTER_LINEAR;
+        samplers[direct] = SDL_CreateGPUSampler(inside.device,
+            &(SDL_GPUSamplerCreateInfo){.min_filter = filter,
+                .mag_filter = filter,
+                .mipmap_mode = direct ? SDL_GPU_SAMPLERMIPMAPMODE_NEAREST : SDL_GPU_SAMPLERMIPMAPMODE_LINEAR,
+                .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+                .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+                .max_lod = 1000});
+    }
+    return samplers[0] && samplers[1] && make_pipelines(setup->effects) &&
            batches_init(setup->triangles > 0 ? setup->triangles : DEFAULT_TRIANGLES) && letters_init(setup->font);
 }
 

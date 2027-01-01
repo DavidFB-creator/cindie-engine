@@ -89,7 +89,7 @@ static void step(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *from, SDL_GPUTe
     }
     SDL_BindGPUGraphicsPipeline(pass, pipeline_screen(on, add));
     SDL_BindGPUFragmentSamplers(
-        pass, 0, (SDL_GPUTextureSamplerBinding[2]){{from, sampler_smooth()}, {other, sampler_smooth()}}, 2);
+        pass, 0, (SDL_GPUTextureSamplerBinding[2]){{from, sampler_for(false)}, {other, sampler_for(false)}}, 2);
     SDL_PushGPUVertexUniformData(commands, 0, (float[4]){1, 1}, 4 * sizeof(float));
     SDL_PushGPUFragmentUniformData(commands, 0, look, sizeof *look);
     batches_cover(pass);
