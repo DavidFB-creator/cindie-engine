@@ -31,7 +31,9 @@
 - On Windows, if nothing can be written next to the program, the settings and the saved games go in the folder of the player.
 - `tools/package.py` leaves a game ready to be given: only what is needed, with its notices, and opened in a clean folder to see that it works. With `--github`, for both systems each time that a version is tagged.
 - The programs of Windows say their name and their version in their properties.
-- Any language: a game has those of its files in `assets/lang`, of 31 that are known. The screens of the engine speak thirteen. Letters that the typefaces of the game do not have come from the computer, and Chinese and Japanese are cut in lines as they have to be. `language_next()`, to go from one to the next.
+- Any language: a game has those of its files in `assets/lang`, of 35 that are known. The screens of the engine speak seventeen. Letters that the typefaces of the game do not have come from the computer, and Chinese and Japanese are cut in lines as they have to be. `language_next()`, to go from one to the next.
+- Somebody who is put out of a room online is told for some seconds: with a bad connection, they could think that it had been cut.
+- Arabic, Hebrew, Hindi, Thai and others: letters that join, pile up or go from right to left, with numbers and names in the middle, in any text. They are put in their place by HarfBuzz, which makes each game half a megabyte bigger.
 - On a Mac, with Metal. Its shaders come from the same files as the others, and all the tests also run there. A game is packaged as an `.app`, for those of Apple and those of Intel.
 - 3D: the `space` module, only for the games that ask for it. Shapes, hills and models in `.obj`, a sun with shadows, lamps and fog, in an image over which everything else is drawn as always. A new example, `bay`, and the skill `space`.
 - Physics: the `physics` module, with Box2D 3.2, only for the games that ask for it. Things that fall, roll, hang and break, vehicles, and carrying things with the mouse. The same steps end the same in all systems. A new example, `moving`, and a new skill, `physics`.

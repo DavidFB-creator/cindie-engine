@@ -54,10 +54,17 @@ if(GLSLANG)
   list(APPEND MADE ${GEN}/vulkan.stamp)
 endif()
 
+# How each alphabet is written. It is C++, but without anything of its library: it is compiled as one more file, and a game is still linked as C.
+add_library(harfbuzz OBJECT third_party/harfbuzz/src/harfbuzz.cc)
+set_source_files_properties(third_party/harfbuzz/src/harfbuzz.cc PROPERTIES LANGUAGE C COMPILE_OPTIONS "-x;c++;-std=c++17;-fno-exceptions;-fno-rtti;-fno-threadsafe-statics;-w;-Os")
+set_target_properties(harfbuzz PROPERTIES C_STANDARD_REQUIRED OFF)
+target_compile_definitions(harfbuzz PRIVATE HB_LEAN HB_NO_MT HB_OPTIMIZE_SIZE)
+target_compile_options(harfbuzz PRIVATE -ffunction-sections -fdata-sections)
+
 file(GLOB_RECURSE SRC CONFIGURE_DEPENDS src/*.c)
-add_library(engine STATIC ${SRC} third_party/stb/stb_vorbis.c ${MADE})
+add_library(engine STATIC ${SRC} third_party/stb/stb_vorbis.c $<TARGET_OBJECTS:harfbuzz> ${MADE})
 set_source_files_properties(third_party/stb/stb_vorbis.c PROPERTIES COMPILE_OPTIONS "-w;-DSTB_VORBIS_NO_STDIO;-DSTB_VORBIS_NO_PUSHDATA_API")
-target_include_directories(engine PUBLIC src PRIVATE ${GEN} shaders/vulkan third_party/stb)
+target_include_directories(engine PUBLIC src PRIVATE ${GEN} shaders/vulkan third_party/stb third_party/harfbuzz/src)
 target_compile_options(engine PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers)
 target_link_libraries(engine PUBLIC SDL3::SDL3-static)
 if(NOT WIN32)
@@ -221,7 +228,7 @@ if(PROJECT_IS_TOP_LEVEL) # when a game uses the engine, neither the example nor 
     endif()
     add_test(NAME ${T} COMMAND ${T}_test WORKING_DIRECTORY ${ENGINE_DIR})
   endforeach()
-  foreach(T pad kit controls sound save) # these need the whole engine
+  foreach(T pad kit controls sound save order) # these need the whole engine
     add_executable(${T}_test tests/${T}_test.c)
     target_include_directories(${T}_test PRIVATE tests)
     target_link_libraries(${T}_test PRIVATE engine)

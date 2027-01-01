@@ -76,6 +76,7 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | change what is seen at once when a file is saved | `src/run/live.c`, and who watches the files, `src/platform/asset.c`; its test is `tests/live_test.py` |
 | add something to `Game` | `src/run/engine.h` and `engine.c` |
 | change what the screens of the engine say | `src/base/own_texts.c`; its test is `tests/languages_test.py` |
+| change how texts that join or go from right to left are written | `src/graphics/writing.c`, and the order, `src/graphics/order.c`; their tests are `tests/order_test.c` and `tests/languages_test.py` |
 | change where missing letters come from | `src/graphics/borrowed.c`, and which ones, `src/platform/system_fonts.c` |
 | add a setting for all games | `Settings` and `list`, in `src/base/settings.c` |
 | change the logo, the drawings or the letters | `art/sprites.py` and `art/font.py`, which draw them with `skills/pixel-art/scripts/pixels.py`; their colours are those of the whole project |

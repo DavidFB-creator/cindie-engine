@@ -38,6 +38,10 @@ enum {
     LANG_ZH, ///< 简体中文
     LANG_ZH_TW, ///< 繁體中文
     LANG_KO, ///< 한국어
+    LANG_AR, ///< العربية
+    LANG_HE, ///< עברית
+    LANG_HI, ///< हिन्दी
+    LANG_TH, ///< ไทย
     LANG_COUNT ///< how many there are; the next ones go at the end, because the number is what is kept
 };
 

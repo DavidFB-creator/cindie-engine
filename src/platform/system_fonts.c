@@ -12,15 +12,19 @@ typedef struct {
     const char *language; ///< it goes first in this one; NULL if it is the same in all of them
 } Known;
 
-/** From the first that has to be tried: those of the alphabets of Europe, and then those of the East. */
+/** From the first that has to be tried: those of the alphabets of Europe, and then the others, from small to big. */
 static const Known KNOWN[] = {{"segoeui.ttf", NULL}, {"NotoSans-Regular.", NULL}, {"DejaVuSans.ttf", NULL},
-    {"LiberationSans-Regular.", NULL}, {"arial.ttf", NULL}, {"YuGothM.ttc", "ja"}, {"meiryo.ttc", "ja"},
-    {"msgothic.ttc", "ja"}, {"malgun.ttf", "ko"}, {"msyh.ttc", "zh"}, {"msjh.ttc", "zh-TW"}, {"simsun.ttc", "zh"},
-    {"NotoSansCJKjp-Regular.", "ja"}, {"NotoSansCJKkr-Regular.", "ko"}, {"NotoSansCJKsc-Regular.", "zh"},
-    {"NotoSansCJKtc-Regular.", "zh-TW"}, {"NotoSansCJK-Regular.ttc", NULL}, {"NotoSansJP", "ja"}, {"NotoSansKR", "ko"},
-    {"NotoSansSC", "zh"}, {"SourceHanSans", NULL}, {"wqy-microhei", "zh"}, {"DroidSansFallback", NULL},
-    {"unifont", NULL}, {"Roboto-Regular.ttf", NULL}, {"Arial Unicode.ttf", NULL}, {"AppleSDGothicNeo.ttc", "ko"},
-    {"PingFang.ttc", "zh"}};
+    {"LiberationSans-Regular.", NULL}, {"arial.ttf", NULL}, {"Nirmala", "hi"}, {"LeelawUI.ttf", "th"},
+    {"NotoSansArabic-Regular.", "ar"}, {"NotoNaskhArabic-Regular.", "ar"}, {"GeezaPro.ttc", "ar"},
+    {"SFArabic.ttf", "ar"}, {"NotoSansHebrew-Regular.", "he"}, {"ArialHB.ttc", "he"}, {"SFHebrew.ttf", "he"},
+    {"NotoSansDevanagari-Regular.", "hi"}, {"NotoSansDevanagari-VF.", "hi"}, {"Lohit-Devanagari.", "hi"},
+    {"Kohinoor.ttc", "hi"}, {"KohinoorDevanagari.ttc", "hi"}, {"NotoSansThai-Regular.", "th"}, {"Thonburi.ttc", "th"},
+    {"YuGothM.ttc", "ja"}, {"meiryo.ttc", "ja"}, {"msgothic.ttc", "ja"}, {"malgun.ttf", "ko"}, {"msyh.ttc", "zh"},
+    {"msjh.ttc", "zh-TW"}, {"simsun.ttc", "zh"}, {"NotoSansCJKjp-Regular.", "ja"}, {"NotoSansCJKkr-Regular.", "ko"},
+    {"NotoSansCJKsc-Regular.", "zh"}, {"NotoSansCJKtc-Regular.", "zh-TW"}, {"NotoSansCJK-Regular.ttc", NULL},
+    {"NotoSansJP", "ja"}, {"NotoSansKR", "ko"}, {"NotoSansSC", "zh"}, {"SourceHanSans", NULL}, {"wqy-microhei", "zh"},
+    {"DroidSansFallback", NULL}, {"unifont", NULL}, {"Roboto-Regular.ttf", NULL}, {"Arial Unicode.ttf", NULL},
+    {"AppleSDGothicNeo.ttc", "ko"}, {"PingFang.ttc", "zh"}};
 
 /** The most files that are looked at in a folder: more than that is not a folder of typefaces. */
 #define MOST_FILES 20000

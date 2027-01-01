@@ -79,6 +79,7 @@ def licences(program):
     parts = [
         ("C-Indie Engine", (ENGINE / "LICENSE").read_text(encoding="utf-8")),
         ("SDL", (ENGINE / "third_party/SDL/LICENSE.txt").read_text(encoding="utf-8")),
+        ("HarfBuzz", section(ENGINE / "third_party/harfbuzz/COPYING", "HarfBuzz is licensed")),
         ("stb", section(ENGINE / "third_party/stb/LICENSE", "ALTERNATIVE A", "-----")),
     ]
     if b"/talk" in data and b"Sec-WebSocket" in data:  # the module of the phones

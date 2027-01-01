@@ -253,13 +253,15 @@ bool ui_field(int id, Rect area, const char *label, char *text, int room, bool c
     }
     Rect box = {area.x + area.w * .42f, area.y + 6, area.w * .58f - 12, area.h - 12};
     draw_shape(box, ui_style.radius, ui_style.button);
-    float wide = text_width(FONT_BOLD, ui_style.size, 0, text),
-          x = box.x + 14 - SDL_max(0, wide + 30 - box.w); // its end is always seen
+    float wide = text_width(FONT_BOLD, ui_style.size, 0, text), hidden = SDL_max(0, wide + 30 - box.w);
+    bool right = text_from_right(text);
+    float x = right ? box.x + box.w - 14 - wide + hidden : box.x + 14 - hidden; // its end is always seen
     clip_begin(box.x + 8, box.y, box.w - 16, box.h);
     text_draw(FONT_BOLD, ui_style.size, 0, x, box.y + box.h / 2, ALIGN_LEFT, ui_style.letters, text);
     clip_end();
     if (on && (settings.calm || SDL_fmodf(input.time, 1) < .6f)) {
-        draw_rect(x + wide + 2, box.y + box.h / 2 - ui_style.size * .6f, 2, ui_style.size * 1.2f, 0, ui_style.accent);
+        draw_rect(right ? x - 4 : x + wide + 2, box.y + box.h / 2 - ui_style.size * .6f, 2, ui_style.size * 1.2f, 0,
+            ui_style.accent);
     }
     return on && input.ok && hit;
 }

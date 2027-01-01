@@ -134,6 +134,26 @@ static void test_direct(void) {
     close_all();
 }
 
+/** @brief With a very bad connection, whoever is put out knows it, and does not think that it has been cut. */
+static void test_kicked(void) {
+    bool all = true;
+    for (int i = 0; i < 8 && all; i++) {
+        game(0, "Ana", (OnlineSetup){.loses = .6f});
+        game(1, "Ben", (OnlineSetup){.loses = .6f});
+        online_host(games[0], "", false);
+        online_join(games[1], address(0));
+        WAIT(online_count(games[1]) == 2, 60);
+        if (online_count(games[1]) == 2 &&
+            online_count(games[0]) == 2) { // if they did not even meet, it says nothing of this
+            online_kick(games[0], 1);
+            WAIT(online_state(games[1]) == ONLINE_OFF, 15);
+            all = online_why(games[1]) == ONLINE_KICKED;
+        }
+        close_all();
+    }
+    check(all, "and with more than half of it lost, they still know that they were put out");
+}
+
 /** @brief What goes wrong. */
 static void test_wrong(void) {
     game(0, "Ana", (OnlineSetup){0});
@@ -447,6 +467,7 @@ static void test_server(const char *path) {
 /** @brief All the tests of playing with others. */
 int main(int argc, char **argv) {
     test_direct();
+    test_kicked();
     test_wrong();
     test_liar();
     test_stuck();

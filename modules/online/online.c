@@ -33,6 +33,10 @@ enum { FROM_GAME, WHO_IS_HERE, MY_NAME };
 #define DOORS 4
 /** Seconds that somebody can say nothing. */
 #define CUT_S 10
+/** For how long somebody who has been put out is told so, and how often: if all of it gets lost at once, they would think that it is their connection. */
+#define TELL_OUT_S 5
+/** The same, between one time and the next. */
+#define TELL_OUT_AGAIN_S .2f
 /** Seconds that somebody who has been let in can take to say something. */
 #define SHY_S 5
 /** Seconds that a number of PROVE lasts, at least. */
@@ -92,6 +96,13 @@ typedef struct {
     Link *link; ///< what they say to us, and we to them
 } Peer;
 
+/** @brief Somebody who has been put out, and perhaps does not know it yet. */
+typedef struct {
+    Peer peer; ///< how they are spoken to; without its link
+    float left; ///< seconds that they are still told
+    float next; ///< seconds until the next time
+} Outsider;
+
 /** @brief Somebody that the server has announced: a packet to them opens our router. */
 typedef struct {
     UdpAddress outside; ///< where they are seen from outside
@@ -134,6 +145,7 @@ struct Online {
     bool host; ///< this is the host
     int me; ///< which player
     OnlinePlayer players[ONLINE_MOST]; ///< all of them
+    Outsider outsiders[ONLINE_MOST]; ///< for the host, those that have just been put out
     Peer peers[ONLINE_MOST]; ///< for the host, one for each player; for the others, only the first, which is the host
 
     Way ways[3]; ///< how the host can be got to
@@ -369,6 +381,7 @@ static void go_off(Online *o, OnlineWhy why) {
     }
     forget(&o->finds_host);
     secret_forget(&o->keys, sizeof o->keys);
+    secret_forget(o->outsiders, sizeof o->outsiders);
     SDL_zeroa(o->comers);
     o->state = ONLINE_OFF;
     o->why = why;
@@ -859,8 +872,27 @@ static void keep_joining(Online *o, float dt) {
     }
 }
 
+/** @brief Goes on telling those that have been put out. */
+static void tell_outsiders(Online *o, float dt) {
+    for (int i = 0; i < ONLINE_MOST; i++) {
+        Outsider *out = &o->outsiders[i];
+        if (out->left <= 0) {
+            continue;
+        }
+        out->left -= dt;
+        out->next -= dt;
+        if (out->left <= 0) {
+            secret_forget(out, sizeof *out);
+        } else if (out->next <= 0) {
+            say_bye(o, &out->peer, ONLINE_KICKED);
+            out->next = TELL_OUT_AGAIN_S;
+        }
+    }
+}
+
 /** @brief What only the host does. */
 static void keep_room_open(Online *o, float dt) {
+    tell_outsiders(o, dt);
     o->since_beat += dt;
     o->since_try += dt;
     if (o->since_beat > (o->code[0] ? MEET_BEAT_S : ASK_S)) {
@@ -1180,6 +1212,8 @@ void online_leave(Online *o) {
 void online_kick(Online *o, int player) {
     if (o->host && player > 0 && player < ONLINE_MOST && o->peers[player].here) {
         say_bye(o, &o->peers[player], ONLINE_KICKED);
+        o->outsiders[player] = (Outsider){.peer = o->peers[player], .left = TELL_OUT_S, .next = TELL_OUT_AGAIN_S};
+        o->outsiders[player].peer.link = NULL; // that one goes away now
         drop(o, player);
         tell_who_is_here(o);
         beat(o);
