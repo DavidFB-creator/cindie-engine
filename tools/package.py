@@ -79,6 +79,8 @@ def licences(program):
     ]
     if b"/talk" in data and b"Sec-WebSocket" in data:  # the module of the phones
         parts.append(("QR Code generator", re.sub(r"(?m)^ \* ?", "", section(ENGINE / "third_party/qrcodegen/qrcodegen.h", " * Copyright", " */"))))
+    if b"a thing has no good shape" in data:  # the module of the physics
+        parts.append(("Box2D", (ENGINE / "third_party/box2d/LICENSE").read_text(encoding="utf-8")))
     return "What this game is made with, and what each one asks to be told.\nWhat is its own, such as its music or its letters, is in assets/open, if it has any.\n" + "".join(
         f"\n\n{'=' * 80}\n{name}\n{'=' * 80}\n\n{text.strip()}\n" for name, text in parts
     )

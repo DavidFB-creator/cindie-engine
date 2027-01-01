@@ -107,6 +107,8 @@ Save a drawing, a map or a sound, and it changes with the game open. The [guide]
 | [**tag**](examples/tag), online, for eight | [**menus**](examples/menus), six first screens |
 | <img src="docs/floe.png" alt="Penguins with scarves push each other on a piece of ice"> | <img src="docs/museum.png" alt="A guard with a torch in a museum at night, with the red light of an alarm"> |
 | [**floe**](examples/floe), each one with their phone | [**museum**](examples/museum), lights and shadows |
+| <img src="docs/moving.png" alt="A red van that carries a piano and a wardrobe, stuck on the fridge that has just fallen"> | |
+| [**moving**](examples/moving), furniture on a van, with physics | |
 
 Also [effects](examples/effects), [hello](examples/hello) and [blank](examples/blank), where new games start.
 
@@ -149,7 +151,7 @@ Ideas, bugs and code are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) is short.
 
 ## Thanks
 
-To [SDL](https://github.com/libsdl-org/SDL) and [stb](https://github.com/nothings/stb), which are all that this is built on, to [Monocypher](https://github.com/LoupVaillant/Monocypher), which closes what is said online, and to [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), whose free instruments play in the examples. The licences are in [THIRD_PARTY.md](THIRD_PARTY.md).
+To [SDL](https://github.com/libsdl-org/SDL) and [stb](https://github.com/nothings/stb), which are all that this is built on, to [Box2D](https://github.com/erincatto/box2d) for the physics, to [Monocypher](https://github.com/LoupVaillant/Monocypher), which closes what is said online, and to [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), whose free instruments play in the examples. The licences are in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## License
 

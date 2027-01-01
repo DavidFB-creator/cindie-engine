@@ -2,7 +2,7 @@
 
 How to use each part of the engine. The headers in `src/` say everything else: each function is explained there.
 
-[A game](#a-game) · [Any screen](#any-screen) · [Drawing](#drawing) · [Images and layers](#images-and-layers) · [Effects](#effects) · [Lights](#lights) · [Worlds](#worlds) · [Interfaces](#interfaces) · [Movement](#movement) · [Input](#input) · [Sound](#sound) · [Settings and languages](#settings-and-languages) · [Files](#files) · [Testing](#testing) · [Giving it to people](#giving-it-to-people) · [What it needs](#what-it-needs)
+[A game](#a-game) · [Any screen](#any-screen) · [Drawing](#drawing) · [Images and layers](#images-and-layers) · [Effects](#effects) · [Lights](#lights) · [Worlds](#worlds) · [Interfaces](#interfaces) · [Movement](#movement) · [Input](#input) · [Sound](#sound) · [Settings and languages](#settings-and-languages) · [Physics](#physics) · [Files](#files) · [Testing](#testing) · [Giving it to people](#giving-it-to-people) · [What it needs](#what-it-needs)
 
 ## A game
 
@@ -471,6 +471,30 @@ Nothing is installed, and there is no server of anybody: the game itself gives t
 
 [`floe`](../examples/floe) is a whole game made like this. Without a phone, open its address in several tabs, each with something else at its end: `#1`, `#2`... With the same address, they are the same player.
 
+## Physics
+
+[`physics/physics.h`](../modules/physics/physics.h), another module, with `MODULES physics` and [Box2D](https://box2d.org) inside. It is for when the fun is in how things fall, roll and pile up. For a hero that runs and jumps, the [maps](#worlds) are easier and answer better.
+
+```c
+world = physics_new((Vec2){0, 1200});
+physics_add_map(world, &map, .6f);               // what is solid in a map, all in one piece: nothing trips on its joins
+box = physics_add(world, &(PhysicsSetup){.at = {300, 100}, .size = {64, 64}});
+ball = physics_add(world, &(PhysicsSetup){.at = {400, 100}, .radius = 20, .weight = 2, .bounce = .4f});
+
+physics_update(world, input.dt);                 // in every picture
+Vec2 at = physics_at(world, box);                // its middle, and physics_angle(), how it is turned: draw it there
+```
+
+![A red van that carries a piano and a wardrobe, stuck on the fridge that has just fallen](moving.png)
+
+- **Joins:** hinges, wheels with springs and a motor, ropes, rods, and glue that breaks if it is pulled too hard.
+- **Things to do:** push, pull, blow up, and hold something with the mouse, with its weight.
+- **What has happened** comes in `physics_events()`: who has touched whom, and how strong each blow was, for sounds and damage.
+- **The same steps always end the same**, to the last bit, on Windows, on Linux and on a Mac. So it can be tested, and played online with `together.h`.
+- With 60 things, it takes a hundredth of what a picture lasts.
+
+[`moving`](../examples/moving) is a whole game: all the furniture is piled up on a van, and then somebody has to drive it.
+
 ## Files
 
 What is in `assets/` is closed in a single file, `data.pak`, when the game is built. It keeps out who is only curious, not who takes the program apart. What has to stay readable, such as a licence, goes in `assets/open/`.
@@ -504,7 +528,7 @@ Any game understands these, and does not open a window for the first four:
 | `--shot seen.png` | saves what is seen |
 | `--sound heard.wav` | saves what is heard until then |
 | `--at 3` | at which second |
-| `--keys "0.5:right,1:ok"` | plays: `ok`, `let_go`, `back`, `pause`, `left`, `right`, `up`, `down`, `click=640=360`, `move=X=Y`, `stick0=X=Y`, `type=Ana`, `erase`, and `control=jump` until `drop=jump` |
+| `--keys "0.5:right,1:ok"` | plays: `ok`, `let_go`, `back`, `pause`, `left`, `right`, `up`, `down`, `click=640=360`, `move=X=Y`, `grab=X=Y` until `let_go`, `stick0=X=Y`, `type=Ana`, `erase`, and `control=jump` until `drop=jump` |
 | `--size 1920x1080` | another size |
 | `--safe 0,90,0,60` | as if that many pixels could not be used at the left, the top, the right and the bottom |
 | `--live assets` | reads its files from that folder, and changes them while it is open |

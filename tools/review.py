@@ -9,6 +9,7 @@ import collections
 import json
 import math
 import pathlib
+import re
 import struct
 import subprocess
 import sys
@@ -24,6 +25,8 @@ PLAIN = 0.6  # how much of what is behind a text has to be the same for it to be
 OTHER = 120  # how far a colour is from being a mix of two others for it to be another one: the halo of what shines is not
 ACROSS = 0.06  # how much of a piece can be of a colour that is neither that of the letters nor that of what is behind
 EYES = {}
+KEYS = re.compile(r"\b(space ?bar|space|enter|esc|escape|wasd|shift|ctrl|arrow keys|arrows|left click|right click|click)\b", re.I)
+ORDER = re.compile(r"\b(press|hold|tap|hit|push|pulsa|mantén|prem|toca)\b", re.I)
 
 
 def light(color):
@@ -146,6 +149,13 @@ def faint(screen):
     return {(t["says"], t["color"][3]) for t in screen["drawn"] if 60 < t["color"][3] < SOLID}
 
 
+def names_keys(says):
+    """Does a text say which key has to be pressed? With a gamepad in the hands it would be a lie. A word alone is a key that is drawn, and one among
+    others can be a name, such as that of a place in space."""
+    found = KEYS.findall(says)
+    return len(says.split()) > 1 and (len(found) > 1 or (len(found) == 1 and ORDER.search(says) is not None))
+
+
 def look(screen, path, before=()):
     """What is wrong with a screen, from the most to the least important. screen is what the door answers to inspect, and before, what was
     faint() the last time."""
@@ -177,6 +187,8 @@ def look(screen, path, before=()):
                 bad.append((1, f"something is drawn across {name}: leave a gap between them"))
             elif worst < enough - 0.2:  # the edges of small letters are soft, and it is never exact
                 bad.append((1 if worst < 3 else 3, f"{name} is hard to read: its contrast with what is behind is {worst:.1f}, and {enough} is the least"))
+        if names_keys(text["says"]):
+            bad.append((2, f"{name} says a key by its name: draw it with prompt_text() and {{ok}}, {{move}}..., and it is right with any gamepad"))
         if text["size"] < SMALL - 0.5:
             bad.append((2, f"{name} is too small: {text['size']:.0f}, and {SMALL} is the least"))
         seen.append(text)

@@ -1,0 +1,9 @@
+title = Moving day
+load = Pile it all on the van
+go = Off we go
+left = On the van
+all = Not a scratch!
+some = got to the new house
+none = Well, the house is nice
+again = Another move
+keys = {across}

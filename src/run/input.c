@@ -325,7 +325,7 @@ void input_act(const char *what) {
 }
 
 /**
- * @brief One thing of a test: ok, let_go, back, pause, left, right, up, down, move=X=Y, click=X=Y, stickN=X=Y, type=TEXT, erase, control=NAME, which goes on until drop=NAME.
+ * @brief One thing of a test: ok, let_go, back, pause, left, right, up, down, move=X=Y, click=X=Y, grab=X=Y, stickN=X=Y, type=TEXT, erase, control=NAME, which goes on until drop=NAME.
  * @param what it, which goes on until a comma
  * @param n how many letters
  */
@@ -347,6 +347,8 @@ static void act(const char *what, size_t n) {
         controls_ok(true);
     } else if (n == 6 && !strncmp(what, "let_go", 6)) {
         controls_let_go(); // what was held with control= as well
+        input.mouse_up = input.mouse_up || input.mouse_down;
+        input.mouse_down = false;
         input.ok_down = false;
     } else if (n == 4 && !strncmp(what, "back", 4)) {
         input.back = true;
@@ -378,6 +380,9 @@ static void act(const char *what, size_t n) {
         if (*what == 'c') {
             input.click = input.mouse_up = true;
         }
+    } else if (at && !strncmp(what, "grab=", 5)) { // held until let_go: to carry things, or to move a slider
+        input.mouse = (Vec2){x, y};
+        input.mouse_moved = input.click = input.mouse_down = true;
     }
     for (size_t i = 0; i < SDL_arraysize(WAY); i++) {
         if (strlen(WAY[i].name) == n && !strncmp(what, WAY[i].name, n)) {

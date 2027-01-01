@@ -1,0 +1,9 @@
+title = De mudanza
+load = Amontónalo todo en la furgoneta
+go = Nos vamos
+left = En la furgoneta
+all = ¡Ni un rasguño!
+some = han llegado a la casa nueva
+none = Bueno, la casa es bonita
+again = Otra mudanza
+keys = {across}

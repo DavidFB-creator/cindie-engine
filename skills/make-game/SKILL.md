@@ -13,7 +13,7 @@ You can build it, play it, look at it and listen to it yourself. So the person d
 1. **Plan it.** Use `plan-game`: three ideas, the biggest doubt tried with a toy, and `PLAN.md`, one page with what has to be true at the end, which `new_game` leaves in the folder with its gaps. Ask one question at most, and only if the answer changes the game.
    While you write it, read `genres`, and its page: the loop, the first numbers, and what goes wrong nearly always.
 2. **Start from something that works.** `new_game`, with `smooth` or `pixel` letters, then `build` and `start`. The engine has to be beside it, with its submodules; the tool says what to do if it is not.
-3. **Read before writing.** `read_docs` with `guide`, and then a whole game: the one that is most like yours: `ghost` (one screen), `platforms` (a map, a hero, a camera), `neon` (from above, with hordes), `cards` (by turns), `tag` (online), `floe` (with phones) `menus` (six first screens), `museum` (lights and shadows) or `interface` (bars, a bag, options). They are in `examples`. Most of what you need is already there. Do not guess the name of a function: ask `read_docs` for it, and if it does not exist it says which one does.
+3. **Read before writing.** `read_docs` with `guide`, and then a whole game: the one that is most like yours: `ghost` (one screen), `platforms` (a map, a hero, a camera), `neon` (from above, with hordes), `cards` (by turns), `tag` (online), `floe` (with phones) `menus` (six first screens), `museum` (lights and shadows), `moving` (physics) or `interface` (bars, a bag, options). They are in `examples`. Most of what you need is already there. Do not guess the name of a function: ask `read_docs` for it, and if it does not exist it says which one does.
 4. **The toy first,** which is the one of the plan. Only the thing that is done over and over, with squares for drawings. Play it. If moving a square is not nice yet, drawings will not save it.
 5. **Then a game around it:** how it starts, how it gets harder, how it is won or lost, and how to play again without waiting.
 6. **Then how it looks, sounds and feels.** Not before, and with a style of its own: `art-direction`.
@@ -34,6 +34,7 @@ Do 4 to 6 in small steps, and after each one: `build`, `play`, look at the pictu
 | it works, but it is dull to touch | `game-feel` |
 | effects and music | `sound` |
 | playing with others, from another computer | `online` |
+| what falls, piles up, rolls or breaks on its own | `physics` |
 | finding what is wrong, bots, tests | `playtest` |
 | it grows, or something is written twice | `clean-code` |
 
