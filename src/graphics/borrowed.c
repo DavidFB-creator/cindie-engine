@@ -8,10 +8,8 @@
 #include "platform/system_fonts.h"
 #include <SDL3/SDL.h>
 
-/** The most of them that are open: enough for the alphabets of Europe and three of the East. */
-#define MOST_OPEN 8
-
-static stbtt_fontinfo opened[MOST_OPEN]; ///< those that are ready
+static stbtt_fontinfo opened[BORROWED_MOST]; ///< those that are ready
+static size_t sizes[BORROWED_MOST]; ///< how long their files are
 static SDL_AtomicInt ready; ///< how many; only the thread makes it grow, when one is whole
 static SDL_AtomicInt over; ///< there are no more to be tried
 static SDL_Thread *looking; ///< the one that opens them
@@ -32,6 +30,7 @@ static bool open_one(const char *path) {
         SDL_free(data);
         return false;
     }
+    sizes[n] = size;
     SDL_SetAtomicInt(&ready, n + 1); // its file stays in memory while the game is open
     return true;
 }
@@ -41,7 +40,7 @@ static int SDLCALL look(void *unused) {
     (void)unused;
     int count = 0;
     char **files = system_fonts(language, &count);
-    for (int i = 0; i < count && SDL_GetAtomicInt(&ready) < MOST_OPEN; i++) {
+    for (int i = 0; i < count && SDL_GetAtomicInt(&ready) < BORROWED_MOST; i++) {
         SDL_WaitSemaphore(wanted);
         if (SDL_GetAtomicInt(&closing)) {
             break;
@@ -70,27 +69,37 @@ static void ask(void) {
 }
 
 /** @brief Which one has a letter. */
-const stbtt_fontinfo *borrowed_for(Uint32 letter, bool *later) {
+int borrowed_which(Uint32 letter, bool *later) {
     *later = false;
     while (true) {
         int n = SDL_GetAtomicInt(&ready);
         for (int i = 0; i < n; i++) {
             if (stbtt_FindGlyphIndex(&opened[i], (int)letter)) {
-                return &opened[i];
+                return i;
             }
         }
         if (SDL_GetAtomicInt(&over) && n == SDL_GetAtomicInt(&ready)) {
-            return NULL;
+            return -1;
         }
         if (!asked || n > seen) {
             ask();
         }
         if (!waits) {
             *later = true;
-            return NULL;
+            return -1;
         }
         SDL_Delay(1);
     }
+}
+
+/** @brief One of them. */
+const stbtt_fontinfo *borrowed_at(int which) {
+    return &opened[which];
+}
+
+/** @brief How long its file is. */
+size_t borrowed_size(int which) {
+    return sizes[which];
 }
 
 /** @brief In a test, all has to be seen the same each time. */

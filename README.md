@@ -127,7 +127,7 @@ What the players say to each other is encrypted, also when it goes through that 
 
 ## How heavy it is
 
-A game is one program of 4.5 MB and uses about 160 MB of memory. Pictures per second at 1280 × 720:
+A game is one program of 5.1 MB and uses about 160 MB of memory. Pictures per second at 1280 × 720:
 
 | | hello | ghost | caves | music | effects | effects, with an old TV and bloom |
 |---|---|---|---|---|---|---|
@@ -138,7 +138,7 @@ The same example can change by a fifth from one time to the next.
 
 ## What comes next
 
-- [ ] Alphabets whose letters join, or that go from right to left: Arabic, Hebrew, Hindi and Thai
+- [ ] Menus that are turned over in Arabic and in Hebrew, with each name on the right
 - [ ] Trying it on real phones, on a Mac with somebody in front of it, and on old computers
 
 ## Contributing
@@ -147,7 +147,7 @@ Ideas, bugs and code are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) is short.
 
 ## Thanks
 
-To [SDL](https://github.com/libsdl-org/SDL) and [stb](https://github.com/nothings/stb), which are all that this is built on, to [Box2D](https://github.com/erincatto/box2d) for the physics, to [Monocypher](https://github.com/LoupVaillant/Monocypher), which closes what is said online, and to [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), whose free instruments play in the examples. The licences are in [THIRD_PARTY.md](THIRD_PARTY.md).
+To [SDL](https://github.com/libsdl-org/SDL), [stb](https://github.com/nothings/stb) and [HarfBuzz](https://github.com/harfbuzz/harfbuzz), which knows how each alphabet is written: they are all that this is built on. To to [Box2D](https://github.com/erincatto/box2d) for the physics, to [Monocypher](https://github.com/LoupVaillant/Monocypher), which closes what is said online, and to [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), whose free instruments play in the examples. The licences are in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## License
 

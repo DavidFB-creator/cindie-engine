@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as t:
             check(one.mode & 0o111 and not one.uname, "it can be opened, and does not say who has made it")
     shutil.unpack_archive(made[0], t / "seen")
     notices = (t / "seen" / rest / "LICENCES.txt").read_text(encoding="utf-8")
-    check(all(w in notices for w in ("Sam Lantinga", "Sean Barrett", "Project Nayuki", "C-Indie Engine authors")), "the notices are those of what goes inside")
+    check(all(w in notices for w in ("Sam Lantinga", "Sean Barrett", "Behdad Esfahbod", "Project Nayuki", "C-Indie Engine authors")), "the notices are those of what goes inside")
     check("opens in a clean folder" in said, "it is opened before giving it")
 
     code, said = run(ENGINE, "--built", mcp.build_folder(ENGINE, False) / "examples/moving/moving", "--to", t / "dist4")

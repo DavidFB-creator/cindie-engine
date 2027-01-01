@@ -512,9 +512,19 @@ static Prompt read_prompt(const char *text, size_t length, char *key, size_t roo
     return *control < CONTROLS_MOST ? PROMPT_OK : PROMPT_COUNT;
 }
 
+/** @brief Draws the button that is written between braces. How wide it is. */
+static float one_button(Prompt what, const char *key, int control, float x, float center_y, float icon, Color color) {
+    return control < CONTROLS_MOST ? control_draw(control, x, center_y, icon, color)
+                                   : prompt_draw(what, key[0] ? key : NULL, x, center_y, icon, color);
+}
+
 /** @brief Goes along the text, drawing it or only measuring it. How wide it is. */
 static float go_along(Font font, float size, float x, float center_y, Color color, const char *text, bool measures) {
-    float from = x, icon = size * 1.5f;
+    float icon = size * 1.5f;
+    bool right =
+        text_from_right(text) && !measures; // then the first thing goes at the end, and each one before the last
+    x += right ? go_along(font, size, 0, 0, color, text, true) : 0;
+    const float from = x;
     while (*text) {
         const char *open = SDL_strchr(text, '{'), *close = open ? SDL_strchr(open, '}') : NULL;
         char part[256], key[16];
@@ -527,20 +537,25 @@ static float go_along(Font font, float size, float x, float center_y, Color colo
         SDL_strlcpy(part, text, SDL_min(n + 1, sizeof part));
         if (part[0]) {
             if (!measures) {
-                text_draw(font, size, 0, x, center_y, ALIGN_LEFT, color, part);
+                text_draw(font, size, 0, x, center_y, right ? ALIGN_RIGHT : ALIGN_LEFT, color, part);
             }
-            x += text_width(font, size, 0, part);
+            x += text_width(font, size, 0, part) * (right ? -1 : 1);
         }
         text += n;
         if (what < PROMPT_COUNT) {
-            only_measures = measures;
-            x += control < CONTROLS_MOST ? control_draw(control, x, center_y, icon, color)
-                                         : prompt_draw(what, key[0] ? key : NULL, x, center_y, icon, color);
+            only_measures = measures || right;
+            float wide = one_button(what, key, control, x, center_y, icon, color);
             only_measures = false;
+            if (right) {
+                x -= wide;
+                one_button(what, key, control, x, center_y, icon, color);
+            } else {
+                x += wide;
+            }
             text = close + 1;
         }
     }
-    return x - from;
+    return right ? from - x : x - from;
 }
 
 /** @brief Writes a text with buttons inside. */
