@@ -76,6 +76,7 @@ Tools say what can be done. Skills say how to do it well. They are texts that an
 | [`online`](../skills/online/SKILL.md) | playing with others, and a server of one's own | |
 | [`physics`](../skills/physics/SKILL.md) | what falls, piles up, rolls or breaks on its own, and what to do when it goes wrong | |
 | [`space`](../skills/space/SKILL.md) | games in 3D, or with a piece in 3D: the camera, the light, and that it does not look like a test | |
+| [`economy`](../skills/economy/SKILL.md) | money, shops, prices, recipes, and what is risked | `economy.py` says in which run each thing is bought, and if money can be made from nothing |
 | [`playtest`](../skills/playtest/SKILL.md) | finding what is wrong, and tests | `bot.py` plays on its own |
 | [`clean-code`](../skills/clean-code/SKILL.md) | keeping it easy to change: nothing written twice | |
 

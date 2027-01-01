@@ -35,6 +35,7 @@ Do 4 to 6 in small steps, and after each one: `build`, `play`, look at the pictu
 | effects and music | `sound` |
 | playing with others, from another computer | `online` |
 | what falls, piles up, rolls or breaks on its own | `physics` |
+| coins that are spent, shops, prices, recipes | `economy` |
 | it has depth: 3D | `space` |
 | finding what is wrong, bots, tests | `playtest` |
 | it grows, or something is written twice | `clean-code` |

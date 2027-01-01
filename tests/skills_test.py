@@ -86,6 +86,23 @@ with tempfile.TemporaryDirectory() as t:
     wrong, says = runs(planner, t)
     check(wrong == 1 and "Will not have" in says and "make the toy" in says, "without the toy, or without leaving anything out, it is not ready")
 
+prices, said = ENGINE / "skills/economy/scripts/economy.py", (ENGINE / "skills/economy/SKILL.md").read_text(encoding="utf-8")
+with tempfile.TemporaryDirectory() as t:
+    one = pathlib.Path(t) / "economy.txt"
+
+    def priced(text):
+        one.write_text(text, encoding="utf-8")
+        return runs(prices, one)
+
+    example = re.search(r"```\n(income.*?)```", said, re.S)[1]
+    check(priced(example)[0] == 0, "the prices of the example of economy are good")
+    check("money from nothing" in priced(example.replace("2 shard", "8 shard"))[1], "what makes money from nothing is found")
+    check("from nothing" in priced("income a 50\nbuy b 50\nagain c 9 1.2\nturn 10 money 1 apple\nturn 1 apple 12 money\n")[1], "also buying and selling")
+    wrong, says = priced("income a 10 90\ncost rent 40\nbuy hat 60\nagain c 9 1.2\n")
+    check(wrong == 1 and "who plays badly runs out of money in run 1" in says and "never" in says, "and so is who gets stuck")
+    check("nothing to spend on" in priced("income a 50\nbuy b 50\n")[1], "and when there is nothing left to want")
+    check(all("is not understood" in priced(bad)[1] and "Traceback" not in priced(bad)[1] for bad in ("income a", "buy x nan", "income a 1 every 0", "gives a 3")), "a line that is wrong is said, with its number")
+
 checker, cave = ENGINE / "skills/level-design/scripts/check_map.py", ENGINE / "examples/caves/assets/maps/cave.txt"
 check(runs(checker, cave)[0] == 0, "the map of the caves can be finished")
 with tempfile.TemporaryDirectory() as t:

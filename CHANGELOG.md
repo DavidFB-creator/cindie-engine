@@ -33,6 +33,7 @@
 - The programs of Windows say their name and their version in their properties.
 - Any language: a game has those of its files in `assets/lang`, of 31 that are known. The screens of the engine speak thirteen. Letters that the typefaces of the game do not have come from the computer, and Chinese and Japanese are cut in lines as they have to be. `language_next()`, to go from one to the next.
 - On a Mac, with Metal. Its shaders come from the same files as the others, and all the tests also run there. A game is packaged as an `.app`, for those of Apple and those of Intel.
+- A skill for the money of a game, `economy`: what gives it, what takes it, shops and recipes. Its script plays with the prices, and finds who gets stuck and what makes money from nothing.
 - 3D: the `space` module, only for the games that ask for it. Shapes, hills and models in `.obj`, a sun with shadows, lamps and fog, in an image over which everything else is drawn as always. A new example, `bay`, and the skill `space`.
 - Physics: the `physics` module, with Box2D 3.2, only for the games that ask for it. Things that fall, roll, hang and break, vehicles, and carrying things with the mouse. The same steps end the same in all systems. A new example, `moving`, and a new skill, `physics`.
 - With each picture, agents are also told if a text says a key by its name instead of drawing it.
