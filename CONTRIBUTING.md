@@ -24,8 +24,9 @@ Then:
 1. Read [AGENTS.md](AGENTS.md): it is one page, and it has the rules of the code. They are the same for everybody.
 2. Make one change in each pull request.
 3. Run `bash tools/format.sh`. It needs [uv](https://docs.astral.sh/uv/).
-4. If it can be seen, add a picture. If it is a rule or a file that is read, add a test in `tests/`.
-5. Push your branch and open the pull request against `main`.
+4. If a document says something that is not true any more, change it too, though it is not about your change.
+5. If it can be seen, add a picture. If it is a rule or a file that is read, add a test in `tests/`.
+6. Push your branch and open the pull request against `main`.
 
 `main` is protected: everything goes in through a pull request, with the builds of Windows, Linux and Mac in green.
 

@@ -85,7 +85,7 @@ void image_draw_part(Image image, Rect part, Rect area, ImageStyle style);
  * @param image which one
  * @param area where all of it would go
  * @param from the place
- * @param edge how far is seen from there, one after the other around it
+ * @param edge how far is seen from there, one after the other around it; the first one again at the end, if it goes all the way round
  * @param much how much of it is seen towards each of them, from 0 to 1; NULL for all
  * @param count how many
  * @param style as in image_draw_as(), but without tilting it
