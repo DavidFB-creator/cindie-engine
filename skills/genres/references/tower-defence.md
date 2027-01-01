@@ -1,4 +1,4 @@
-# Towers
+# Towers, or tower defense
 
 **The loop:** see who is getting through and where, and spend: a new one, a better one, or wait.
 **What it promises:** you think, and what you built does it in front of you.

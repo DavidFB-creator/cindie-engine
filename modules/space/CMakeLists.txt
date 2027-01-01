@@ -16,7 +16,7 @@ if(WIN32)
       list(APPEND MORE /D PIXELS)
     endif()
     add_custom_command(OUTPUT ${OUT}/${NAME}.h
-      COMMAND ${FXC} /nologo /O3 /T ${KIND}_5_1 /E ${KIND}_main ${MORE} /Vn ${NAME} /Fh ${OUT}/${NAME}.h ${CMAKE_CURRENT_SOURCE_DIR}/shaders/space.hlsl
+      COMMAND ${FXC} /nologo /WX /O3 /T ${KIND}_5_1 /E ${KIND}_main ${MORE} /Vn ${NAME} /Fh ${OUT}/${NAME}.h ${CMAKE_CURRENT_SOURCE_DIR}/shaders/space.hlsl
       DEPENDS ${SPACE_SHADERS} VERBATIM)
     list(APPEND SPACE_MADE ${OUT}/${NAME}.h)
   endforeach()

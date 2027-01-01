@@ -84,7 +84,7 @@ def main():
         sys.exit(str(wrong))
     count, part, when = worst(films)
     if count > MOST:
-        print(f"BAD {count} flashes in a second, {when / 60:.1f} s after beginning to look, around {(part % ACROSS + 0.5) * 1280 / ACROSS:.0f}, {(part // ACROSS + 0.5) * 720 / DOWN:.0f}. {MOST} at most: one each 0.34 s")
+        print(f"BAD {count} flashes in a second, {when / 60:.1f} s after beginning to look, around {(part % ACROSS + 0.5) * 1280 / ACROSS:.0f}, {(part // ACROSS + 0.5) * 720 / DOWN:.0f}. {MOST} at most: one each 0.34 s. A screen that shakes a lot over strong contrasts counts too")
     else:
         print(f"ok  {count} flashes in the worst second. Is it the worst moment of the game?")
     return count > MOST

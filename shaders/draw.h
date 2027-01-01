@@ -20,15 +20,16 @@ float crossed(float u_x, float u_y, float at_x, float at_y) {
 // Where to read a drawing whose pixels are seen as squares. They are all equally wide at any size: if one ends in the middle of a pixel of the
 // screen, that one is a mixture of both. Without this, some would be 4 wide and others 5. And never out of its part of the texture.
 vec2 squared(vec2 p, vec2 at) {
-    if (rest.z < 0.5) {
-        return p;
+    vec2 read = p;
+    if (rest.z > 0.5) {
+        vec2 right = dFdx(p), down = dFdy(p), at_right = dFdx(at), at_down = dFdy(at);
+        vec2 wide = (abs(right) + abs(down)) * rest.zw, all = vec2(crossed(right.x, down.x, at_right.x, at_down.x), crossed(right.y, down.y, at_right.y, at_down.y));
+        vec2 from = p - at * all, low = min(from, from + all) * rest.zw + 0.5, high = max(from, from + all) * rest.zw - 0.5;
+        vec2 place = p * rest.zw, seam = floor(place + 0.5);
+        place = seam + clamp((place - seam) / max(wide, vec2(0.00001, 0.00001)), vec2(-0.5, -0.5), vec2(0.5, 0.5));
+        read = clamp(place, low, max(high, low)) / rest.zw;
     }
-    vec2 right = dFdx(p), down = dFdy(p), at_right = dFdx(at), at_down = dFdy(at);
-    vec2 wide = (abs(right) + abs(down)) * rest.zw, all = vec2(crossed(right.x, down.x, at_right.x, at_down.x), crossed(right.y, down.y, at_right.y, at_down.y));
-    vec2 from = p - at * all, low = min(from, from + all) * rest.zw + 0.5, high = max(from, from + all) * rest.zw - 0.5;
-    vec2 place = p * rest.zw, seam = floor(place + 0.5);
-    place = seam + clamp((place - seam) / max(wide, vec2(0.00001, 0.00001)), vec2(-0.5, -0.5), vec2(0.5, 0.5));
-    return clamp(place, low, max(high, low)) / rest.zw;
+    return read;
 }
 
 // the same for the effects that look around: the middle of the pixel in which it is

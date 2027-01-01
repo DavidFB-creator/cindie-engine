@@ -24,6 +24,7 @@
   - `meet` stopped answering while it was flooded, and passed on addresses that could be of anybody;
   - on the phones, a new sentence took the stick out of the hand, two tabs threw each other out, a late tap counted for the next question, and a name with broken letters disconnected all of them.
 - Eight new skills: `enemies`, `camera`, `generation`, `teaching`, `accessibility`, `animation`, `writing` and `releasing`, with where each thing comes from. Three scripts: one counts the flashes of a game, another says if its colours can be told apart, and another looks at its languages. Seven of those that there were have been gone over with what has been published.
+- `tap`, for agents: a short press, of `ok` or of a control. Small models left `ok` held without noticing.
 - In pixel art, all the pixels are equally wide at any size. Before, at 1080 lines and 3 units, some were 4 wide and others 5.
 - `TileBody.slips`: a head that only hits a corner goes round it.
 - Two seeds that are near, such as 1 and 2, have nothing to do with each other. Before, two lists made with them went in pairs. So the same seed now gives something else than before.
@@ -42,6 +43,7 @@
 - Arabic, Hebrew, Hindi, Thai and others: letters that join, pile up or go from right to left, with numbers and names in the middle, in any text. They are put in their place by HarfBuzz, which makes each game half a megabyte bigger.
 - On a Mac, with Metal. Its shaders come from the same files as the others, and all the tests also run there. A game is packaged as an `.app`, for those of Apple and those of Intel.
 - The kinds of games are now 35, and each one says what the best ones do, its first numbers, how it grows and how to check it, with where each thing comes from. Among the new ones: metroidvania, hordes, fighting, stealth, tactics, role playing, farms, factories, horror and detectives.
+- The kinds of games are also found by the names that people give them, such as *tower defense* or *tycoon*.
 - A bot can play with the mistakes of a person, `Person` in the skill `playtest`, and so say how hard each place is.
 - A skill for the money of a game, `economy`: what gives it, what takes it, shops and recipes. Its script plays with the prices, and finds who gets stuck and what makes money from nothing.
 - 3D: the `space` module, only for the games that ask for it. Shapes, hills and models in `.obj`, a sun with shadows, lamps and fog, in an image over which everything else is drawn as always. A new example, `bay`, and the skill `space`.

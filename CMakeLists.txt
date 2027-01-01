@@ -29,7 +29,7 @@ if(WIN32)
   find_program(FXC fxc PATHS ${KITS} REQUIRED)
   function(engine_shader NAME KIND FILE)
     add_custom_command(OUTPUT ${GEN}/${NAME}.h
-      COMMAND ${FXC} /nologo /O3 /T ${KIND}_5_1 /E ${KIND}_main /Vn ${NAME} /Fh ${GEN}/${NAME}.h ${ENGINE_DIR}/shaders/${FILE}
+      COMMAND ${FXC} /nologo /WX /O3 /T ${KIND}_5_1 /E ${KIND}_main /Vn ${NAME} /Fh ${GEN}/${NAME}.h ${ENGINE_DIR}/shaders/${FILE}
       DEPENDS ${SHADER_FILES} VERBATIM)
     set(MADE ${MADE} ${GEN}/${NAME}.h PARENT_SCOPE)
   endfunction()

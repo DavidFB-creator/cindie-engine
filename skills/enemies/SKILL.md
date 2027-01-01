@@ -61,10 +61,22 @@ case RECOVER: // cannot turn: it is the moment of the player
 
 **How long it has to warn is a sum:** 0.5 s to understand it, and the way out divided by how fast the hero goes. To leave 100 units at 330 a second, 0.3 s more.
 
+## They do not appear on top of anybody
+
+What appears is an attack too. A small model made a game with this page where every blow warned, and even so **half of its waves came out within reach of the player**, one of them on top.
+
+```c
+Vec2 at = PLACES[i];
+for (int k = 0; k < PLACE_COUNT && distance(at, hero) < REACH + 150; k++) { at = PLACES[(i + k) % PLACE_COUNT]; }
+mark(at, .8f); // something that grows on the floor, with its sound. It is born after that, and its first mood is NOTICE
+```
+
+Better still: they come in walking from a door, or wake up where they already were.
+
 ## When there are many
 
 - **They ask for permission to attack.** There are a few turns, and the nearest one asks first. Whoever gets none waits around, out of reach, each one at its own angle. It looks as if they thought, and the player sees who is dangerous.
-- **Nobody attacks from out of the screen.** If it must, a mark on the edge and a sound, before.
+- **Nobody attacks from out of the screen**, and the screen is not square: upwards and downwards only 360 units are seen, and 640 to the sides. One that shoots from 520 away does it without being seen. Ask for it before giving a turn; if it must, a mark on the edge and a sound, before.
 - A big one costs more: in *Kingdoms of Amalur*, room for 12, where a soldier takes 4 and a troll 8. **To make it harder, make more room,** and not enemies with more life.
 - They push each other apart. Each one has a different start for its clock, or they all move in step.
 - The same rule with another aim is already another enemy: in *Pac-Man*, one goes where you are, another one four tiles ahead, and they surround you without talking to each other.
@@ -86,13 +98,14 @@ at half of its life: it ends what it was doing, its shots go away, it shows itse
 
 - Each part changes **what one does**, and not only how fast. If it lasts five minutes and is always the same, give it less life.
 - The last part is neither the longest nor the hardest: people get there with little life. It is a rule of the makers of *Cuphead*, who also show how far one got.
-- Going back to it takes less than five seconds.
+- **Losing against it goes back to its door,** in less than five seconds, and not to the start of the game. Minutes that are already known, before each try, are what makes people leave. Keep where they were with `save_write()`, or at least until the game is closed.
+- When it cannot be hurt, hitting it sounds and looks like it: a dull blow, and a bit that bounces off. And it is seen when it can be.
 
 ## Check it
 
 - **The table:** does each attack warn for 0.5 s and its way out?
 - **Three bots** of `playtest`: one never dodges, and has to lose; `Person()` nearly always wins; `Person(good=False)` beats the first ones.
-- **A hundred fights:** how many attacked at once, at most; attacks begun out of the screen, none; how often each attack of the boss came out, and how long it lasted.
+- **A hundred fights:** how many attacked at once, at most; attacks begun out of the screen, none; how far the nearest one appeared, never within reach; how often each attack of the boss came out, and how long it lasted.
 - **A picture of each warning, in black and small:** is it known which attack it is?
 
 Only a person knows why they think that they died. Ask exactly that.

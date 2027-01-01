@@ -110,7 +110,7 @@ def talks(says):
 
 
 def highest(*do):
-    use("play", do=["do begin", "wait 0.5", *do], see=False)
+    use("play", do=["let go", "do begin", "wait 0.5", *do], see=False)  # what the one before held is let go
     top = 1e9
     for _ in range(12):
         top = min(top, caves("step 3")["hero.y"])
@@ -120,6 +120,7 @@ def highest(*do):
 check(talks("[print('x = 3.') for _ in range(5000)]") == [0, 1, 2, 3], "a game that writes a lot does not mix up its answers")
 check(talks("[print(i, [i], {}) or print(i) or print('{}') for i in range(9)]") == [0, 1, 2, 3], "nor one that writes numbers")
 check(highest("ok", "step 3", "let go") > highest("ok") + 60, "a short touch is a short jump")
+check(abs(highest("tap", "step 2") - highest("ok", "step 1", "let go")) < 12 and abs(highest("tap jump", "step 2") - highest("tap", "step 2")) < 2, "and tap does both things")
 check(abs(highest("control jump") - highest("ok")) < 2, "a control is used by its name")
 use("play", do=["do begin", "wait 0.5"], see=False)
 use("change", values={"hero.x": 1200, "hero.y": 500}, see=False)
