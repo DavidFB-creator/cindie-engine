@@ -42,7 +42,7 @@ Maps are told to the game in Game.on_change.
 6. When something works, save_test turns what you have just played into a test, and run_tests plays all of them again: do it after each \
 change, and you will know at once if you have broken something.
 7. There is a skill for each part of the work, with what makes a game good and scripts that help: read_docs with make-game before starting \
-one, which begins by planning it with plan-game, and then genres, art-direction, pixel-art, game-ui, level-design, game-feel, sound, online, physics, space, playtest or \
+one, which begins by planning it with plan-game, and then genres, art-direction, pixel-art, game-ui, level-design, game-feel, sound, online, physics, space, economy, playtest or \
 clean-code when you get there.
 8. When you want the opinion of a person, start with shown: true opens a window for them. Tell them what to look at.
 
@@ -575,7 +575,7 @@ TOOLS = {
     "run_tests": (run_tests, "Plays all the tests of a game again, and says what is not as it was. Do it after each change.", {"folder": FOLDER}, ["folder"]),
     "stop": (stop, "Closes the game.", {}, []),
     "package": (package, "Leaves a game ready to be given to anybody, in its folder dist: a .zip on Windows, a .tar.gz on Linux or an .app in a .zip on a Mac, with only what is needed to play and the notices of its licences. Then it opens it in a clean folder, to see that it works. It takes a few minutes. With android, it leaves an .apk instead, and with phone, it also installs it and opens it in the one that is plugged in; both need Android Studio. With iphone, only on a Mac, it leaves an .ipa that has to be signed by whoever has an account of Apple. With github, it builds nothing: it writes the instructions for GitHub to build it for the three systems each time that a version is tagged. Giving it to anybody, or uploading it, is for whoever you work with to decide.", {"folder": FOLDER, "github": {**YES_NO, "description": "Only the instructions for GitHub"}, "android": YES_NO, "phone": YES_NO, "iphone": YES_NO}, ["folder"]),
-    "read_docs": (read_docs, "The documentation: guide, rules, readme, example (the smallest game), whole games to learn from (ghost, platforms, neon, cards, interface, menus, tag, floe, museum, moving, bay), a skill (make-game, plan-game, genres, art-direction, pixel-art, game-ui, level-design, game-feel, sound, online, physics, space, playtest, clean-code), a page of a skill (genres/cards), the name of a header, such as gfx, images, audio, ui or door, the name of a function or a type, such as draw_rect or ImageStyle, or any word to look for it.", {"about": TEXT}, []),
+    "read_docs": (read_docs, "The documentation: guide, rules, readme, example (the smallest game), whole games to learn from (ghost, platforms, neon, cards, interface, menus, tag, floe, museum, moving, bay), a skill (make-game, plan-game, genres, art-direction, pixel-art, game-ui, level-design, game-feel, sound, online, physics, space, economy, playtest, clean-code), a page of a skill (genres/cards), the name of a header, such as gfx, images, audio, ui or door, the name of a function or a type, such as draw_rect or ImageStyle, or any word to look for it.", {"about": TEXT}, []),
 }  # fmt: skip
 ONLY_READS = {"listen", "read_docs"}
 

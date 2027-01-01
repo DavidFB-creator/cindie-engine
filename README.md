@@ -36,7 +36,7 @@ In Claude Code:
 /plugin install cindie --marketplace DavidFB-creator/cindie-engine
 ```
 
-[For any other agent](docs/agents.md). It brings a server with which it builds and plays, and [fourteen skills](skills) with what we have learnt about making games: from planning one before writing a line, to finding out why it is not fun yet.
+[For any other agent](docs/agents.md). It brings a server with which it builds and plays, and [fifteen skills](skills) with what we have learnt about making games: from planning one before writing a line, to finding out why it is not fun yet.
 
 ## Start
 
