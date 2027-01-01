@@ -1,6 +1,6 @@
 ---
 name: genres
-description: What each of 35 kinds of game needs to be good - its loop, what the best ones do, the first numbers, how it grows, its usual mistakes and how to check it with a bot - and which parts of C-Indie Engine to build it with. From platforms, metroidvania, hordes and fighting to puzzles, cards, role playing, farms, factories, horror, racing, rhythm, stories and games for several people. Use it when starting a game, when it is not clear what kind of game an idea is, or when one works but is not fun yet.
+description: What each of 36 kinds of game needs to be good - its loop, first numbers, how it grows, usual mistakes and how to check it. From platformers, roguelites and tower defense to RPGs, farming, rhythm, puzzles and party games. Use it at the start, when somebody names a kind of game, or when a game works and is boring.
 license: MIT
 ---
 
@@ -10,7 +10,7 @@ Find yours, by what it is about or by the name that people give it, which is in 
 
 **With the hands**
 
-| The game is about | Page | Looks most like it |
+| The game is about | Page | Code to learn from |
 |---|---|---|
 | jumping and not falling — *platformer, precision platformer, Mario* | `references/platforms.md` | `examples/caves` |
 | one world that opens as you grow — *metroidvania, search action* | `references/metroidvania.md` | `examples/caves` |
@@ -28,7 +28,7 @@ Find yours, by what it is about or by the name that people give it, which is in 
 
 **With the head**
 
-| The game is about | Page | Looks most like it |
+| The game is about | Page | Code to learn from |
 |---|---|---|
 | thinking without hurry, with few rules — *puzzle, sokoban, logic puzzle* | `references/puzzle.md` | |
 | pieces that fall, match or join — *match-3, falling blocks, tetris-like, merge, bubble shooter* | `references/matching.md` | |
@@ -42,9 +42,10 @@ Find yours, by what it is about or by the name that people give it, which is in 
 
 **To live in it**
 
-| The game is about | Page | Looks most like it |
+| The game is about | Page | Code to learn from |
 |---|---|---|
-| a hero who grows, fighting by turns — *RPG, JRPG, turn-based RPG, monster taming* | `references/rpg.md` | `examples/interface`, for its bag |
+| a hero who grows, fighting by turns — *RPG, JRPG, turn-based RPG, monster taming* | `references/rpg.md`, and which kind of battle, `references/turn-battles.md` | `examples/interface`, for its bag |
+| friends by day and fights by night, with a calendar — *persona-like, social sim RPG, dating RPG, school RPG, shop and dungeon* | `references/calendar-rpg.md` | |
 | getting things, building, and the night — *survival, crafting, base building* | `references/survival.md` | |
 | a farm, neighbours, being quiet — *farming sim, cosy game, life sim* | `references/farming.md` | |
 | a shop, a park, a city — *tycoon, city builder, management, simulation, shop* | `references/management.md` | |
@@ -57,7 +58,7 @@ Find yours, by what it is about or by the name that people give it, which is in 
 
 **With others**
 
-| The game is about | Page | Looks most like it |
+| The game is about | Page | Code to learn from |
 |---|---|---|
 | several people in front of one screen — *party game, local co-op, couch co-op, minigames, local multiplayer* | `references/together.md` | `examples/floe` |
 | lying, drawing, guessing — *social deduction, werewolf, party quiz, drawing game* | `references/social.md` | `examples/floe` |

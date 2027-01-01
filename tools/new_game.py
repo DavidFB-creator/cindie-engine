@@ -55,7 +55,13 @@ presets.pop("testPresets", None)
 (to / "CMakePresets.json").write_text(json.dumps(presets, indent=2) + "\n", encoding="utf-8", newline="\n")
 for f in (".gitignore", ".gitattributes", ".clang-format", ".editorconfig"):
     shutil.copy(ENGINE / f, to / f)
-skills = "\n".join(f"| {p.parent.name} | `{engine}/skills/{p.parent.name}/SKILL.md` |" for p in sorted((ENGINE / "skills").glob("*/SKILL.md")))
+def when(skill):
+    """When a skill has to be read, as its own description says it."""
+    says = re.search(r"(?m)^description: .*?Use it (.+?)\.(?: [A-Z]|$)", skill.read_text(encoding="utf-8"))
+    return says[1][0].upper() + says[1][1:]
+
+
+skills = "\n".join(f"| {when(p)} | `{engine}/skills/{p.parent.name}/SKILL.md` |" for p in sorted((ENGINE / "skills").glob("*/SKILL.md")))
 (to / "AGENTS.md").write_text(f"""# {name}
 
 A game made with C-Indie Engine, which is in `{engine}`. The game is in `main.c`, and its files in `assets`.
@@ -65,9 +71,9 @@ A game made with C-Indie Engine, which is in `{engine}`. The game is in `main.c`
 - Do not change the engine from here. What only this game needs goes in this folder.
 - To build it, play it and look at it, there is an MCP server: `{engine}/docs/agents.md`.
 
-Before each part of the work, read its skill:
+Look at the game first, and then read the skill of what comes next. One or two at a time, and not all of them:
 
-| For | Read |
+| | Read |
 |---|---|
 {skills}
 """, encoding="utf-8", newline="\n")

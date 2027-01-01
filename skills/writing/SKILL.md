@@ -1,7 +1,8 @@
 ---
 name: writing
-description: Writes the words of a game made with C-Indie Engine - its name, buttons, hints, dialogues, what people shout, descriptions, endings and errors - so that they are short, sound like somebody and can be translated, and checks the languages with a script. Use it for any text that players read, when a game sounds as if a machine had written it, when everybody talks the same, or before translating it.
+description: The words of a game - names, buttons, dialogues, errors, objectives, jokes and translations. A script says what is missing in each language. Use it when writing any text that is seen, when it sounds like a machine, or before translating.
 license: MIT
+compatibility: Its scripts need Python 3.10 or later, and nothing else
 ---
 
 # The words of a game
@@ -85,4 +86,4 @@ Whether it is funny, only people know. Tell it to somebody, and do not explain i
 
 From: [how Portal was written](https://www.gamedeveloper.com/business/still-alive-kim-swift-and-erik-wolpaw-talk-portal), [the eight words of Plants vs. Zombies](https://gamedeveloper.com/design/gdc-2012-10-tutorial-tips-from-i-plants-vs-zombies-i-creator-george-fan), [the rules of Left 4 Dead 2](https://emshort.blog/2012/03/16/gdc-2012-talk-on-dynamic-dialogue/), [Hades](https://gamedeveloper.com/design/how-supergiant-weaves-narrative-rewards-into-i-hades-i-cycle-of-perpetual-death), [Disco Elysium](https://gamedeveloper.com/business/understanding-the-meaningless-micro-reactive-and-marvellous-writing-of-i-disco-elysium-i-), [how much longer texts get](https://www.w3.org/International/articles/article-text-size) and [why not to put pieces together](https://www.w3.org/International/articles/composite-messages/), and [the plane](https://legendsoflocalization.com/articles/localizing-skies-of-fury-dx/). How long a line stays and how many are shouted are ours.
 
-Also: `game-ui`, `teaching`, `releasing` for the page of a shop.
+Also: `game-ui`, `tutorial-and-difficulty`, `releasing` for the page of a shop.

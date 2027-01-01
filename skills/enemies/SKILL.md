@@ -1,6 +1,6 @@
 ---
 name: enemies
-description: Designs the enemies and bosses of a game made with C-Indie Engine - what each one asks of the player, how it warns before it hurts, how many attack at once, how a boss chooses what to do, and how to check with bots that it is fair. Use it when a game needs something that acts against the player, or when enemies are stupid, unfair, all the same, come all at once, or a boss is long and boring.
+description: Enemies and bosses that are different to fight, warn before they hit, and do not crowd - what each one asks, their states, attack turns, numbers and phases. Use it when adding an enemy or a boss, or when fights are unfair, all the same or just long. Not for their movement (animation).
 license: MIT
 ---
 
@@ -52,14 +52,15 @@ case RECOVER: // cannot turn: it is the moment of the player
 | | Start from |
 |---|---|
 | it warns, the first time that it is seen | 0.8 s |
-| it warns, once it is known | 0.4 to 0.6 s, and never under 0.34 |
+| it warns, the first times that it is seen | 0.5 s to understand it, and the way out: see below |
+| it warns, once it is known | the same way out, and from 0.34 to 0.4 s to react |
 | it recovers | one blow of the player, and 0.3 s more |
 | it sees, and it forgets | 200 and 260 units |
 | attacking at once | 1 from near and 1 from far; when it is hard, 2 and 2 |
 | a first boss | 3 attacks, and one more in its second part |
 | the same attack in a row | 2 at most |
 
-**How long it has to warn is a sum:** 0.5 s to understand it, and the way out divided by how fast the hero goes. To leave 100 units at 330 a second, 0.3 s more.
+**How long it has to warn is a sum:** the time to understand it, and the way out divided by how fast the hero goes. To leave 100 units at 330 a second takes 0.3 s: 0.8 s in all the first times, and never less than 0.65 after, when it is known.
 
 ## They do not appear on top of anybody
 
@@ -103,7 +104,7 @@ at half of its life: it ends what it was doing, its shots go away, it shows itse
 
 ## Check it
 
-- **The table:** does each attack warn for 0.5 s and its way out?
+- **The table:** does each attack warn for 0.5 s and its way out the first times, and for 0.34 and its way out after?
 - **Three bots** of `playtest`: one never dodges, and has to lose; `Person()` nearly always wins; `Person(good=False)` beats the first ones.
 - **A hundred fights:** how many attacked at once, at most; attacks begun out of the screen, none; how far the nearest one appeared, never within reach; how often each attack of the boss came out, and how long it lasted.
 - **A picture of each warning, in black and small:** is it known which attack it is?

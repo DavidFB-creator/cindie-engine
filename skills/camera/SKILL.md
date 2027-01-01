@@ -1,6 +1,6 @@
 ---
 name: camera
-description: Makes the camera of a 2D game with C-Indie Engine show what has to be seen - following somebody, looking ahead, falling, rooms, bosses, several players, shaking and zooming - without making anybody dizzy, and checks it with numbers. Use it when a world is bigger than the screen, when people run into things that they could not see, or when the picture rocks, trembles, is late or makes somebody feel ill.
+description: How the camera follows, what it shows ahead, how far it is, and how it moves between places. Use it when a map is bigger than the screen, when one dies to something that was not seen, when somebody gets dizzy, or with two players on one screen. Not for cameras in 3D (scenes-3d).
 license: MIT
 ---
 

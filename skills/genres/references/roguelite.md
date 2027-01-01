@@ -59,6 +59,6 @@ One region, 12 rooms, 8 prizes, a boss, and **nothing that is kept**. **Does som
 
 Look at the minute that goes from dying to the next door in *Hades*.
 
-Also: `generation`, `level-design`, `economy`, `playtest`.
+Also: `random-levels`, `level-design`, `economy`, `playtest`.
 
 From: [how Spelunky makes its levels](https://tinysubversions.com/spelunkyGen/), [how Dead Cells does](https://deepnight.net/tutorial/the-level-design-of-dead-cells-a-hybrid-approach/), by its author, and [dying in Hades](https://gamedeveloper.com/design/how-supergiant-weaves-narrative-rewards-into-i-hades-i-cycle-of-perpetual-death).

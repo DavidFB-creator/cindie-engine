@@ -70,7 +70,7 @@ for path in documents:
     lost += [f"{path.relative_to(ENGINE).as_posix()} speaks of {f}" for f in set(re.findall(r"`((?:src|tests|tools|art|shaders)/[\w/]+\.\w+)`", text)) if not (ENGINE / f).exists() and f != "art/draw.py"]  # that one is of the game
 check(lost, "what they name exists")
 
-kinds = len(list((ENGINE / "skills/genres/references").glob("*.md")))
+kinds = len(list((ENGINE / "skills/genres/references").glob("*.md"))) - 1  # turn-battles is not a kind, but for several of them
 check([f"{path.name}: {number} kinds, and there are {kinds}" for path in documents if path.name != "CHANGELOG.md" for number in re.findall(r"(\d+) kinds of game", path.read_text(encoding="utf-8")) if int(number) != kinds], "the numbers are right")
 check([] if "## " in changes and len(changes.split("## ")[1]) > 40 else ["it is empty"], "the changelog says what is new")
 sys.exit(bool(bad))

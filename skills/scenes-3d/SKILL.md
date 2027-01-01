@@ -1,6 +1,6 @@
 ---
-name: space
-description: Makes games in 3D, or with a piece in 3D, with C-Indie Engine and its space module - shapes made with code, models in .obj, a sun with shadows, lamps, fog, cameras that follow, and choosing things with the mouse. Use it when a game needs depth, when somebody asks for 3D, or when a scene looks flat, dark, empty or like a sample of grey boxes.
+name: scenes-3d
+description: Games in 3D, or a piece in 3D inside a game in 2D, with the space module - shapes, models, camera, sun, lamps and fog. Use it when somebody asks for 3D, low poly, a first-person view or a scene that turns, or when it looks grey and like a test.
 license: MIT
 ---
 

@@ -7,6 +7,7 @@ It speaks through standard input and output, as MCP says, and needs nothing but 
 Everything runs on this computer, with what whoever starts it can do. It opens no port, and sends nothing anywhere.
 """
 import base64
+import hashlib
 import json
 import os
 import pathlib
@@ -28,6 +29,8 @@ ENGINE = pathlib.Path(__file__).resolve().parent.parent
 PRESET = "default" if os.name == "nt" else "mac" if sys.platform == "darwin" else "linux"
 LONG = 20000  # letters: the most that is answered at once
 HEARD_S = 10  # how much of what has been heard is sent, from the end
+SHORT_DRAWING, MOSTLY_DRAWS = 8, 0.44  # from how many lines, and how many of its orders, a function of an example is only a drawing
+SAME_PIECES, SAME_COLORS = 3, 4  # from which a game looks like an example. Of six games made by agents, one had 10 and 11, and the rest none
 PATIENCE_S = 45  # the most that a tool takes to answer while something is being built
 HOW = """C-Indie Engine is a small 2D game engine in C. A game is a folder with a main.c, which has a function that is called once per picture.
 
@@ -44,7 +47,7 @@ Maps are told to the game in Game.on_change.
 change, and you will know at once if you have broken something.
 7. There is a skill for each part of the work, with what makes a game good and scripts that help: read_docs with make-game before starting \
 one, which begins by planning it with plan-game, and then genres, art-direction, pixel-art, animation, game-ui, writing, level-design, \
-generation, enemies, camera, teaching, game-feel, sound, online, physics, space, economy, accessibility, playtest, clean-code or releasing \
+random-levels, enemies, camera, tutorial-and-difficulty, game-feel, sound, online, physics, scenes-3d, economy, accessibility, playtest, clean-code or releasing \
 when you get there.
 8. When you want the opinion of a person, start with shown: true opens a window for them. Tell them what to look at.
 
@@ -280,17 +283,57 @@ def new_game(folder, name, letters):
     return [says.strip() + "\nIts code is in main.c, and its files in assets. It is only a circle that moves: what kind of game it is, and how it looks, is up to you.\nPLAN.md is already there with its gaps: it is part of the game, and it is filled in before writing its code, as plan-game says (read_docs). build tells you what is missing in it.\nNext: build, which takes a while the first time, and the three ideas of the plan in the meantime."]
 
 
+def colors_in(files):
+    return {c.upper() for f in files for c in re.findall(r"0x([0-9A-Fa-f]{6})\b", f.read_text(encoding="utf-8", errors="replace"))}
+
+
+BY_HEART = {"FFD166", "FF6B6B", "4ECDC4", "E76F51", "2A9D8F", "1A1A2E", "06D6A0", "EF476F", "118AB2", "073B4C", "F4A261", "E9C46A", "264653"}  # the colours that come out of any agent when it does not choose
+
+
+def taken_from(folder):
+    """The example that a game looks like: whoever begins from the code of one keeps its look without noticing, whatever the plan says."""
+    ours, out = repeats.files_of(folder), []
+    for example in [] if folder == ENGINE else sorted((ENGINE / "examples").iterdir()):
+        theirs = repeats.files_of(example)
+        if not theirs or example.name == "blank":  # where all of them begin
+            continue
+        pieces = [one for one in repeats.look(theirs + ours) if (one[0] in ours) != (one[3] in ours)]
+        colors = colors_in(ours) & colors_in(theirs)
+        if len(pieces) >= SAME_PIECES or len(colors) >= SAME_COLORS:
+            out.append((len(pieces) + len(colors), example.name, len(pieces), len(colors)))
+    palettes = {f"the page {p.stem} of art-direction": p for p in (ENGINE / "skills/art-direction/references").glob("*.md")} | {"the tool of pixel-art": ENGINE / "skills/pixel-art/scripts/pixels.py"}
+    for where, page in palettes.items() if folder != ENGINE else []:
+        theirs = {c.upper() for c in re.findall(r"(?:#|0x)([0-9A-Fa-f]{6})\b", page.read_text(encoding="utf-8"))}
+        if len(same := colors_in(ours) & theirs) >= SAME_COLORS and not out:
+            return f"\n\n{len(same)} of the colours of this game are those of the example of {where}. Take its rules, and not its colours: they come from a thing that has to do with your game."
+    if not out:
+        known = sorted(colors_in(ours) & BY_HEART)
+        return f"\n\n{', '.join('#' + c for c in known)}: these colours come out on their own, to everybody. Take yours from a thing that exists, as art-direction says." if len(known) > 1 and folder != ENGINE else ""
+    _, name, pieces, colors = max(out)
+    return f"\n\nThis still looks like examples/{name}: {pieces} pieces of its code and {colors} of its colours are here. Learn from an example how things are done, but how it looks is what PLAN.md says: its own colours, its own shapes, and its own way of drawing. read_docs with art-direction has 36."
+
+
+def planned_colors(folder, text):
+    """Are the colours that were decided in the plan those of the code? It is what is forgotten first."""
+    planned = {c.upper() for c in re.findall(r"#([0-9A-Fa-f]{6})\b", text)}
+    there = planned & colors_in(repeats.files_of(folder))
+    if len(planned) < 3 or len(there) * 2 >= len(planned):
+        return ""
+    return f"\n\nOf the {len(planned)} colours of PLAN.md, {len(there)} {'is' if len(there) == 1 else 'are'} in the code: it is being drawn with others."
+
+
 def plan_of(folder):
     """How the plan of a game is: whoever builds is told, because a page that nobody asks about is a page that nobody fills in."""
     plan = folder / "PLAN.md"
     if not plan.exists():  # it is a game without one, and that is up to them
         return ""
-    wrong, better, (done, asked) = check_plan.look(plan.read_text(encoding="utf-8", errors="replace"))
+    wrong, better, (done, asked) = check_plan.look(plan.read_text(encoding="utf-8", errors="replace"), check_plan.played_in(folder) or [], code_of(folder))
     if wrong:
         return f"\n\nPLAN.md is part of this game, and is not ready: {len(wrong)} things. The first one: {wrong[0]}. Do it before writing more code: read_docs with plan-game says how."
+    wrong_colors = planned_colors(folder, plan.read_text(encoding="utf-8", errors="replace"))
     left = check_plan.not_seen(plan.read_text(encoding="utf-8", errors="replace"))
     common = [b for b in better if "first idea" in b] if not done else []  # once it is being played, it is too late to say it
-    return (f"\n\nAbout PLAN.md: {common[0]}" if common else "") + f"\n\nOf PLAN.md, {done} of {asked} things have been seen by playing." + (f" The next one: {left[0]}" if left else "")
+    return wrong_colors + (f"\n\nAbout PLAN.md: {common[0]}" if common else "") + f"\n\nOf PLAN.md, {done} of {asked} things have been seen by playing." + (f" The next one: {left[0]}" if left else "")
 
 
 def repeated_in(folder):
@@ -299,7 +342,7 @@ def repeated_in(folder):
     if not found:
         return ""
     most = "\n".join("  - " + repeats.told(folder, one) for one in found[:3])
-    return f"\n\nIn {len(found)} places the same code is written again, with other names or numbers:\n{most}\nIf it is the same thing, make one function or one table of it now, before there are more: read_docs with clean-code says how. If it is alike only by chance, write there a comment that says why, // apart: why, and it is not told again."
+    return f"\n\nIn {len(found)} place{'s' if len(found) > 1 else ''} the same code is written again, with other names or numbers:\n{most}\nIf it is the same thing, make one function or one table of it now, before there are more: read_docs with clean-code says how. If it is alike only by chance, write there a comment that says why, // apart: why, and it is not told again."
 
 
 def build(folder, debug=False):
@@ -328,7 +371,7 @@ def build(folder, debug=False):
     if code:
         said = names.help_with(says)
         raise Wrong((says or "\n".join(lines[-30:])) + ("\n\nWhat the engine has:\n  - " + "\n  - ".join(said) if said else ""))
-    return ["It is built." + (f" But look at this:\n{says}" if says else " Next: start.") + repeated_in(folder) + plan_of(folder)]
+    return ["It is built." + (f" But look at this:\n{says}" if says else " Next: start.") + repeated_in(folder) + taken_from(folder) + plan_of(folder)]
 
 
 def start(folder, shown=False, debug=None, size="1280x720", which=None):
@@ -349,7 +392,7 @@ def start(folder, shown=False, debug=None, size="1280x720", which=None):
         game.close()
     program = max(found, key=lambda p: p.stat().st_mtime)
     game = Game(program, shown, size, (folder / "examples" / program.stem if folder == ENGINE else folder) / "assets")
-    game.folder, game.program = folder, program
+    game.folder, game.program, game.code = folder, program, code_of(folder)
     out = seen(True)
     if '"buttons"' not in out[0]:  # nearly always because they come in little by little
         out.insert(1, 'Nothing can be pressed yet: this is the very first moment. If there should be buttons, let them come in: play with "wait 1".')
@@ -451,7 +494,8 @@ def play(do=(), see=True, film=0):
     do = [do] if isinstance(do, str) else do
     notes, on_the_way = do_all(do, max(0, min(int(film), 8)))
     now = seen(see, notes)
-    return now[:1] + on_the_way + now[1:]
+    number = written_down(do)
+    return now[:1] + on_the_way + now[1:] + ([f"This is play {number}. If it shows something of Done when, mark it in PLAN.md with that number."] if number else [])
 
 
 def change(values=None, see=True, **bare):
@@ -466,6 +510,27 @@ def change(values=None, see=True, **bare):
         notes += game.order("step 1")["notes"]
         game.done.append("step 1")
     return seen(see, notes)
+
+
+def code_of(folder):
+    """A short mark of the code and the texts of a game: it changes when they change."""
+    made = hashlib.sha1()
+    for file in [*repeats.files_of(folder), *sorted((folder / "assets/lang").glob("*.txt"))]:
+        made.update(file.read_bytes().replace(b"\r", b""))
+    return made.hexdigest()[:10]
+
+
+def written_down(do):
+    """Writes down what has been played, and gives its number: it is what PLAN.md has to show to say that something has been seen."""
+    if game.folder == ENGINE:
+        return None
+    file = game.folder / check_plan.PLAYED
+    number = f"r{len(check_plan.played_in(game.folder) or []) + 1}"
+    now = what_is_left()
+    file.parent.mkdir(exist_ok=True)
+    with file.open("a", encoding="utf-8", newline="\n") as out:
+        out.write(json.dumps({"play": number, "code": game.code, "do": list(do), **now}, ensure_ascii=False) + "\n")
+    return number
 
 
 def what_is_left():
@@ -558,16 +623,43 @@ def stop():
     return ["The game is closed."]
 
 
+def without_its_look(name, code):
+    """The code of an example, without its colours and without what only draws: whoever reads them makes the same game again with another name."""
+    colors = {}
+    code = re.sub(r"0x[0-9A-Fa-f]{6}\b", lambda m: colors.setdefault(m[0].upper(), f"COLOR_OF_YOURS_{len(colors) + 1}"), code)
+    out, folded, lines, i = [], 0, code.split("\n"), 0
+    while i < len(lines):
+        end = next((k for k in range(i, len(lines)) if lines[k] == "}"), i) if re.match(r"(static )?[\w *]+\(.*\{$", lines[i]) else i
+        body = lines[i + 1 : end]
+        does = " ".join(body)
+        draws = len(re.findall(r"\b(?:draw_|transform_|text_draw|image_draw|layer_|curve_|color_|particles_draw)\w*\(", does))
+        if end - i > SHORT_DRAWING and draws > does.count(";") * MOSTLY_DRAWS:
+            out += [lines[i], f"    // {len(body)} lines that draw it: here go yours", "}"]
+            folded += 1
+        else:
+            out += lines[i : end + 1]
+        i = end + 1
+    if not colors and not folded:
+        return code
+    return f"This is how {name} works. Its colours and its drawings are left out on purpose: yours come from your PLAN.md and from a page of art-direction. To see them, read_docs {name} whole.\n\n" + "\n".join(out)
+
+
 def read_docs(about="guide"):
     about = re.sub(r"^(the )?(skill|header|page)s? +|\.h$", "", about.strip())
-    pages = {"guide": "docs/guide.md", "rules": "AGENTS.md", "readme": "README.md", "blank": "examples/blank/main.c", "example": "examples/hello/main.c", "ghost": "examples/ghost/main.c", "platforms": "examples/caves/main.c", "neon": "examples/neon/main.c", "cards": "examples/cards/main.c", "tag": "examples/tag/main.c", "menus": "examples/menus/main.c", "floe": "examples/floe/main.c", "museum": "examples/museum/main.c", "moving": "examples/moving/main.c", "bay": "examples/bay/main.c", "siesta": "examples/siesta/main.c", "interface": "examples/interface/main.c"}
+    pages = {"guide": "docs/guide.md", "rules": "AGENTS.md", "readme": "README.md", "blank": "examples/blank/main.c", "example": "examples/hello/main.c", "ghost": "examples/ghost/main.c", "platforms": "examples/caves/main.c", "neon": "examples/neon/main.c", "cards": "examples/cards/main.c", "tag": "examples/tag/main.c", "menus": "examples/menus/main.c", "floe": "examples/floe/main.c", "museum": "examples/museum/main.c", "moving": "examples/moving/main.c", "bay": "examples/bay/main.c", "siesta": "examples/siesta/main.c", "styles": "examples/styles/src/corner.c", "interface": "examples/interface/main.c"}
+    pages |= {p.parent.name: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "examples").glob("*/main.c")) if p.parent.name not in pages}
     skills = {p.parent.name: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "skills").glob("*/SKILL.md"))}
+    bare, whole_one = re.sub(r" +whole$", "", about), about.endswith(" whole")
+    if pages.get(bare, "").startswith("examples/") and bare not in ("blank", "example", "hello", "styles", "effects"):
+        code = (ENGINE / pages[bare]).read_text(encoding="utf-8")
+        return [code if whole_one else without_its_look(bare, code)]
     if about == "input":  # it is in two places: what has been pressed, and where one wants to go
         first = "To move somebody: input_move(), in base/window.h. What has just been pressed is in input, in draw/ui.h. Both come here. More things to do, that the player can change: read_docs controls."
         return ["\n\n".join([first, *((ENGINE / path).read_text(encoding="utf-8") for path in ("src/base/window.h", "src/draw/ui.h"))])]
     if about in skills:
         path = ENGINE / skills[about]
-        header = f" The functions of its module, one by one, are in read_docs {about}/{about}.h." if (ENGINE / f"modules/{about}/{about}.h").exists() else ""
+        module = {"scenes-3d": "space"}.get(about, about)
+        header = f" The functions of its module, one by one, are in read_docs {module}/{module}.h." if (ENGINE / f"modules/{module}/{module}.h").exists() else ""
         return [f"This skill is in {path.parent}, and its scripts are there too.{header}\n\n" + path.read_text(encoding="utf-8")]
     pages |= {f"{p.parent.parent.name}/{p.stem}": p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "skills").glob("*/references/*.md"))}
     headers = {p.stem: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "src").rglob("*.h")) if p.relative_to(ENGINE / "src").as_posix() not in names.ONLY_ENGINE}
@@ -603,7 +695,7 @@ TOOLS = {
     "run_tests": (run_tests, "Plays all the tests of a game again, and says what is not as it was. Do it after each change.", {"folder": FOLDER}, ["folder"]),
     "stop": (stop, "Closes the game.", {}, []),
     "package": (package, "Leaves a game ready to be given to anybody, in its folder dist: a .zip on Windows, a .tar.gz on Linux or an .app in a .zip on a Mac, with only what is needed to play and the notices of its licences. Then it opens it in a clean folder, to see that it works. It takes a few minutes. With android, it leaves an .apk instead, and with phone, it also installs it and opens it in the one that is plugged in; both need Android Studio. With iphone, only on a Mac, it leaves an .ipa that has to be signed by whoever has an account of Apple. With github, it builds nothing: it writes the instructions for GitHub to build it for the three systems each time that a version is tagged. Giving it to anybody, or uploading it, is for whoever you work with to decide.", {"folder": FOLDER, "github": {**YES_NO, "description": "Only the instructions for GitHub"}, "android": YES_NO, "phone": YES_NO, "iphone": YES_NO}, ["folder"]),
-    "read_docs": (read_docs, "The documentation: guide, rules, readme, example (the smallest game), whole games to learn from (ghost, platforms, neon, cards, interface, menus, tag, floe, museum, moving, bay, siesta), a skill (make-game, plan-game, genres, art-direction, pixel-art, animation, game-ui, writing, level-design, generation, enemies, camera, teaching, game-feel, sound, online, physics, space, economy, accessibility, playtest, clean-code, releasing), a page of a skill (genres/hordes), the name of a header, such as gfx, images, audio, ui or door, the name of a function or a type, such as draw_rect or ImageStyle, or any word to look for it.", {"about": TEXT}, []),
+    "read_docs": (read_docs, "The documentation: guide, rules, readme, example (the smallest game), how a whole game works, to learn from it (ghost, platforms, neon, cards, interface, menus, tag, floe, museum, moving, bay, siesta, styles), a skill (make-game, plan-game, genres, art-direction, pixel-art, animation, game-ui, writing, level-design, random-levels, enemies, camera, tutorial-and-difficulty, game-feel, sound, online, physics, scenes-3d, economy, accessibility, playtest, clean-code, releasing), a page of a skill (genres/hordes, art-direction/cut-paper), the name of a header, such as gfx, images, audio, ui or door, the name of a function or a type, such as draw_rect or ImageStyle, or any word to look for it.", {"about": TEXT}, []),
 }  # fmt: skip
 ONLY_READS = {"listen", "read_docs"}
 

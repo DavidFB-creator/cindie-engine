@@ -66,23 +66,23 @@ Tools say what can be done. Skills say how to do it well. They are texts that an
 |---|---|---|
 | [`make-game`](../skills/make-game/SKILL.md) | going from an idea to a whole game | |
 | [`plan-game`](../skills/plan-game/SKILL.md) | choosing an idea, trying its biggest doubt, and a plan of one page | `check_plan.py` says what is missing in the plan, and how much of it has been seen by playing |
-| [`genres`](../skills/genres/SKILL.md) | 35 kinds of games: the loop, what the best ones do, the first numbers, how they grow, their usual mistakes, and how to check them | |
-| [`art-direction`](../skills/art-direction/SKILL.md) | choosing a look that is only of that game | |
+| [`genres`](../skills/genres/SKILL.md) | 36 kinds of games: the loop, what the best ones do, the first numbers, how they grow, their usual mistakes, and how to check them | |
+| [`art-direction`](../skills/art-direction/SKILL.md) | choosing a look that is only of that game: 36 styles, each one with its rules, its colours and how to draw it | |
 | [`game-ui`](../skills/game-ui/SKILL.md) | menus, points, options, transitions, and any screen | |
 | [`pixel-art`](../skills/pixel-art/SKILL.md) | drawings, animations and tiles, written as code | `pixels.py` draws them |
 | [`animation`](../skills/animation/SKILL.md) | how long each pose lasts, and what moves with code | |
 | [`level-design`](../skills/level-design/SKILL.md) | maps, and how hard they are | `check_map.py` says if a map can be finished, and where somebody would be stuck |
-| [`generation`](../skills/generation/SKILL.md) | worlds and levels by chance | |
+| [`random-levels`](../skills/random-levels/SKILL.md) | worlds and levels by chance | |
 | [`enemies`](../skills/enemies/SKILL.md) | enemies and bosses: what each one asks, how it warns, and how many attack at once | |
 | [`camera`](../skills/camera/SKILL.md) | that what is needed is seen, and nobody gets dizzy | |
-| [`teaching`](../skills/teaching/SKILL.md) | the first minute, hints, how hard it is, and help | |
+| [`tutorial-and-difficulty`](../skills/tutorial-and-difficulty/SKILL.md) | the first minute, hints, how hard it is, and help | |
 | [`game-feel`](../skills/game-feel/SKILL.md) | making it nice to touch | |
 | [`writing`](../skills/writing/SKILL.md) | names, dialogues, errors, and translating them | `check_texts.py` says what is missing in each language |
 | [`accessibility`](../skills/accessibility/SKILL.md) | that more people can play | `flashes.py` counts the flashes, and `colors.py` says if the colours can be told apart |
 | [`sound`](../skills/sound/SKILL.md) | effects and music | `effects.py` makes effects of an old console |
 | [`online`](../skills/online/SKILL.md) | playing with others, and a server of one's own | |
 | [`physics`](../skills/physics/SKILL.md) | what falls, piles up, rolls or breaks on its own, and what to do when it goes wrong | |
-| [`space`](../skills/space/SKILL.md) | games in 3D, or with a piece in 3D: the camera, the light, and that it does not look like a test | |
+| [`scenes-3d`](../skills/scenes-3d/SKILL.md) | games in 3D, or with a piece in 3D: the camera, the light, and that it does not look like a test | |
 | [`economy`](../skills/economy/SKILL.md) | money, shops, prices, recipes, and what is risked | `economy.py` says in which run each thing is bought, and if money can be made from nothing |
 | [`playtest`](../skills/playtest/SKILL.md) | finding what is wrong, and tests | `bot.py` plays on its own |
 | [`clean-code`](../skills/clean-code/SKILL.md) | keeping it easy to change: nothing written twice | `repeats.py` says where the same code is written again, also with other names |

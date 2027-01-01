@@ -18,7 +18,7 @@
 - `camera_follow()`, and its `zoom` to go further away where there is something to see.
 - From above or from the side there is no horizon. What is far is told with what peeps out of the edge, with smoke, with a river, and with `sound_play_at()`.
 - `music_part()` to bring instruments in and out as one walks.
-- What has been found, in an array, and a map only of what has been seen. In 3D, `space`.
+- What has been found, in an array, and a map only of what has been seen. In 3D, `scenes-3d`.
 
 ## First numbers
 

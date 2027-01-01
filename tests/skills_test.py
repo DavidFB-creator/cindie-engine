@@ -65,6 +65,9 @@ main.c:9:13: error: conflicting types for 'draw_hole'; have 'void(float,  float)
 check(all(w in says for w in ("float opacity", "Font font, float size", "COLOR_ORANGE", "draw/camera.h", 'needs #include "rules/tiles.h"', "ParticleKind", "draw_hole is already the name")), "the mistakes of the compiler are explained")
 check(engine_names.like("quantum_flux", 3) == [], "what looks like nothing is not made up")
 
+names_and_words = sum(len(p.parent.name) + len(re.search(r"(?m)^description: (.+)$", p.read_text(encoding="utf-8"))[1]) for p in (ENGINE / "skills").glob("*/SKILL.md"))
+check(names_and_words < 8000, f"the list of all of them is short enough for an agent to read it whole: {names_and_words} letters")
+
 repeats = ENGINE / "skills/clean-code/scripts/repeats.py"
 foe = """static void NAME_step(Foe *foe, float dt) {
     foe->timer -= dt;
@@ -149,17 +152,17 @@ bad_texts = [p.parent.parent.parent.name for p in (ENGINE / "examples").glob("*/
 check(not bad_texts, "the texts of the examples are in all their languages" + "".join(f", but not in {n}" for n in bad_texts))
 
 parts = ("**The loop:**", "**What it promises:**", "## What the best ones do", "## Made with", "## First numbers", "## How it grows", "## What goes wrong nearly always", "## The smallest one that is already fun", "## To check it", "From: ")
-pages = sorted((ENGINE / "skills/genres/references").glob("*.md"))
+pages = [p for p in sorted((ENGINE / "skills/genres/references").glob("*.md")) if p.stem != "turn-battles"]  # that one is for several of them
 lost = [f"{p.stem}: {w}" for p in pages for w in parts if p.read_text(encoding="utf-8").count(w) != 1 and not (w == "From: " and w in p.read_text(encoding="utf-8"))]
 lost += [f"{p.stem} is long" for p in pages if len(p.read_text(encoding="utf-8").split()) > 900]
-others = {p.stem for p in pages} | names
+others = {p.stem for p in pages} | names | {"turn-battles"}
 for p in pages:  # each `name` on its own is another page or another skill
     ends = re.search(r"(?m)^Also: (.+)$", p.read_text(encoding="utf-8"))
     lost += [f"{p.stem} sends to {w}" for w in re.findall(r"`([a-z-]+)`", ends[1] if ends else "") if w not in others] + ([] if ends else [f"{p.stem} sends nowhere"])
 check(not lost, "all the kinds of games have the same parts" + "".join(f", but not {w}" for w in lost))
 
 index = (ENGINE / "skills/genres/SKILL.md").read_text(encoding="utf-8").lower()
-lost = [n for n in ("tower defense", "roguelike", "platformer", "tycoon", "visual novel", "idle", "match-3", "shmup", "beat 'em up", "party game", "walking simulator", "rts", "city builder", "survivors-like", "clicker", "endless runner", "point and click") if n not in index]
+lost = [n for n in ("tower defense", "roguelike", "platformer", "tycoon", "visual novel", "idle", "match-3", "shmup", "beat 'em up", "party game", "walking simulator", "rts", "city builder", "survivors-like", "clicker", "persona-like", "jrpg", "endless runner", "point and click") if n not in index]
 check(not lost, "a kind of game is found by the name that people give it" + "".join(f", but not {n}" for n in lost))
 
 sys.path.insert(0, str(ENGINE / "skills/playtest/scripts"))

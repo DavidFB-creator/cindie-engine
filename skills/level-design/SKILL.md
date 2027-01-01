@@ -1,7 +1,8 @@
 ---
 name: level-design
-description: Designs maps and levels for games made with C-Indie Engine, and checks with a script that they can be finished. Use it to write or change a tile map, to place enemies, coins and spikes, to decide how far a jump can be, to make a game harder little by little, to generate levels by chance (roguelites), or when a level is impossible, unfair, empty or boring.
+description: Makes maps and levels that teach on their own, get harder little by little and can always be finished. A script says if a map can be finished and where one gets stuck. Use it when writing a map, or when a level is confusing, unfair or boring. Not for levels by chance (random-levels).
 license: MIT
+compatibility: Its scripts need Python 3.10 or later, and nothing else
 ---
 
 # Maps and levels
@@ -65,7 +66,7 @@ Change **one thing at a time**, and never all at once: less time between dangers
 
 ## Levels by chance
 
-For a roguelite, do not put tiles by chance: put **rooms**. It is what *Spelunky* does: a grid of 4 x 4, made of rooms written by hand. Each one is a small map. Here it is easiest with the doors always at the same height; there, each kind of room promises which sides are open. For caves, islands, locks and keys, see `generation`.
+For a roguelite, do not put tiles by chance: put **rooms**. It is what *Spelunky* does: a grid of 4 x 4, made of rooms written by hand. Each one is a small map. Here it is easiest with the doors always at the same height; there, each kind of room promises which sides are open. For caves, islands, locks and keys, see `random-levels`.
 
 1. Write 12 rooms of the same size to start with, each with one idea, and check all of them with the script. That is used up in a game or two: *Spelunky* has 8 to 16 **of each kind**, and none is twice the same, because some tiles are only "perhaps" (a wall half of the times, a spike a third), some gaps are filled from another list, and rooms are turned round. Check each one with all its perhaps, and with none.
 2. **The way first.** Walk over the grid from the entrance to the exit, one room at a time and by chance, and put in each step a room that is open where the way goes. Then fill the rest with whatever you like: nobody needs them, so they can be closed.

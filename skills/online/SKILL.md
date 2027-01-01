@@ -1,6 +1,6 @@
 ---
 name: online
-description: Makes games of C-Indie Engine that are played with others over the network - a player who is the host, joining by address, by local network, by code, by a list of open rooms or by quick match, keeping everybody in step, and setting up a server of your own. Use it when a game is for playing online, on a local network or against somebody on another computer, or when somebody asks for a server for it.
+description: Playing with others on other computers - rooms by code, address or local network, who is the host, what is sent, lag and a server of one's own. Use it for any game online, or when players do not find each other, are cut, or see different things. Not for several people on one screen (genres).
 license: MIT
 ---
 

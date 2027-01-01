@@ -1,6 +1,6 @@
 ---
 name: game-ui
-description: Designs and builds the interface of a game made with C-Indie Engine so that it looks and works as in a professional one - menus, points and lives, bags, shops, dialogues, options, transitions and animations, for the mouse, the keyboard, gamepads and touch, and for any screen, from a phone to a television. Use it for any menu or screen, when an interface looks plain, cannot be used with a gamepad, breaks on another screen, or moves badly.
+description: Screens that are read at once and look like the game - menus, points, bars, options, inventories, end screens, transitions, phones. Use it for any screen with text or buttons, or when something does not fit or cannot be read. Not for the words themselves (writing).
 license: MIT
 ---
 
@@ -49,6 +49,8 @@ It is not beside the game: it is the first thing that is seen, and what is touch
 - **Undoing is better than asking.** What is asked every time is answered without reading. Ask only for what cannot be brought back and is done now and then; for selling, moving or throwing away, a button to undo it.
 - When you ask, the answers say what they do, "Delete it" and "Keep it", and the one that is selected is the one that loses nothing.
 - The names of the buttons are what will happen: "Delete the game", and not "OK".
+
+For menus that people remember, as those of *Persona*, `references/character.md`: ten rules, how long each thing lasts, and how to build it.
 
 ## How it moves
 

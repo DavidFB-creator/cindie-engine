@@ -1,6 +1,6 @@
 ---
 name: make-game
-description: Makes a whole game with C-Indie Engine, from an idea to something that is fun to play. Use it when somebody asks for a game, a prototype or a big new part of a game that uses this engine, or when you do not know where to start with it. It says how to plan, build, play and show a game with the MCP tools, and which other skill to use for each part.
+description: Makes a whole game with C-Indie Engine, from an idea to something that can be given to people. Use it when somebody asks for a game, a prototype or a game jam entry, or wants to go on with one. It says what to do first, which other skill goes with each part, and when it is done.
 license: MIT
 ---
 
@@ -13,7 +13,7 @@ You can build it, play it, look at it and listen to it yourself. So the person d
 1. **Plan it.** Use `plan-game`: three ideas, the biggest doubt tried with a toy, and `PLAN.md`, one page with what has to be true at the end, which `new_game` leaves in the folder with its gaps. Ask one question at most, and only if the answer changes the game.
    While you write it, read `genres`, and its page: the loop, the first numbers, how it grows, and what goes wrong nearly always.
 2. **Start from something that works.** `new_game`, with `smooth` or `pixel` letters, then `build` and `start`. The engine has to be beside it, with its submodules; the tool says what to do if it is not.
-3. **Read before writing.** `read_docs` with `guide`, and then a whole game: the one that is most like yours: `ghost` (one screen), `platforms` (a map, a hero, a camera), `neon` (from above, with hordes), `cards` (by turns), `tag` (online), `floe` (with phones) `menus` (six first screens), `museum` (lights and shadows), `moving` (physics), `bay` (3D), `siesta` (a whole tower defense, with its rules apart and bots that check them) or `interface` (bars, a bag, options). They are in `examples`. Most of what you need is already there. Do not guess the name of a function: ask `read_docs` for it, and if it does not exist it says which one does.
+3. **Read before writing.** `read_docs` with `guide`, and then **how one that works like yours is made**: `ghost` (one screen), `platforms` (a map, a hero, a camera), `neon` (from above, with hordes), `cards` (by turns), `tag` (online), `floe` (with phones), `menus` (six first screens), `museum` (lights and shadows), `moving` (physics), `bay` (3D), `siesta` (a whole tower defense, with its rules apart and bots that check them) or `interface` (bars, a bag, options). They are in `examples`. They come without their colours and drawings, because those are theirs: what you take is how it is put together. Do not guess the name of a function: ask `read_docs` for it, and if it does not exist it says which one does.
 4. **The toy first,** which is the one of the plan. Only the thing that is done over and over, with squares for drawings. Play it. If moving a square is not nice yet, drawings will not save it.
 5. **Then a game around it:** how it starts, how it gets harder, how it is won or lost, and how to play again without waiting.
 6. **Then how it looks, sounds and feels.** Not before, and with a style of its own: `art-direction`.
@@ -33,22 +33,22 @@ Do 4 to 6 in small steps, and after each one: `build`, `play`, look at the pictu
 | menus, points, options, transitions, and any screen | `game-ui` |
 | what it says: names, dialogues, errors, languages | `writing` |
 | maps and jumps | `level-design` |
-| levels by chance | `generation` |
+| levels by chance | `random-levels` |
 | what acts against the player, and bosses | `enemies` |
 | a world bigger than the screen | `camera` |
-| that it is understood, and how hard it is | `teaching` |
+| that it is understood, and how hard it is | `tutorial-and-difficulty` |
 | it works, but it is dull to touch | `game-feel` |
 | effects and music | `sound` |
 | playing with others, from another computer | `online` |
 | what falls, piles up, rolls or breaks on its own | `physics` |
 | coins that are spent, shops, prices, recipes | `economy` |
-| it has depth: 3D | `space` |
+| it has depth: 3D | `scenes-3d` |
 | that more people can play: flashes, colours, hands | `accessibility` |
 | finding what is wrong, bots, tests | `playtest` |
 | it grows, or something is written twice | `clean-code` |
 | giving it to people, or selling it | `releasing` |
 
-Do not read all of them: the one of what you are doing now. In nearly every game, before the first one is shown: `enemies` or `level-design`, `teaching`, and the list at the end of `accessibility`.
+Do not read all of them: the one of what you are doing now. In nearly every game, before the first one is shown: `enemies` or `level-design`, `tutorial-and-difficulty`, and the list at the end of `accessibility`.
 
 ## How the code is put together
 
@@ -86,21 +86,22 @@ static void frame(void) {
 
 ## Before saying that it is done
 
-- [ ] All of **Done when** in `PLAN.md` is marked, each thing with what you have seen, and `check_plan.py` says so.
-- [ ] You have played it from the start to the end, and lost on purpose.
-- [ ] After losing, one press starts again, but not at once: if jump is also `ok`, the button comes out after half a second, or nobody sees how it ended. `appear(since_end, .5f, .3f)`, with the seconds since the end.
-- [ ] The first ten seconds explain it without a wall of text: the buttons are drawn with `prompt_text()`.
-- [ ] It can be played with the keyboard and with a gamepad, and the menus also with the mouse.
-- [ ] You have looked at it at 1280x720 and in other shapes, such as `size: "1000x700"` and `"2560x1080"`: see `game-ui`.
-- [ ] Nothing behind hides the points or the lives, and what is good and what is bad are told apart at a glance.
-- [ ] The first screen could not be the one of another game.
-- [ ] It does not look like the examples: its place, its colours and its hero are its own.
-- [ ] If it had to last a while, it is because there is a lot to do. Crossing the screen takes from 3 to 8 seconds, and not 30.
-- [ ] There is always something to do: never more than two seconds without having to decide anything.
-- [ ] `listen` says that it is not silent, nor too loud.
-- [ ] There is a test for the most important thing: see `playtest`.
-- [ ] If it is going to be given to somebody, `package` leaves the file and opens it in a clean folder. Uploading it is for whoever asked for the game.
-- [ ] You say what you have not been able to check, such as a real gamepad.
+Four times over it, each one looking for one thing only, and with what it is checked with:
+
+1. **Is it all there?** `build`: no warnings, nothing repeated, no colours of an example, and all of **Done when** in `PLAN.md` with its number of `play`.
+2. **Does it hold?** `play`, from the title to the end and back to the title, and another time losing on purpose. Pause at the worst moment, and start again twice. After losing, the button comes out after half a second, or nobody sees how it ended: `appear(since_end, .5f, .3f)`.
+3. **Is it understood, and with anything?** Look at the pictures. The first ten seconds need no wall of text, with the buttons drawn by `prompt_text()`. `start` also with `size: "1000x700"` and `"2560x1080"`. Play it with the keys, with `use xbox`, and the menus with the mouse. Nothing covers the points nor the lives, and good and bad are told apart by shape.
+4. **Is it alive?** `listen`: not silent, nor too loud. Never two seconds without having to decide something, and crossing the screen takes from 3 to 8 seconds. The first screen could not be that of another game.
+
+Then `save_test` for the most important thing, and `package` if it is for somebody. Uploading it is for whoever asked for the game.
+
+| If you are about to say | It is not that yet |
+|---|---|
+| "it builds, so it works" | building says nothing about playing |
+| "I tried it before the last change" | try it again: the number of `play` is of another code |
+| "the bot wins, so it is fun" | it can be won. Whether it is fun, a person says |
+| "I read the code and it is right" | look at it while it is played |
+| "I could not get there" | `change` puts you there; if not, it is `[?]`, and you say so |
 
 The headers, for what is not in the examples: `gfx` shapes and letters, `images`, `ui` buttons and `input`, `window` for `input_move()`, `text`, `settings`, `audio`, `screen` effects of the whole screen, `chance`, `door`, `engine`; and for worlds, `tiles`, `tile_set`, `camera`, `lights`, `sprite` and `particles`.
 

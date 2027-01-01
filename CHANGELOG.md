@@ -23,9 +23,14 @@
   - somebody who only pretended to come could keep a room full: now they have to prove where they are;
   - `meet` stopped answering while it was flooded, and passed on addresses that could be of anybody;
   - on the phones, a new sentence took the stick out of the hand, two tabs threw each other out, a late tap counted for the next question, and a name with broken letters disconnected all of them.
-- Eight new skills: `enemies`, `camera`, `generation`, `teaching`, `accessibility`, `animation`, `writing` and `releasing`, with where each thing comes from. Three scripts: one counts the flashes of a game, another says if its colours can be told apart, and another looks at its languages. Seven of those that there were have been gone over with what has been published.
+- Eight new skills: `enemies`, `camera`, `random-levels`, `tutorial-and-difficulty`, `accessibility`, `animation`, `writing` and `releasing`, with where each thing comes from. Three scripts: one counts the flashes of a game, another says if its colours can be told apart, and another looks at its languages. Seven of those that there were have been gone over with what has been published.
 - A new example, `siesta`: a whole tower defense, in a village that makes noise while grandpa sleeps. It is played as a cartoon, and its first screen is a mural of tiles. Its rules are apart, and some bots play them to see if it is fair.
+- Games with a calendar, friends and a dungeon, which kind of battle by turns to choose, with its numbers, and how to make screens with character.
+- 36 drawing styles in the skill `art-direction`, each one with its page: its rules in numbers, where its colours can come from, its letters, how it moves, how to draw it with code and what gives it away. A new example, `styles`, draws the same street in nineteen of them.
 - `layer_keep()`: what does not change is drawn once, and kept. In `siesta`, from 121 to 347 pictures a second.
+- What is marked in `PLAN.md` has to have been played: `play` gives a number, and it is looked for. What cannot be seen from here is marked `[?]`.
+- Agents read how the examples work without their colours and their drawings, and `build` tells them if a game looks like an example, if its colours are not those of its plan, or if they are the ones that come out on their own.
+- Shorter descriptions of the skills, that also say what each one is not for. `space`, `generation` and `teaching` are now called `scenes-3d`, `random-levels` and `tutorial-and-difficulty`, which are understood without opening them.
 - `repeats.py`, in the skill `clean-code`: where the same code is written again, also with other names and other numbers. `build` tells agents, while it is cheap to change.
 - The plan of a game also asks about its code: what there are several of, and what all of them share.
 - `tap`, for agents: a short press, of `ok` or of a control. Small models left `ok` held without noticing.

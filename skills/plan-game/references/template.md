@@ -46,7 +46,8 @@ Will not have:
 ## How it looks and sounds
 
 - Three words: <>
-- Colours: <the thing that exists they are taken from, and which one is for what is good, what is bad and what is behind>
+- Drawn as: <one page of art-direction>
+- Colours: <the thing that exists they are taken from, and five of them as #RRGGBB: what is behind, the player, what is good, what is bad, and what matters most>
 - Sound: <what is heard most of the time, and what is heard when something important happens>
 
 ## Screens
