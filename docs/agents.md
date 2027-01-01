@@ -85,7 +85,7 @@ Tools say what can be done. Skills say how to do it well. They are texts that an
 | [`space`](../skills/space/SKILL.md) | games in 3D, or with a piece in 3D: the camera, the light, and that it does not look like a test | |
 | [`economy`](../skills/economy/SKILL.md) | money, shops, prices, recipes, and what is risked | `economy.py` says in which run each thing is bought, and if money can be made from nothing |
 | [`playtest`](../skills/playtest/SKILL.md) | finding what is wrong, and tests | `bot.py` plays on its own |
-| [`clean-code`](../skills/clean-code/SKILL.md) | keeping it easy to change: nothing written twice | |
+| [`clean-code`](../skills/clean-code/SKILL.md) | keeping it easy to change: nothing written twice | `repeats.py` says where the same code is written again, also with other names |
 | [`releasing`](../skills/releasing/SKILL.md) | the page, the trailer, the dates, and how much could be sold. Publishing is for you | |
 
 A new game has an `AGENTS.md` that says where they are, so any agent that opens its folder finds them.

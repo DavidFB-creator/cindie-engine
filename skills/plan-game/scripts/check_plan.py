@@ -6,7 +6,7 @@ import pathlib
 import re
 import sys
 
-PARTS = ("In one line", "Why this one", "The loop", "The biggest doubt", "What there is", "How it grows", "How it looks and sounds", "Screens", "Done when")
+PARTS = ("In one line", "Why this one", "The loop", "The biggest doubt", "What there is", "How it grows", "How it looks and sounds", "Screens", "In the code", "Done when")
 VAGUE = r"\b(good|nice|fun|great|polished|smooth|satisfying|engaging|intuitive|juicy|responsive|beautiful|works? (?:well|correctly|properly|fine)|as expected|etc)\b"
 # numbers and endings, also in Spanish and in Catalan: a plan is written in the language of whoever makes the game
 NUMBER = r"\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|una?|uno|dos|dues|tres|cuatro|quatre|cinco|cinc|seis|sis|siete|set|ocho|vuit|nueve|nou|diez|deu)\b"

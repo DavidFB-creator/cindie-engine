@@ -295,23 +295,33 @@ static bool add_shape(b2BodyId body, const PhysicsSetup *s, Vec2 at, float angle
     return B2_IS_NON_NULL(b2CreatePolygonShape(body, &def, &box));
 }
 
-/** @brief A free place for a thing, or -1 if there is no memory. */
-static int free_thing(Physics *p) {
-    for (int i = 0; i < p->thing_count; i++) {
-        if (!p->things[i].here) {
-            return i;
+/**
+ * @brief Looks for a free place in a list, and makes it twice as long if there is none, never with fewer than `least`.
+ *
+ * `here` is where each one says if it is taken. It gives the list, which may have moved, and in `place` which one is free: -1 if there is no memory.
+ */
+static void *with_place(void *list, int *count, size_t each, size_t here, int least, int *place) {
+    for (*place = 0; *place < *count; ++*place) {
+        if (!*(const bool *)((const Uint8 *)list + (size_t)*place * each + here)) {
+            return list;
         }
     }
-    int more = SDL_min(SDL_max(2 * p->thing_count, 64), 0xFFFE);
-    Thing *all = more > p->thing_count ? SDL_realloc(p->things, (size_t)more * sizeof *all) : NULL;
-    if (!all) {
-        return -1;
+    int more = SDL_min(SDL_max(2 * *count, least), 0xFFFE);
+    Uint8 *longer = more > *count ? SDL_realloc(list, (size_t)more * each) : NULL;
+    if (!longer) {
+        *place = -1;
+        return list;
     }
-    SDL_memset(all + p->thing_count, 0, (size_t)(more - p->thing_count) * sizeof *all);
-    p->things = all;
-    int first = p->thing_count;
-    p->thing_count = more;
-    return first;
+    SDL_memset(longer + (size_t)*count * each, 0, (size_t)(more - *count) * each);
+    *count = more;
+    return longer;
+}
+
+/** @brief A free place for a thing, or -1 if there is no memory. */
+static int free_thing(Physics *p) {
+    int place;
+    p->things = with_place(p->things, &p->thing_count, sizeof(Thing), offsetof(Thing, here), 64, &place);
+    return place;
 }
 
 /** @brief A body without any shape yet, in its place. */
@@ -698,21 +708,9 @@ PhysicsSeen physics_look(const Physics *p, Vec2 from, Vec2 to) {
 
 /** @brief A free place for a join, or -1. */
 static int free_join(Physics *p) {
-    for (int i = 0; i < p->join_count; i++) {
-        if (!p->joins[i].here) {
-            return i;
-        }
-    }
-    int more = SDL_min(SDL_max(2 * p->join_count, 32), 0xFFFE);
-    Join *all = more > p->join_count ? SDL_realloc(p->joins, (size_t)more * sizeof *all) : NULL;
-    if (!all) {
-        return -1;
-    }
-    SDL_memset(all + p->join_count, 0, (size_t)(more - p->join_count) * sizeof *all);
-    p->joins = all;
-    int first = p->join_count;
-    p->join_count = more;
-    return first;
+    int place;
+    p->joins = with_place(p->joins, &p->join_count, sizeof(Join), offsetof(Join, here), 32, &place);
+    return place;
 }
 
 /** @brief What all the joins have: who, where, and when they break. */

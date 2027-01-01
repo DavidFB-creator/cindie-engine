@@ -18,9 +18,10 @@ import tempfile
 import threading
 import time
 
-sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent), str(pathlib.Path(__file__).resolve().parent.parent / "skills/plan-game/scripts")]
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent), str(pathlib.Path(__file__).resolve().parent.parent / "skills/plan-game/scripts"), str(pathlib.Path(__file__).resolve().parent.parent / "skills/clean-code/scripts")]
 import check_plan  # noqa: E402
 import names  # noqa: E402
+import repeats  # noqa: E402
 import review  # noqa: E402
 
 ENGINE = pathlib.Path(__file__).resolve().parent.parent
@@ -292,6 +293,15 @@ def plan_of(folder):
     return (f"\n\nAbout PLAN.md: {common[0]}" if common else "") + f"\n\nOf PLAN.md, {done} of {asked} things have been seen by playing." + (f" The next one: {left[0]}" if left else "")
 
 
+def repeated_in(folder):
+    """What is written more than once in a game: it is told while it is cheap to change, and not when there are fifteen of them."""
+    found = [] if folder == ENGINE else repeats.look(repeats.files_of(folder))
+    if not found:
+        return ""
+    most = "\n".join("  - " + repeats.told(folder, one) for one in found[:3])
+    return f"\n\nIn {len(found)} places the same code is written again, with other names or numbers:\n{most}\nIf it is the same thing, make one function or one table of it now, before there are more: read_docs with clean-code says how. If it is alike only by chance, write there a comment that says why, // apart: why, and it is not told again."
+
+
 def build(folder, debug=False):
     global game, job
     folder = folder_of(folder)
@@ -318,7 +328,7 @@ def build(folder, debug=False):
     if code:
         said = names.help_with(says)
         raise Wrong((says or "\n".join(lines[-30:])) + ("\n\nWhat the engine has:\n  - " + "\n  - ".join(said) if said else ""))
-    return ["It is built." + (f" But look at this:\n{says}" if says else " Next: start.") + plan_of(folder)]
+    return ["It is built." + (f" But look at this:\n{says}" if says else " Next: start.") + repeated_in(folder) + plan_of(folder)]
 
 
 def start(folder, shown=False, debug=None, size="1280x720", which=None):

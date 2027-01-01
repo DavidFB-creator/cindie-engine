@@ -26,6 +26,8 @@
 - Eight new skills: `enemies`, `camera`, `generation`, `teaching`, `accessibility`, `animation`, `writing` and `releasing`, with where each thing comes from. Three scripts: one counts the flashes of a game, another says if its colours can be told apart, and another looks at its languages. Seven of those that there were have been gone over with what has been published.
 - A new example, `siesta`: a whole tower defense, in a village that makes noise while grandpa sleeps. It is played as a cartoon, and its first screen is a mural of tiles. Its rules are apart, and some bots play them to see if it is fair.
 - `layer_keep()`: what does not change is drawn once, and kept. In `siesta`, from 121 to 347 pictures a second.
+- `repeats.py`, in the skill `clean-code`: where the same code is written again, also with other names and other numbers. `build` tells agents, while it is cheap to change.
+- The plan of a game also asks about its code: what there are several of, and what all of them share.
 - `tap`, for agents: a short press, of `ok` or of a control. Small models left `ok` held without noticing.
 - In pixel art, all the pixels are equally wide at any size. Before, at 1080 lines and 3 units, some were 4 wide and others 5.
 - `TileBody.slips`: a head that only hits a corner goes round it.
