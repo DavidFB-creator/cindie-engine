@@ -61,6 +61,33 @@ typedef struct {
  * @param pitch 1 is its own; 2, an octave higher
  */
 void sound_play(Sound sound, float volume, float pitch);
+/**
+ * @brief Plays an effect in a place of the world: it is heard on its side, and less the farther it is. If the ears move, it follows.
+ * @param sound which one
+ * @param x where it is, in the units of sound_ears()
+ * @param y the same, downwards
+ * @param volume volume right there, from 0 to 1
+ * @param pitch 1 is its own
+ */
+void sound_play_at(Sound sound, float x, float y, float volume, float pitch);
+/**
+ * @brief A sound that lasts, such as an engine, a fire or an alarm: it goes on while this is called in every picture, and fades when it is not.
+ * Its recording is joined with itself without a click, whatever it is.
+ * @param sound which one
+ * @param which any number, so that there can be several of the same sound: one for each fire
+ * @param x where it is
+ * @param y the same, downwards
+ * @param volume volume right there, from 0 to 1; it can change
+ * @param pitch 1 is its own; it can change, such as with the speed of a car
+ */
+void sound_stay(Sound sound, int which, float x, float y, float volume, float pitch);
+/**
+ * @brief From where it is heard: once per picture, nearly always what the camera looks at. If it is not called, the middle of the screen.
+ * @param x the middle
+ * @param y the same, downwards
+ * @param reach from here on nothing is heard; at the start, 1400
+ */
+void sound_ears(float x, float y, float reach);
 float sound_note(int step); ///< a pitch for sound_play(): the notes of a scale that always goes well, from 0 and up
 void sound_level(float level); ///< how loud the effects that come next are: 1 as usual, 0 not at all
 
@@ -94,6 +121,7 @@ void music_hall(float amount); ///< how big the place where the instruments play
 // ---------- everything
 
 void audio_volume(float effects, float music); ///< what the player has chosen, from 0 to 1
+void audio_mono(bool on); ///< the same in both ears, for whoever only hears with one
 
 /** @brief What a game can be heard with. The lists have to stay where they are. */
 typedef struct {

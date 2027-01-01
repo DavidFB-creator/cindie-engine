@@ -15,6 +15,7 @@ It is not beside the game: it is the first thing that is seen, and what is touch
 | how it all looks | `ui_style`, once, in `start()`. `ui_style_from(panel, letters, accent, focus)` makes a whole one from four colours |
 | buttons, switches, sliders, choices, bars, tips | `draw/widgets.h` |
 | anything else that is pressed | `ui_area()`, and you draw it. Then `ui_name()`, so that agents and tests know what it is |
+| the saved games | `ui_saves()`, with `base/save.h`: what each one says, when it was, and erasing it, which asks first |
 | the screen of options | `ui_options()`: volumes, full screen, less motion and language, already done; and the controls, if the game has any in `Game.controls` |
 | where things go | `base/layout.h`: cut pieces from the screen |
 | how they come in | `come_begin()`, `motion()` |

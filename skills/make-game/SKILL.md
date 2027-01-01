@@ -13,7 +13,7 @@ You can build it, play it, look at it and listen to it yourself. So the person d
 1. **Plan it.** Use `plan-game`: three ideas, the biggest doubt tried with a toy, and `PLAN.md`, one page with what has to be true at the end, which `new_game` leaves in the folder with its gaps. Ask one question at most, and only if the answer changes the game.
    While you write it, read `genres`, and its page: the loop, the first numbers, and what goes wrong nearly always.
 2. **Start from something that works.** `new_game`, with `smooth` or `pixel` letters, then `build` and `start`. The engine has to be beside it, with its submodules; the tool says what to do if it is not.
-3. **Read before writing.** `read_docs` with `guide`, and then a whole game: the one that is most like yours: `ghost` (one screen), `platforms` (a map, a hero, a camera), `neon` (from above, with hordes), `cards` (by turns), `tag` (online), `floe` (with phones) `menus` (six first screens) or `interface` (bars, a bag, options). They are in `examples`. Most of what you need is already there. Do not guess the name of a function: ask `read_docs` for it, and if it does not exist it says which one does.
+3. **Read before writing.** `read_docs` with `guide`, and then a whole game: the one that is most like yours: `ghost` (one screen), `platforms` (a map, a hero, a camera), `neon` (from above, with hordes), `cards` (by turns), `tag` (online), `floe` (with phones) `menus` (six first screens), `museum` (lights and shadows) or `interface` (bars, a bag, options). They are in `examples`. Most of what you need is already there. Do not guess the name of a function: ask `read_docs` for it, and if it does not exist it says which one does.
 4. **The toy first,** which is the one of the plan. Only the thing that is done over and over, with squares for drawings. Play it. If moving a square is not nice yet, drawings will not save it.
 5. **Then a game around it:** how it starts, how it gets harder, how it is won or lost, and how to play again without waiting.
 6. **Then how it looks, sounds and feels.** Not before, and with a style of its own: `art-direction`.
@@ -60,6 +60,7 @@ static void frame(void) {
 
 - To move, `input_move()`: it is the arrows, WASD, a finger and any gamepad. `input.ok` is jump, shoot or accept with all of them. With only those two, the game can already be played with anything.
 - If there is more to do, such as jump and also run, do not look at keys: put each thing in `Game.controls`, as `caves` does, and ask with `control_pressed(JUMP)` and `control_down(RUN)`. The player can then change them all, and `{jump}` in a text draws the right button.
+- If it lasts more than a quarter of an hour, it is saved on its own with `save_write()`, and the first screen has `ui_saves()`. With a test: save, change everything, read.
 - A blow, a landing or an explosion can also be felt: `input_rumble(0, .8f, .3f, .2f)`. Little and short, or it tires.
 - Everything that moves is multiplied by `dt`. What gets closer to something, such as a speed, uses `SDL_min(dt * 14, 1)`.
 - Many equal things go in a fixed array with a `here`, not in memory that you ask for and forget.
@@ -83,6 +84,7 @@ static void frame(void) {
 - [ ] There is always something to do: never more than two seconds without having to decide anything.
 - [ ] `listen` says that it is not silent, nor too loud.
 - [ ] There is a test for the most important thing: see `playtest`.
+- [ ] If it is going to be given to somebody, `package` leaves the file and opens it in a clean folder. Uploading it is for whoever asked for the game.
 - [ ] You say what you have not been able to check, such as a real gamepad.
 
-The headers, for what is not in the examples: `gfx` shapes and letters, `images`, `ui` buttons and `input`, `window` for `input_move()`, `text`, `settings`, `audio`, `screen` effects of the whole screen, `chance`, `door`, `engine`; and for worlds, `tiles`, `tile_set`, `camera`, `sprite` and `particles`.
+The headers, for what is not in the examples: `gfx` shapes and letters, `images`, `ui` buttons and `input`, `window` for `input_move()`, `text`, `settings`, `audio`, `screen` effects of the whole screen, `chance`, `door`, `engine`; and for worlds, `tiles`, `tile_set`, `camera`, `lights`, `sprite` and `particles`.

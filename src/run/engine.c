@@ -382,17 +382,25 @@ static bool run_shot(const Options *o) {
     return ok;
 }
 
-/**
- * @brief Where the settings and whatever the player saves go: on Windows, next to the program; on Linux, where each person has theirs,
- * because the program can be in a folder that only the system writes in.
- */
+/** @brief Can something be written in a folder? In Program Files, for example, no. */
+static bool can_write(const char *folder) {
+    char path[1100];
+    SDL_snprintf(path, sizeof path, "%scan_write.tmp", folder);
+    bool ok = SDL_SaveFile(path, "", 0);
+    return SDL_RemovePath(path) && ok;
+}
+
+/** @brief Where the settings and the saved games go: on Windows, next to the program, so that the game can be taken anywhere whole. */
 static const char *player_folder(const char *base) {
 #ifdef SDL_PLATFORM_WINDOWS
-    return base;
+    if (game_testing || can_write(base)) {
+        return base;
+    }
 #else
-    const char *own = SDL_GetPrefPath(NULL, game->id); // ~/.local/share/ID/
-    return own ? own : base;
+    (void)can_write;
 #endif
+    const char *own = SDL_GetPrefPath(NULL, game->id); // ~/.local/share/ID/, or its equal in Windows
+    return own ? own : base;
 }
 
 /** @brief Writes the result of the measurement to bench.txt, where the settings are. */
@@ -477,9 +485,11 @@ int engine_run(const Game *g, int argc, char **argv) {
     } else if (o.sound || (o.door && !o.shown)) {
         audio_init(&g->audio, false);
         audio_volume((float)settings.effects_volume / 10, (float)settings.music_volume / 10);
+        audio_mono(settings.mono);
     } else if (!o.shot) {
         audio_init(&g->audio, true);
         audio_volume((float)settings.effects_volume / 10, (float)settings.music_volume / 10);
+        audio_mono(settings.mono);
         window_apply();
     }
     if (g->start) {

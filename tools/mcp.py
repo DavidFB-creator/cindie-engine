@@ -122,6 +122,7 @@ class Game:
 
 game = None
 job = None  # what is being built
+packing = None  # what is being packaged
 
 
 def the_game():
@@ -246,6 +247,23 @@ def engine_beside(folder):
         "the engine has to be beside the games, with all of its parts, and it is not there. Ask the person if you may download it, and then: "
         f'git clone --recurse-submodules --shallow-submodules https://github.com/DavidFB-creator/cindie-engine "{beside}"'
     )
+
+
+def package(folder, github=False):
+    global packing
+    folder = folder_of(folder)
+    order = [sys.executable, str(ENGINE / "tools/package.py"), str(folder)]
+    if github:
+        code, says = run([*order, "--github"], ENGINE, 60)
+    else:
+        if not packing or packing.folder != folder:
+            packing = Job(folder, [order])
+        if not packing.over.wait(PATIENCE_S):
+            return ["It is still being packaged, and that is fine. Call package again to go on waiting."]
+        code, says, packing = packing.code, "\n".join(packing.lines), None
+    if code:
+        raise Wrong(says)
+    return [says]
 
 
 def new_game(folder, name, letters):
@@ -517,7 +535,7 @@ def stop():
 
 def read_docs(about="guide"):
     about = re.sub(r"^(the )?(skill|header|page)s? +|\.h$", "", about.strip())
-    pages = {"guide": "docs/guide.md", "rules": "AGENTS.md", "readme": "README.md", "blank": "examples/blank/main.c", "example": "examples/hello/main.c", "ghost": "examples/ghost/main.c", "platforms": "examples/caves/main.c", "neon": "examples/neon/main.c", "cards": "examples/cards/main.c", "tag": "examples/tag/main.c", "menus": "examples/menus/main.c", "floe": "examples/floe/main.c", "interface": "examples/interface/main.c", "input": "src/draw/ui.h"}
+    pages = {"guide": "docs/guide.md", "rules": "AGENTS.md", "readme": "README.md", "blank": "examples/blank/main.c", "example": "examples/hello/main.c", "ghost": "examples/ghost/main.c", "platforms": "examples/caves/main.c", "neon": "examples/neon/main.c", "cards": "examples/cards/main.c", "tag": "examples/tag/main.c", "menus": "examples/menus/main.c", "floe": "examples/floe/main.c", "museum": "examples/museum/main.c", "interface": "examples/interface/main.c", "input": "src/draw/ui.h"}
     skills = {p.parent.name: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "skills").glob("*/SKILL.md"))}
     if about in skills:
         path = ENGINE / skills[about]
@@ -552,7 +570,8 @@ TOOLS = {
     "save_test": (save_test, "Turns all that has been done since start into a test, with the texts, the buttons and the values that there are now. It goes in the folder tests of the game.", {"name": TEXT}, ["name"]),
     "run_tests": (run_tests, "Plays all the tests of a game again, and says what is not as it was. Do it after each change.", {"folder": FOLDER}, ["folder"]),
     "stop": (stop, "Closes the game.", {}, []),
-    "read_docs": (read_docs, "The documentation: guide, rules, readme, example (the smallest game), whole games to learn from (ghost, platforms, neon, cards, interface, menus, tag, floe), a skill (make-game, plan-game, genres, art-direction, pixel-art, game-ui, level-design, game-feel, sound, online, playtest, clean-code), a page of a skill (genres/cards), the name of a header, such as gfx, images, audio, ui or door, the name of a function or a type, such as draw_rect or ImageStyle, or any word to look for it.", {"about": TEXT}, []),
+    "package": (package, "Leaves a game ready to be given to anybody, in its folder dist: a .zip on Windows or a .tar.gz on Linux, with only what is needed to play and the notices of its licences. Then it opens it in a clean folder, to see that it works. It takes a few minutes. With github, it builds nothing: it writes the instructions for GitHub to build it for both systems each time that a version is tagged. Giving it to anybody, or uploading it, is for whoever you work with to decide.", {"folder": FOLDER, "github": {**YES_NO, "description": "Only the instructions for GitHub"}}, ["folder"]),
+    "read_docs": (read_docs, "The documentation: guide, rules, readme, example (the smallest game), whole games to learn from (ghost, platforms, neon, cards, interface, menus, tag, floe, museum), a skill (make-game, plan-game, genres, art-direction, pixel-art, game-ui, level-design, game-feel, sound, online, playtest, clean-code), a page of a skill (genres/cards), the name of a header, such as gfx, images, audio, ui or door, the name of a function or a type, such as draw_rect or ImageStyle, or any word to look for it.", {"about": TEXT}, []),
 }  # fmt: skip
 ONLY_READS = {"listen", "read_docs"}
 

@@ -48,6 +48,7 @@ static void put_tone(void) {
         wav.of[i] = (Sint16)(12000 * SDL_sinf(6.2831853f * 261.6f * (float)i / RATE));
     }
     put("instruments/tone.wav", &wav, sizeof wav);
+    put("sfx/tone.wav", &wav, sizeof wav);
 }
 
 /** @brief Listens for a while. */
@@ -157,19 +158,88 @@ static void test_nonsense(void) {
     }
 }
 
+static const SoundFile SOUNDS[] = {{"tone"}}; ///< the only effect
+
+/** @brief Where each thing is heard from. */
+static void test_places(void) {
+    static const AudioSetup SETUP = {.sounds = SOUNDS, .sound_count = 1};
+    audio_init(&SETUP, false);
+    audio_volume(1, 1);
+    sound_ears(0, 0, 1000);
+    sound_play(0, .5f, 1);
+    Heard usual = listen(1.1f);
+    sound_play_at(0, 0, 0, .5f, 1);
+    Heard here = listen(1.1f);
+    check(SDL_fabsf(usual.left - here.left) < .01f && SDL_fabsf(here.left - here.right) < .01f,
+        "what is right there is heard as always");
+    sound_play_at(0, -400, 0, .5f, 1);
+    Heard left = listen(1.1f);
+    sound_play_at(0, 400, 0, .5f, 1);
+    Heard right = listen(1.1f);
+    check(left.left > 2 * left.right && right.right > 2 * right.left && left.right > .005f,
+        "each thing is heard on its side, but not only there");
+    sound_play_at(0, 0, 700, .5f, 1);
+    Heard far = listen(1.1f);
+    sound_play_at(0, 0, 1200, .5f, 1);
+    check(far.left < here.left * .4f && far.left > .01f && listen(1.1f).left == 0,
+        "less the farther it is, until nothing");
+    sound_play_at(0, -400, 0, .5f, 1);
+    listen(.2f);
+    sound_ears(-800, 0, 1000); // now it is on the other side
+    listen(.1f);
+    Heard moved = listen(.3f);
+    check(moved.right > 2 * moved.left, "if the ears move, it changes its side");
+    listen(1);
+    audio_mono(true);
+    sound_play_at(0, -1100, 0, .5f, 1);
+    Heard one = listen(1.1f);
+    audio_mono(false);
+    check(one.left == one.right && one.left > .05f, "whoever hears with only one ear misses nothing");
+    audio_quit();
+}
+
+/** @brief A sound that lasts. */
+static void test_stay(void) {
+    static const AudioSetup SETUP = {.sounds = SOUNDS, .sound_count = 1};
+    static float out[2 * 512];
+    audio_init(&SETUP, false);
+    audio_volume(1, 1);
+    sound_ears(0, 0, 1000);
+    float before = 0, jump = 0, least = 1;
+    for (int i = 0; i < 6 * RATE / 512; i++) { // it is a second long, and it is asked for during six
+        sound_stay(0, 7, 0, 0, .5f, 1);
+        audio_render(out, 512);
+        float loudest = 0;
+        for (int k = 0; k < 512; k++) {
+            jump = SDL_max(jump, SDL_fabsf(out[2 * k] - before));
+            loudest = SDL_max(loudest, SDL_fabsf(out[2 * k]));
+            before = out[2 * k];
+        }
+        least = i > 20 ? SDL_min(least, loudest) : least;
+    }
+    check(least > .05f, "a sound that lasts goes on longer than its recording");
+    check(jump < .02f, "and where it starts again there is no click");
+    Heard gone = listen(.5f);
+    check(gone.left > .05f && listen(.5f).left == 0, "when it is not asked for, it fades and ends");
+    audio_quit();
+}
+
 /** @brief All the tests of the sound. */
 int main(int argc, char **argv) {
     (void)argc, (void)argv;
     SDL_CreateDirectory(FOLDER "/instruments");
     SDL_CreateDirectory(FOLDER "/music");
+    SDL_CreateDirectory(FOLDER "/sfx");
     asset_live(FOLDER);
     put_tone();
     test_score();
     test_pause();
     test_one_side();
     test_nonsense();
-    static const char *const FILES[] = {
-        "/instruments/tone.wav", "/instruments/i.sfz", "/instruments", "/music/s.mid", "/music/mono.ogg", "/music", ""};
+    test_places();
+    test_stay();
+    static const char *const FILES[] = {"/sfx/tone.wav", "/sfx", "/instruments/tone.wav", "/instruments/i.sfz",
+        "/instruments", "/music/s.mid", "/music/mono.ogg", "/music", ""};
     for (size_t i = 0; i < SDL_arraysize(FILES); i++) {
         char path[200];
         SDL_snprintf(path, sizeof path, FOLDER "%s", FILES[i]);

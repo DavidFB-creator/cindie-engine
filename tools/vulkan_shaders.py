@@ -2,6 +2,9 @@
 
 They are used on Linux, and on Windows when Direct3D 12 does not work. Compiling them needs glslang, which is not usual on Windows, so
 they are kept already made. CMake runs this by itself when there is glslang. With `check`, it only says whether they are the latest.
+
+The effects of a game are the same, with its own file: python tools/vulkan_shaders.py own FILE. They are left next to it, in FILE.vulkan.h, which also
+goes in Git, so that it can be built where there is no glslang.
 """
 import hashlib
 import pathlib
@@ -9,36 +12,63 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 SHADERS = pathlib.Path(__file__).resolve().parent.parent / "shaders"
 MADE = SHADERS / "vulkan"
 WHICH = {"draw_vertex_vulkan": "draw.vert", "draw_pixels_vulkan": "draw.frag", "screen_pixels_vulkan": "screen.frag"}
 
 
+OWN = pathlib.Path(sys.argv[2]).resolve() if sys.argv[1:2] == ["own"] else None  # the file of effects of a game
+
+
 def mark(source):
     """A number that changes when the source does, or any of the parts that they share."""
-    files = [SHADERS / source, *sorted(SHADERS.glob("*.h"))]
+    files = [SHADERS / source, *sorted(SHADERS.glob("*.h")), *([OWN] if OWN else [])]
     return hashlib.sha256(b"".join(f.read_bytes().replace(b"\r\n", b"\n") for f in files)).hexdigest()[:16]
 
 
-old = [n for n, s in WHICH.items() if not (MADE / f"{n}.h").exists() or mark(s) not in (MADE / f"{n}.h").read_text(encoding="utf-8")]
-if sys.argv[1:] == ["check"]:
-    print("FAIL run tools/vulkan_shaders.py on Linux: " + ", ".join(old) if old else "ok   the shaders for Vulkan are the latest")
-    sys.exit(bool(old))
-tool = shutil.which("glslang") or shutil.which("glslangValidator")
-if not tool:
-    sys.exit("this needs glslang")
-MADE.mkdir(exist_ok=True)
-for name in old:
-    out = MADE / f"{name}.h"
-    subprocess.run([tool, "-V", "--quiet", "--vn", name, "-o", str(out), str(SHADERS / WHICH[name])], check=True)
+def compile(name, source, out, made_from, *more):
+    """Compiles one of them, and leaves it as a list of numbers in C."""
+    subprocess.run([tool, "-V", "--quiet", *more, "--vn", name, "-o", str(out), str(SHADERS / source)], check=True)
     text = re.sub(r"^\s*//.*\n", "", out.read_text(encoding="utf-8"), flags=re.M).replace("#pragma once\n", "")
     numbers = re.findall(r"0x[0-9a-fA-F]+", text)
     rows = ["    " + ", ".join(numbers[i : i + 10]) + "," for i in range(0, len(numbers), 10)]
     out.write_text(
-        f"// Made by tools/vulkan_shaders.py from shaders/{WHICH[name]}: do not change it by hand. {mark(WHICH[name])}\n"
+        f"// Made by tools/vulkan_shaders.py from {made_from}: do not change it by hand. {mark(source)}\n"
         f"static const unsigned {name}[] = {{\n" + "\n".join(rows) + "\n};\n",
         encoding="utf-8",
         newline="\n",
     )
     print("made", out.name)
+
+
+tool = shutil.which("glslang") or shutil.which("glslangValidator")
+if OWN:
+    made = OWN.with_name(OWN.name + ".vulkan.h")
+    if made.exists() and mark("draw.frag") in made.read_text(encoding="utf-8"):
+        sys.exit()
+    if not tool:
+        old = "of before: what has changed is not seen" if made.exists() else "missing, and its effects are not seen"
+        if not made.exists():
+            made.write_text("// Nothing yet: this needs glslang\nstatic const unsigned own_vulkan[] = {0};\n", encoding="utf-8", newline="\n")
+        print(f"note: without glslang, {made.name} is {old} with Vulkan, such as on Linux. With Direct3D, all is well")
+        sys.exit()
+    with tempfile.TemporaryDirectory() as folder:  # under the name that shaders/draw.h looks for
+        shutil.copy(OWN, pathlib.Path(folder) / "own_effects.h")
+        try:
+            compile("own_vulkan", "draw.frag", made, OWN.name, "-DOWN", f"-I{folder}")
+        except subprocess.CalledProcessError:
+            made.unlink(missing_ok=True)
+            sys.exit(f"{OWN.name} has a mistake")
+    sys.exit()
+
+old = [n for n, s in WHICH.items() if not (MADE / f"{n}.h").exists() or mark(s) not in (MADE / f"{n}.h").read_text(encoding="utf-8")]
+if sys.argv[1:] == ["check"]:
+    print("FAIL run tools/vulkan_shaders.py on Linux: " + ", ".join(old) if old else "ok   the shaders for Vulkan are the latest")
+    sys.exit(bool(old))
+if not tool:
+    sys.exit("this needs glslang")
+MADE.mkdir(exist_ok=True)
+for name in old:
+    compile(name, WHICH[name], MADE / f"{name}.h", f"shaders/{WHICH[name]}")

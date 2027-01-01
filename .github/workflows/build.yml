@@ -24,6 +24,10 @@ jobs:
       - run: cmake --preset default
       - run: cmake --build --preset default
       - run: ctest --preset default
+      - name: A new game, from nothing to the file that is given to people
+        run: |
+          python tools/new_game.py ../first "First game" smooth
+          python tools/package.py ../first
   linux:
     name: Linux
     runs-on: ubuntu-latest
@@ -41,8 +45,21 @@ jobs:
       - name: Look at the examples
         run: |
           mkdir seen
-          for e in hello effects music ghost caves cards neon interface tag menus floe blank; do
+          for e in hello effects music ghost caves cards neon interface tag menus floe museum blank; do
             xvfb-run -a build/linux/examples/$e/$e/$e --shot "$PWD/seen/$e.png" --sound "$PWD/seen/$e.wav" --at 3 --keys "0.8:ok"
           done
       - uses: actions/upload-artifact@v7
         with: { name: seen, path: seen }
+  given:
+    name: A new game on an old Linux
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with: { submodules: true }
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build glslang-tools mesa-vulkan-drivers xvfb libasound2-dev libpulse-dev libwayland-dev wayland-protocols libxkbcommon-dev libdecor-0-dev libegl-dev libdrm-dev libgbm-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev
+      - run: |
+          python3 tools/new_game.py ../first "First game" smooth
+          xvfb-run -a python3 tools/package.py ../first

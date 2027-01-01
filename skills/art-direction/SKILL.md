@@ -29,6 +29,7 @@ Write it in the `AGENTS.md` of the game, and follow it to the end:
 | **Minimal** | two or three colours, a lot of air, and one shape for each idea | puzzles, mobile |
 | **Silhouettes** | everything in front in nearly black, and light only behind, in three layers | sad, scary or quiet adventures |
 | **Pixels** | the skill `pixel-art`. See `examples/caves` | all the classics |
+| **Lights** | `draw/lights.h` over any of the others: draw it all as if it were day, and then darken it. See `examples/museum` | hiding, fear, caves, nights in a city |
 | **Images** | PNG from an artist, with `image_load(name, false)`. Layers, tilts and effects make them alive | cards, adventures |
 
 A drawing in code is a function that draws around 0, 0. Then it can be moved, turned, made bigger and flipped with `transform_`, and it moves on its own if it takes the time.

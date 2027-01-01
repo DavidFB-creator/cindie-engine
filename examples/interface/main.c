@@ -27,7 +27,7 @@ enum { S_HOVER, S_PRESS, S_CHEER };
 static const SoundFile SOUNDS[] = {{"hover"}, {"press", .vary = .05f}, {"cheer"}};
 
 /** @brief The buttons. */
-enum { B_PLAY = 1, B_OPTIONS, B_QUIT, B_STYLE, B_HIT, B_HEAL, B_SLOT = 20, B_IN_OPTIONS = 40 };
+enum { B_PLAY = 1, B_OPTIONS, B_QUIT, B_STYLE, B_HIT, B_HEAL, B_SLOT = 20, B_IN_OPTIONS = 40, B_SAVES = 60 };
 
 /** What could be done in the game that this menu would be of: it is only to see how it is changed, in the options. */
 static const Control CONTROLS[] = {{"jump", SDL_SCANCODE_SPACE, SDL_GAMEPAD_BUTTON_SOUTH},
@@ -71,6 +71,26 @@ static float since_options; ///< the same, for the options
 static float late_life; ///< for the bar
 static float late_energy; ///< the same
 static int holds[SLOTS] = {POTION, KEY, GEM, NOTHING, BOMB, POTION, NOTHING, GEM}; ///< what there is in the bag
+
+static bool in_saves; ///< the saved games are open
+static int playing = -1; ///< which one is being played, or -1
+
+/** What is kept of each one. */
+static const SaveField KEPT[] = {SAVE_WHOLE("life", &life, 0, 100), SAVE_WHOLE("energy", &energy, 0, 100),
+    SAVE_WHOLES("bag", holds, 0, THING_COUNT - 1)};
+
+/** @brief Saves the game that is being played, if there is one: after each thing, on its own. */
+static void keep(void) {
+    char says[SAVE_SAYS];
+    int things = 0;
+    for (int i = 0; i < SLOTS; i++) {
+        things += holds[i] != NOTHING;
+    }
+    SDL_snprintf(says, sizeof says, "%s %d, %s %d", text_get("life"), life, text_get("bag"), things);
+    if (playing >= 0 && !save_write(playing, says, KEPT, SDL_arraysize(KEPT))) {
+        SDL_Log("the game could not be saved");
+    }
+}
 
 /** @brief Puts the style on. */
 static void dress(void) {
@@ -135,6 +155,7 @@ static void use_thing(int which) {
     static const int GIVES[THING_COUNT] = {[POTION] = 25, [BOMB] = -40};
     life = SDL_clamp(life + GIVES[holds[which]], 0, 100);
     holds[which] = NOTHING;
+    keep();
     sound_play(S_PRESS, .8f, 1);
 }
 
@@ -152,7 +173,7 @@ static void draw_bag(Rect area) {
         }
     }
     int at = ui_focus() - B_SLOT;
-    if (at >= 0 && at < SLOTS && holds[at] && !in_options) { // the last thing to be drawn, over the rest
+    if (at >= 0 && at < SLOTS && holds[at] && !in_options && !in_saves) { // the last thing to be drawn, over the rest
         ui_tip(rect_cell(area, 4, 3, 12, at), text_get(THINGS[holds[at]][1]));
     }
 }
@@ -177,11 +198,13 @@ static void draw_state(Rect area) {
     Rect buttons = rect_bottom(&area, 56);
     if (ui_press(B_HIT, rect_cell(buttons, 2, 1, 12, 0), text_get("hit"), false)) {
         life = SDL_max(life - 22, 0);
+        keep();
         screen_effects.shake = settings.calm ? 0.f : 7.f;
         sound_play(S_PRESS, .8f, .7f);
     }
     if (ui_press(B_HEAL, rect_cell(buttons, 2, 1, 12, 1), text_get("heal"), false)) {
         life = SDL_min(life + 30, 100);
+        keep();
         sound_play(S_PRESS, .8f, 1.4f);
     }
 }
@@ -206,7 +229,9 @@ static void draw_menu(Rect area) {
         come_end();
     }
     if (hit[0]) {
-        sound_play(S_CHEER, .7f, 1);
+        in_saves = true;
+        since_options = 0;
+        ui_select(B_SAVES);
     }
     if (hit[1]) {
         in_options = true;
@@ -262,6 +287,31 @@ static void draw_all(void) {
     come_end();
 }
 
+/** @brief The saved games, over everything: one of them goes on where it was, and an empty place is a new game. */
+static void draw_saves(void) {
+    float shown = motion(EASE_OUT, since_options += input.dt, 0, .2f);
+    draw_sharp_rect(view_area.x, view_area.y, view_area.w, view_area.h, color_fade(COLOR_INK, .55f * shown));
+    Rect area = rect_place(safe_area, SDL_min(safe_area.w - 48, 640), 440, .5f, .5f);
+    come_begin(COME_GROW, area, shown);
+    int chosen = ui_saves(B_SAVES, area, 1, 3, true);
+    come_end();
+    if (chosen >= 0) {
+        playing = chosen;
+        if (!save_read(playing, KEPT, SDL_arraysize(KEPT))) {
+            static const int NEW[SLOTS] = {POTION, KEY, GEM, NOTHING, BOMB, POTION, NOTHING, GEM};
+            life = 70;
+            energy = 45;
+            SDL_memcpy(holds, NEW, sizeof holds);
+            keep();
+        }
+        sound_play(S_CHEER, .7f, 1);
+    }
+    if (chosen != SAVES_NONE) {
+        in_saves = false;
+        ui_select(B_PLAY);
+    }
+}
+
 /** @brief The options, over everything. */
 static void draw_options(void) {
     float shown = motion(EASE_OUT, since_options += input.dt, 0, .2f);
@@ -286,11 +336,13 @@ static void frame(void) {
         draw_sharp_rect(view_area.x, view_area.y + view_area.h * (float)i / 24, view_area.w, view_area.h / 24 + 1,
             color_mix(color_hex(l->top), color_hex(l->bottom), (float)i / 23));
     }
-    ui_block(in_options || transition_busy());
+    ui_block(in_options || in_saves || transition_busy());
     draw_all();
     ui_block(false);
     if (in_options) {
         draw_options();
+    } else if (in_saves) {
+        draw_saves();
     }
     transition_draw();
     game_quit = game_quit || input.back; // the options have already taken theirs

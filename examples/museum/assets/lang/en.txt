@@ -1,0 +1,2 @@
+how = {move}    {aim}
+watch = The night watch

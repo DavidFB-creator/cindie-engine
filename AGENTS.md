@@ -51,6 +51,8 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | change how maps stop whoever moves | `src/rules/tiles.c`; its test is `tests/tiles_test.c` |
 | change how maps, animations, the camera or particles look | `src/draw/tile_set.c`, `sprite.c`, `camera.c` and `particles.c` |
 | add an effect to images | `Effect` in `src/graphics/images.h`, and `shaders/draw.h` |
+| change the lights | `src/draw/lights.c`, and what is seen from each one, `src/rules/sight.c`; its test is `tests/sight_test.c` |
+| change how the effects of a game are compiled | `engine_effects()` in `CMakeLists.txt`, `tools/vulkan_shaders.py`, and the end of `shaders/draw.h` |
 | add an effect to the screen | `ScreenEffects` in `src/graphics/screen.h`, `screen.c` and `shaders/screen.h` |
 | change how a picture is sent | `src/graphics/batches.c` and `gfx.c` |
 | change how it is mixed | `src/audio/audio.c`; songs in `songs.c`, instruments in `instruments.c` |
@@ -59,6 +61,7 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | change how it fits in each screen | `src/base/layout.c`, and `gfx_frame_begin()` in `src/graphics/gfx.c`; the tests of these three are in `tests/kit_test.c` |
 | change what the player can choose of the controls | `src/base/controls.c`, and its screen, `ui_controls()` in `src/draw/widgets.c`; its test is `tests/controls_test.c` |
 | change how the buttons are drawn | `src/draw/prompts.c`; which ones, in `kind_of()` |
+| change how games are saved | `src/base/save.c`, and its screen, `ui_saves()` in `src/draw/widgets.c`; its test is `tests/save_test.c` |
 | change how input arrives | `src/run/input.c`, which fills in `input` |
 | change how packets are sent for sure | `modules/online/link.c`; its test is `tests/link_test.c` |
 | change how what is said online is encrypted | `modules/online/secret.c`, and nothing of your own: only what Monocypher gives. Its test is `tests/secret_test.c` |
@@ -72,6 +75,7 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | add something to `Game` | `src/run/engine.h` and `engine.c` |
 | add a setting for all games | `Settings` and `list`, in `src/base/settings.c` |
 | change the logo, the drawings or the letters | `art/sprites.py` and `art/font.py`, which draw them with `skills/pixel-art/scripts/pixels.py`; their colours are those of the whole project |
+| change what is given to people | `tools/package.py`, and `tools/release.yml` for GitHub; its test is `tests/package_test.py` |
 | see how files are packed | `src/platform/pack.h`, and `engine_game()` in `CMakeLists.txt` |
 
 Shaders are written once, in `shaders/*.h`, for Direct3D and for Vulkan: `shaders/both.h` has the rules. After changing them, run `python tools/vulkan_shaders.py` where there is `glslang`; what it makes goes in Git.

@@ -7,7 +7,7 @@
 - `text_block()` with `letters` for texts that come out little by little, and `input.ok` to see them whole at once.
 - `ui_press()` for the answers, `transition_start()` between places, `music_play()` for how it feels.
 - The story in a text file of `assets`, not in the code: one line for who speaks, one for what they say, and one for each answer and where it goes.
-- `player_file_write()` to save, on its own, after each scene.
+- `save_write()` to save, on its own, after each scene.
 
 ## First numbers
 

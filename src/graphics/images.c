@@ -30,6 +30,7 @@ typedef struct {
     int height; ///< in pixels
     bool taken; ///< it is already of a layer of this picture
     int idle; ///< pictures in a row without being used
+    bool light; ///< it is for adding lights: see layer_begin_light()
 } LayerTexture;
 
 /** @brief A layer that is being drawn. */
@@ -100,13 +101,14 @@ bool layers_open(void) {
 }
 
 /** @brief A texture for a layer of at least this many pixels: one that is kept or, if there is none, a new one. */
-static LayerTexture *layer_texture(int width, int height) {
+static LayerTexture *layer_texture(int width, int height, bool light) {
     width = (width + LAYER_STEP - 1) / LAYER_STEP * LAYER_STEP;
     height = (height + LAYER_STEP - 1) / LAYER_STEP * LAYER_STEP;
     LayerTexture *free_ = NULL;
     for (int i = 0; i < MAX_LAYERS; i++) {
         LayerTexture *layer = &kept[i];
-        if (layer->texture && !layer->taken && layer->width == width && layer->height == height) {
+        if (layer->texture && !layer->taken && layer->width == width && layer->height == height &&
+            layer->light == light) {
             layer->taken = true;
             return layer;
         }
@@ -116,17 +118,18 @@ static LayerTexture *layer_texture(int width, int height) {
         SDL_Log("too many layers: %d at most", MAX_LAYERS);
         return NULL;
     }
-    *free_ = (LayerTexture){texture_to_draw_on(OWN_FORMAT, width, height), width, height, true, 0};
+    *free_ = (LayerTexture){
+        texture_to_draw_on(light ? LIGHT_FORMAT : OWN_FORMAT, width, height), width, height, true, 0, light};
     return free_->texture ? free_ : NULL;
 }
 
 /** @brief What is drawn from here on goes to an image. */
-void layer_begin(float width, float height) {
+static void begin(float width, float height, bool light) {
     SDL_assert(open_count < (int)SDL_arraysize(open_layers));
     float detail = transform_size(), longest = SDL_max(width, height) * detail;
     detail = SDL_max(longest > LAYER_MOST ? detail * LAYER_MOST / longest : detail, .01f);
     int w = SDL_max((int)SDL_ceilf(width * detail - .01f), 1), h = SDL_max((int)SDL_ceilf(height * detail - .01f), 1);
-    LayerTexture *layer = layer_texture(w, h);
+    LayerTexture *layer = layer_texture(w, h, light);
     OpenLayer *open = &open_layers[open_count++];
     open->pen = inside.pen;
     open->image = (Image){.width = width, .height = height};
@@ -137,8 +140,18 @@ void layer_begin(float width, float height) {
         w = layer->width;
         h = layer->height;
     }
-    pass_begin(open->image.texture, w, h);
+    pass_begin(open->image.texture, w, h, light);
     transform_push_new((Transform){detail, 0, 0, detail, 0, 0});
+}
+
+/** @brief To an image as always. */
+void layer_begin(float width, float height) {
+    begin(width, height, false);
+}
+
+/** @brief To one that is for adding lights. */
+void layer_begin_light(float width, float height) {
+    begin(width, height, true);
 }
 
 /** @brief The layer is finished. */
@@ -311,6 +324,30 @@ static Vertex tilted(Vec2 from_middle, Vec2 middle, const ImageStyle *style, flo
     return (Vertex){.x = at.x, .y = at.y, .far = far};
 }
 
+/** @brief What comes next is painted with an image. Whoever calls it puts the pen back. */
+static void pen_of(Image image, const float part[4], Rect area, const ImageStyle *style) {
+    inside.pen.texture = image.texture;
+    inside.pen.pixelated = image.pixelated;
+    inside.pen.join = style->light ? JOIN_ADD : style->multiply ? JOIN_MULTIPLY : JOIN_COVER;
+    Look *look = &inside.pen.look;
+    memset(look, 0, sizeof *look);
+    look->is_image = 1;
+    if (style->effect != EFFECT_NONE) { // without one, all of this stays the same, and many images go in one batch
+        *look = (Look){.part = {part[0], part[1], part[2], part[3]},
+            .color = {(float)style->color.r / 255, (float)style->color.g / 255, (float)style->color.b / 255,
+                (float)style->color.a / 255},
+            .effect = (float)style->effect,
+            .amount = style->amount,
+            .time = inside.calm ? 0 : inside.time,
+            .seed = style->seed,
+            .size = {SDL_fabsf(area.w), SDL_fabsf(area.h)},
+            .tilt = {style->tilt_x, style->tilt_y},
+            .is_image = 1,
+            .unused = {style->size}};
+    }
+    pen_changed();
+}
+
 /** @brief Draws a part of an image, with everything that can be done to it. */
 void image_draw_part(Image image, Rect part, Rect area, ImageStyle style) {
     image = latest(image);
@@ -337,26 +374,7 @@ void image_draw_part(Image image, Rect part, Rect area, ImageStyle style) {
     float margin = (around ? SDL_max(style.size, SDL_fabsf(area.h) * .06f) : 0) + 1 / SDL_max(grown, .01f),
           out_x = margin / SDL_fabsf(area.w), out_y = margin / SDL_fabsf(area.h);
     Pen before = inside.pen;
-    inside.pen.texture = image.texture;
-    inside.pen.pixelated = image.pixelated;
-    inside.pen.add = style.light;
-    Look *look = &inside.pen.look;
-    memset(look, 0, sizeof *look);
-    look->is_image = 1;
-    if (style.effect != EFFECT_NONE) { // without one, all of this stays the same, and many images go in one batch
-        *look = (Look){.part = {left, top, right, bottom},
-            .color = {(float)style.color.r / 255, (float)style.color.g / 255, (float)style.color.b / 255,
-                (float)style.color.a / 255},
-            .effect = (float)style.effect,
-            .amount = style.amount,
-            .time = inside.calm ? 0 : inside.time,
-            .seed = style.seed,
-            .size = {SDL_fabsf(area.w), SDL_fabsf(area.h)},
-            .tilt = {style.tilt_x, style.tilt_y},
-            .is_image = 1,
-            .unused = {style.size}};
-    }
-    pen_changed();
+    pen_of(image, (float[4]){left, top, right, bottom}, area, &style);
     Vec2 middle = {area.x + area.w / 2, area.y + area.h / 2};
     float eye = SDL_max(SDL_fabsf(area.w), SDL_fabsf(area.h)) * EYE_FAR;
     static const int ORDER[6][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}};
@@ -369,6 +387,32 @@ void image_draw_part(Image image, Rect part, Rect area, ImageStyle style) {
         corner.down = down;
         corner.color = color_fade(style.tint, style.opacity);
         add_corner(&corner);
+    }
+    inside.pen = before;
+    pen_changed();
+}
+
+/** @brief Draws the part of an image that is seen from a place. */
+void image_draw_seen(
+    Image image, Rect area, Vec2 from, const Vec2 *edge, const float *much, int count, ImageStyle style) {
+    image = latest(image);
+    if (!image.texture || area.w == 0 || area.h == 0 || style.opacity < 0) {
+        return;
+    }
+    style = complete(style);
+    Pen before = inside.pen;
+    pen_of(image, (float[4]){0, 0, image.right, image.bottom}, area, &style);
+    for (int i = 0; i + 1 < count; i++) {
+        float one = much ? much[i] : 1, other = much ? much[i + 1] : 1;
+        // in the middle all the triangles meet, and each one goes on with what it has at its edge
+        const float seen[3] = {(one + other) / 2, one, other};
+        const Vec2 corners[3] = {from, edge[i], edge[i + 1]};
+        for (int k = 0; k < 3; k++) {
+            Vec2 at = transform_point(corners[k]);
+            float across = (corners[k].x - area.x) / area.w, down = (corners[k].y - area.y) / area.h;
+            add_corner(&(Vertex){at.x, at.y, 1, across * image.right, down * image.bottom, across, down,
+                color_fade(style.tint, style.opacity * seen[k])});
+        }
     }
     inside.pen = before;
     pen_changed();

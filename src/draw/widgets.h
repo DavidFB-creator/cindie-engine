@@ -77,6 +77,20 @@ void ui_tip(Rect near, const char *text); ///< a note beside something, that nev
  * @return true when the player closes it
  */
 bool ui_options(int first_id, Rect area);
+
+/** What ui_saves() says when no saved game has been chosen. */
+enum { SAVES_NONE = -1, SAVES_CLOSED = -2 };
+
+/**
+ * @brief The screen where the player chooses a saved game: what each one says, when it was, and a button to erase it, which asks first.
+ * @param first_id its first number; it uses 40 from there on
+ * @param area where; 640 x 90 for each one, and 160 more, is enough
+ * @param from the first place that is shown, such as 1 if 0 is for what the game saves on its own
+ * @param count how many places are shown
+ * @param with_empty those that are empty can also be chosen: to start a new game, or to save
+ * @return the place that has been chosen; SAVES_NONE if nothing yet, or SAVES_CLOSED if the player goes back
+ */
+int ui_saves(int first_id, Rect area, int from, int count, bool with_empty);
 /**
  * @brief The screen where the player chooses the key and the button of each thing, how much the gamepad shakes, and whether what is held is
  *   only pressed once. ui_options() already has it inside.

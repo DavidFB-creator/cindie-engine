@@ -16,3 +16,5 @@ bloom = Luz
 corners = Esquinas
 grain = Grano
 blur = Desenfoque
+water = Agua
+signal = Mala señal

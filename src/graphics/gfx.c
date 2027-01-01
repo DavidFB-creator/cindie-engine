@@ -37,14 +37,13 @@ static bool can_be_tall; ///< see GfxSetup.tall
 static int unsafe[4]; ///< see gfx_safe()
 float pixels_per_unit = 1;
 static SDL_Window *window; ///< where it is shown
-static SDL_GPUGraphicsPipeline *draw_pipelines[ON_COUNT][2]; ///< to draw; the second ones give light
+static SDL_GPUGraphicsPipeline *draw_pipelines[ON_COUNT][JOIN_COUNT]; ///< to draw
+static SDL_GPUGraphicsPipeline
+    *own_pipelines[ON_COUNT][JOIN_COUNT]; ///< the same with the effects of the game, if it has any
 static SDL_GPUGraphicsPipeline *screen_pipelines[ON_COUNT][2]; ///< for the effects of the screen; the second ones add
 static SDL_GPUSampler *samplers[2]; ///< how a texture is read: smoothly, and with its pixels seen
 static bool direct3d; ///< it is Direct3D 12, and not Vulkan
 static int lost; ///< pictures in a row that the graphics card has not taken
-
-/** @brief How the colours that arrive join those that were there. */
-typedef enum { JOIN_REPLACE, JOIN_COVER, JOIN_ADD } Join;
 
 /** @brief A shader, already compiled. */
 typedef struct {
@@ -83,12 +82,13 @@ static SDL_GPUGraphicsPipeline *make_pipeline(
     SDL_GPUBlendFactor rest = join == JOIN_ADD ? SDL_GPU_BLENDFACTOR_ONE : SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
     SDL_GPUColorTargetDescription target = {.format = format,
         .blend_state = {.enable_blend = join != JOIN_REPLACE,
-            .src_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE,
+            .src_color_blendfactor = join == JOIN_MULTIPLY ? SDL_GPU_BLENDFACTOR_DST_COLOR : SDL_GPU_BLENDFACTOR_ONE,
             .dst_color_blendfactor = rest,
             .color_blend_op = SDL_GPU_BLENDOP_ADD,
-            // light does not cover: in a layer, what is behind is still seen through it
-            .src_alpha_blendfactor = join == JOIN_ADD ? SDL_GPU_BLENDFACTOR_ZERO : SDL_GPU_BLENDFACTOR_ONE,
-            .dst_alpha_blendfactor = rest,
+            // light and shadow do not cover: in a layer, what is behind is still seen through them
+            .src_alpha_blendfactor =
+                join == JOIN_ADD || join == JOIN_MULTIPLY ? SDL_GPU_BLENDFACTOR_ZERO : SDL_GPU_BLENDFACTOR_ONE,
+            .dst_alpha_blendfactor = join == JOIN_MULTIPLY ? SDL_GPU_BLENDFACTOR_ONE : rest,
             .alpha_blend_op = SDL_GPU_BLENDOP_ADD}};
     return SDL_CreateGPUGraphicsPipeline(
         inside.device, &(SDL_GPUGraphicsPipelineCreateInfo){.vertex_shader = vertex,
@@ -99,10 +99,27 @@ static SDL_GPUGraphicsPipeline *make_pipeline(
                            .target_info = {.color_target_descriptions = &target, .num_color_targets = 1}});
 }
 
+/** @brief And with the effects of the game. Without them it can be played the same: what has one is drawn as it is. */
+static void make_own_pipelines(SDL_GPUShader *vertex, const GfxEffects *own, const SDL_GPUTextureFormat *formats) {
+    Code code = direct3d ? (Code){own->direct3d, own->direct3d_size} : (Code){own->vulkan, own->vulkan_size};
+    SDL_GPUShader *pixels = code.bytes ? shader(code, 1) : NULL;
+    if (!pixels) {
+        SDL_Log("The effects of the game are not there: %s",
+            code.bytes ? SDL_GetError() : "they were not compiled for this card");
+        return;
+    }
+    for (int on = 0; on < ON_COUNT; on++) {
+        for (Join join = 0; join < JOIN_COUNT; join++) {
+            own_pipelines[on][join] = make_pipeline(vertex, pixels, formats[on], join);
+        }
+    }
+    SDL_ReleaseGPUShader(inside.device, pixels);
+}
+
 /** @brief Prepares all the ways of drawing. */
-static bool make_pipelines(void) {
+static bool make_pipelines(const GfxEffects *own) {
     const SDL_GPUTextureFormat FORMATS[ON_COUNT] = {
-        SDL_GetGPUSwapchainTextureFormat(inside.device, window), OWN_FORMAT, SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT};
+        SDL_GetGPUSwapchainTextureFormat(inside.device, window), OWN_FORMAT, LIGHT_FORMAT};
     SDL_GPUShader *vertex = shader(SHADER(draw_vertex), -1), *draw = shader(SHADER(draw_pixels), 1),
                   *screen = shader(SHADER(screen_pixels), 2);
     bool ok = vertex && draw && screen;
@@ -110,11 +127,14 @@ static bool make_pipelines(void) {
         for (int add = 0; ok && add < 2; add++) {
             screen_pipelines[on][add] = make_pipeline(vertex, screen, FORMATS[on], add ? JOIN_ADD : JOIN_REPLACE);
             ok = screen_pipelines[on][add];
-            if (ok && on != ON_LIGHT) { // the game is never drawn there
-                draw_pipelines[on][add] = make_pipeline(vertex, draw, FORMATS[on], add ? JOIN_ADD : JOIN_COVER);
-                ok = draw_pipelines[on][add];
-            }
         }
+        for (Join join = 0; ok && join < JOIN_COUNT; join++) {
+            draw_pipelines[on][join] = make_pipeline(vertex, draw, FORMATS[on], join);
+            ok = draw_pipelines[on][join];
+        }
+    }
+    if (ok && own) {
+        make_own_pipelines(vertex, own, FORMATS);
     }
     SDL_ReleaseGPUShader(inside.device, vertex);
     SDL_ReleaseGPUShader(inside.device, draw);
@@ -123,8 +143,8 @@ static bool make_pipelines(void) {
 }
 
 /** @brief The way of drawing on the window or on OWN_FORMAT. */
-SDL_GPUGraphicsPipeline *pipeline_for(bool own, bool add) {
-    return draw_pipelines[own ? ON_OWN : ON_WINDOW][add];
+SDL_GPUGraphicsPipeline *pipeline_for(int on, Join join, bool own_effect) {
+    return own_effect && own_pipelines[on][join] ? own_pipelines[on][join] : draw_pipelines[on][join];
 }
 
 /** @brief The way of putting the effects of the screen. */
@@ -207,7 +227,7 @@ bool gfx_init(SDL_Window *main, const GfxSetup *setup) {
                                .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
                                .max_lod = 1000});
     }
-    return samplers[0] && samplers[1] && make_pipelines() &&
+    return samplers[0] && samplers[1] && make_pipelines(setup->effects) &&
            batches_init(setup->triangles > 0 ? setup->triangles : DEFAULT_TRIANGLES) && letters_init(setup->font);
 }
 

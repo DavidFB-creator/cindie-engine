@@ -16,3 +16,5 @@ bloom = Llum
 corners = Cantons
 grain = Gra
 blur = Desenfocament
+water = Aigua
+signal = Mal senyal

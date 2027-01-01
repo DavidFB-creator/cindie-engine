@@ -188,10 +188,22 @@ bool text_has_letter(Uint32 letter);
 /** How many triangles fit in a picture, if the game does not say it. Each one takes 96 bytes, three times. */
 #define DEFAULT_TRIANGLES 120000
 
+/** @brief The effects of a game, compiled. */
+typedef struct {
+    const void *direct3d; ///< for Direct3D 12
+    size_t direct3d_size; ///< how many bytes
+    const void *vulkan; ///< for Vulkan
+    size_t vulkan_size; ///< how many bytes
+} GfxEffects;
+
+/** Those of this game: engine_game() makes it when it has EFFECTS, and it goes in GfxSetup.effects. */
+extern const GfxEffects own_effects;
+
 /** @brief What a game needs in order to be drawn. */
 typedef struct {
     const char *font[2]; ///< the files of FONT_REGULAR and FONT_BOLD, inside assets
     int triangles; ///< the most in a picture, or 0 for DEFAULT_TRIANGLES
+    const GfxEffects *effects; ///< &own_effects, if the game has a file of effects
     bool
         tall; ///< the game also knows how to be seen on a screen higher than wide, such as a phone: then it has 720 x 1280
 } GfxSetup;

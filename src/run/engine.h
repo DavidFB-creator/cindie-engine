@@ -6,6 +6,7 @@
 #pragma once
 #include "audio/audio.h"
 #include "base/controls.h"
+#include "base/save.h"
 #include "graphics/gfx.h"
 #include <SDL3/SDL.h>
 #include <stdbool.h>

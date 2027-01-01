@@ -20,6 +20,8 @@
 #define WHITE_V (2.f / ATLAS_H)
 /** Format of the layers, and of a picture that is saved. */
 #define OWN_FORMAT SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM
+/** Format of what is for adding lights: it has many more steps, and can keep more light than what is seen. */
+#define LIGHT_FORMAT SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT
 
 /** @brief A vertex, just as the graphics card gets it. */
 typedef struct {
@@ -57,11 +59,14 @@ typedef struct {
     float unused[3]; ///< to complete the group
 } Look;
 
+/** @brief How what is drawn joins what was there: it covers it, gives it light, or darkens it as a glass with its colour. */
+typedef enum { JOIN_COVER, JOIN_ADD, JOIN_MULTIPLY, JOIN_COUNT, JOIN_REPLACE } Join;
+
 /** @brief All that has to be the same in a batch. */
 typedef struct {
     SDL_GPUTexture *texture; ///< what it is painted with
     bool pixelated; ///< its pixels are seen as squares
-    bool add; ///< it gives light instead of covering
+    Join join; ///< how it joins what was there
     SDL_Rect clip; ///< what can be seen of it, in pixels
     Look look; ///< its effect
 } Pen;
@@ -93,7 +98,8 @@ bool batches_init(int triangles); ///< gets room for this many
 void batches_begin(int width, int height); ///< an empty picture of this many pixels
 void pen_changed(void); ///< what comes next goes in another batch
 void add_corner(const Vertex *corner); ///< adds a vertex: each three are a triangle
-void pass_begin(SDL_GPUTexture *texture, int width, int height); ///< what comes next is drawn on this
+void pass_begin(SDL_GPUTexture *texture, int width, int height,
+    bool light); ///< what comes next is drawn on this; light if it is of LIGHT_FORMAT
 void pass_end(void); ///< and from here on, on what it was before
 void batches_send(SDL_GPUCopyPass *copy); ///< sends all the vertices to the graphics card
 void batches_run_layers(SDL_GPUCommandBuffer *commands); ///< draws all the layers, each one before whoever uses it
@@ -108,7 +114,8 @@ void batches_cover(SDL_GPURenderPass *pass);
 /** What a pipeline draws on: the window, OWN_FORMAT, or numbers that can go over 1. */
 enum { ON_WINDOW, ON_OWN, ON_LIGHT, ON_COUNT };
 
-SDL_GPUGraphicsPipeline *pipeline_for(bool own, bool add); ///< to draw on the window or on OWN_FORMAT
+/** To draw on one of those, with the effects of the engine or with those of the game. */
+SDL_GPUGraphicsPipeline *pipeline_for(int on, Join join, bool own_effect);
 SDL_GPUGraphicsPipeline *pipeline_screen(int on, bool add); ///< the same for the effects of the screen
 SDL_GPUSampler *sampler_for(bool pixelated); ///< how a texture is read
 /** Creates a texture that can be drawn on and then read, without anything in it. */

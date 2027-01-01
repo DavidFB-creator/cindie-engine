@@ -2,7 +2,7 @@
 
 How to use each part of the engine. The headers in `src/` say everything else: each function is explained there.
 
-[A game](#a-game) · [Any screen](#any-screen) · [Drawing](#drawing) · [Images and layers](#images-and-layers) · [Effects](#effects) · [Worlds](#worlds) · [Interfaces](#interfaces) · [Movement](#movement) · [Input](#input) · [Sound](#sound) · [Settings and languages](#settings-and-languages) · [Files](#files) · [Testing](#testing) · [What it needs](#what-it-needs)
+[A game](#a-game) · [Any screen](#any-screen) · [Drawing](#drawing) · [Images and layers](#images-and-layers) · [Effects](#effects) · [Lights](#lights) · [Worlds](#worlds) · [Interfaces](#interfaces) · [Movement](#movement) · [Input](#input) · [Sound](#sound) · [Settings and languages](#settings-and-languages) · [Files](#files) · [Testing](#testing) · [Giving it to people](#giving-it-to-people) · [What it needs](#what-it-needs)
 
 ## A game
 
@@ -99,7 +99,7 @@ For an image or a layer, in `ImageStyle.effect`:
 | `EFFECT_GRAY` | how much | |
 | `EFFECT_WAVE` | how far it moves | |
 
-And `.light = true` makes it give light instead of covering: for sparks, rays and fire.
+And `.light = true` makes it give light instead of covering: for sparks, rays and fire. `.multiply = true` does the opposite, as a coloured glass: for shadows.
 
 For the whole screen, [`graphics/screen.h`](../src/graphics/screen.h) has a struct that you change whenever you want. All of them go from 0 to 1, except `shake`:
 
@@ -110,6 +110,49 @@ screen_effects.blur = paused ? 1 : 0;
 ```
 
 There are also `curve`, `lines`, `split`, `corners` and `grain`. While they are all at 0, the screen does not go through anything.
+
+### Effects of your own
+
+If what you want is not there, write it in a file, once, for all graphics cards, and give it to the game: `engine_game(mygame ... EFFECTS effects.h)`.
+
+```glsl
+// one function with this name; which is 0 for the first effect, 1 for the second one...
+vec4 own_effect(int which, vec2 at) {
+    vec4 c = picture(at + vec2(sin(at.y * 20.0 + SECONDS * 3.0) * 0.02 * AMOUNT, 0.0));
+    return vec4(mix(c.rgb, COLOR.rgb * c.a, 0.3), c.a);
+}
+```
+
+And in the code, `.gfx = {..., .effects = &own_effects}`, and from then on `(ImageStyle){.effect = EFFECT_OWN, .amount = 1}`; the second one is `EFFECT_OWN + 1`. For the whole screen, draw everything on a layer, and the layer with the effect.
+
+- `at` goes from 0, 0 to 1, 1, and `picture(at)` is the image there. `AMOUNT`, `COLOR`, `SEED` and `SIZE` are those of the `ImageStyle`, and `SECONDS`, the time, which stops with less motion.
+- Colours come multiplied by how much they cover, and have to leave like that: `vec4(rgb * a, a)`.
+- It is GLSL with a few rules, which are in [`shaders/both.h`](../shaders/both.h). `chance()`, `cloud()`, `clouds()`, `rainbow()` and `brightness()`, of [`shaders/draw.h`](../shaders/draw.h), can also be used.
+- For Vulkan it is compiled with `glslang`, and what it makes is left next to the file, to be kept in Git with it. On Windows without `glslang` it works with Direct3D, and the build says that the rest is missing.
+
+[`effects`](../examples/effects) has two: water, and a bad signal.
+
+## Lights
+
+[`draw/lights.h`](../src/draw/lights.h) goes over what is already drawn, so nothing has to be prepared: neither the drawings nor the map.
+
+```c
+camera_begin(&camera);
+draw_world();
+lights_begin(color_hex(0x2A3156));      // what there is where no light gets
+lights_map(&map);                       // what is solid gives shadow
+lights_box(crate);                      // and also this
+lights_add((Light){.at = lamp, .reach = 300, .color = color_hex(0xFFC070), .size = 12});
+lights_add((Light){.at = hand, .reach = 600, .angle = facing, .spread = .9f, .glow = .1f}); // a torch, with some dust in the air
+lights_end();
+camera_end();
+```
+
+![A museum at night: a guard with a torch, the red light of an alarm, and the shadow of what is on show](museum.png)
+
+`size` is how big what gives light is: the bigger, the softer the shadows. What shines on its own, such as fire or a sign, is drawn after `lights_end()`. [`museum`](../examples/museum) uses all of it.
+
+What is seen from a place, with walls in the way, is also in [`rules/sight.h`](../src/rules/sight.h), without drawing anything: it is good to know what a guard sees, or to show it.
 
 ## Worlds
 
@@ -301,6 +344,16 @@ sound_play(S_HIT, .8f, 1);
 music_play(M_CAVE); // one song fades into the other
 ```
 
+In a world, each thing is heard where it is, on its side and less the farther it is:
+
+```c
+sound_ears(hero.x, hero.y, 1100);                      // in every picture: from where it is heard, and how far
+sound_play_at(S_HIT, slime.x, slime.y, .8f, 1);
+sound_stay(S_FIRE, i, fire[i].x, fire[i].y, .5f, 1);   // it lasts while it is called in every picture
+```
+
+`sound_stay()` is for engines, fires and alarms. Any recording is good: its end is joined with its beginning. Whoever only hears with one ear has an option to hear the same with both, which is already in `ui_options()`.
+
 | | File | Good for |
 |---|---|---|
 | Effects | `assets/sfx/NAME.wav` | anything short: it sounds at once |
@@ -333,7 +386,28 @@ static int hard;
 settings_add("hard", &hard, 0, 2);
 ```
 
-To save a game, `player_file_write()`: the file is written whole or not at all. On Windows it goes next to the program and, on Linux, in `~/.local/share/ID/`.
+### Saved games
+
+[`base/save.h`](../src/base/save.h). What has to be kept is said once, in a list, and it is good for saving and for reading:
+
+```c
+static const SaveField KEPT[] = {SAVE_WHOLE("coins", &coins, 0, 9999), SAVE_NUMBER("hero.x", &hero.x, 0, 9000),
+    SAVE_FLAGS("doors", doors), SAVE_TEXT("name", name)};
+
+if (!save_write(1, "Cave 3, 24 coins", KEPT, SDL_arraysize(KEPT))) { ... } // the disk is full: say so
+save_read(1, KEPT, SDL_arraysize(KEPT));
+```
+
+There are 16 places, and [`ui_saves()`](../src/draw/widgets.h) is the whole screen to choose one, with what each one says, when it was, and a button to erase it. `interface` uses it.
+
+![The screen of the saved games: one with its date, which is going to be erased, and two empty places](saves.webp)
+
+- **It does not get lost.** The one before is always kept as a copy. If the power goes off while it is being written, or the disk is failing, the copy is read.
+- **It lasts from one version to the next.** It is a text with names: what is new in the game stays as it was, and what is not there any more is left out.
+- **It is not believed:** what is read never goes out of the limits of the list.
+- In a test nothing is written: the saved games are only in memory, and yours are not touched.
+
+They go next to the program on Windows or, if nothing can be written there, in the folder of the player; on Linux, in `~/.local/share/ID/`. For any other file, `player_file_write()`.
 
 Texts are in `assets/lang/en.txt`, `es.txt` and `ca.txt`, with a line for each one, such as `play = Play`; `text_get("play")` gives it in the language of the player. What is missing stays in English, and `\n` ends a line.
 
@@ -437,6 +511,21 @@ Time goes by in steps of a sixtieth of a second and chance is always the same, s
 `python tools/review.py path/of/the/game.exe` looks at its first screen, and says which texts are cut, are one over another or cannot be read. Agents are told on their own, with each picture.
 
 `doxygen` makes a web page of the code, in `build/docs/html`.
+
+## Giving it to people
+
+```sh
+python engine/tools/package.py mygame
+```
+
+It builds the game, and leaves in `mygame/dist` a `.zip` on Windows or a `.tar.gz` on Linux, with only what is needed to play and the notices that the licences ask for. Then it opens it in a clean folder, as whoever downloads it will, and looks at whether something is seen. It also checks that it does not need anything that is only in your computer, and that no folder of yours goes inside.
+
+The name comes from `.name` in your `Game`, and the version, from `project(mygame VERSION 1.0.0)`. Before the first one, change `.id`: on Linux, the saved games are in a folder with that name.
+
+**For both systems at once**, `--github` writes the instructions for GitHub: each time that you tag a version, it builds it on Windows and on an old Ubuntu, so that it opens in nearly all of them, and leaves both in a release that only you see until you publish it.
+
+- On [itch.io](https://itch.io/docs/butler/pushing), each file goes in its own channel, `windows` and `linux`.
+- Windows says that it does not know who has made a program that is not signed. It is so with nearly all small games: "More info", and "Run anyway". Signing costs money.
 
 ## What it needs
 
