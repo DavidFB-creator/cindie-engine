@@ -8,7 +8,7 @@
 #include <string.h>
 
 /** The most settings that there can be, counting those of the game. */
-#define MAX_SETTINGS 64
+#define MAX_SETTINGS 128
 
 /** @brief A setting: what it is called in the file, where it is, and what it can be. */
 typedef struct {
@@ -19,7 +19,7 @@ typedef struct {
     int usual; ///< what it is the first time
 } Entry;
 
-Settings settings = {.vsync = 1, .effects_volume = 8, .music_volume = 5};
+Settings settings = {.vsync = 1, .effects_volume = 8, .music_volume = 5, .rumble = 10};
 bool game_testing;
 static char program_folder[1024]; ///< folder of the program
 
@@ -27,8 +27,9 @@ static char program_folder[1024]; ///< folder of the program
 static Entry list[MAX_SETTINGS] = {{"full", &settings.fullscreen, 0, 1, 0}, {"vsync", &settings.vsync, 0, 1, 1},
     {"calm", &settings.calm, 0, 1, 0}, {"fps", &settings.show_fps, 0, 1, 0},
     {"fps_limit", &settings.fps_limit, 0, FPS_MAX, 0}, {"fx", &settings.effects_volume, 0, 10, 8},
-    {"music", &settings.music_volume, 0, 10, 5}, {"language", &settings.language, 0, LANG_COUNT - 1, LANG_EN}};
-static int list_count = 8; ///< how many there are
+    {"music", &settings.music_volume, 0, 10, 5}, {"language", &settings.language, 0, LANG_COUNT - 1, LANG_EN},
+    {"rumble", &settings.rumble, 0, 10, 10}, {"press_once", &settings.press_once, 0, 1, 0}};
+static int list_count = 10; ///< how many there are
 
 void settings_add(const char *name, int *value, int low, int high) {
     if (list_count < MAX_SETTINGS) {

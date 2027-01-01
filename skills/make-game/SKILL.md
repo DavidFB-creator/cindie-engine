@@ -59,6 +59,8 @@ static void frame(void) {
 ```
 
 - To move, `input_move()`: it is the arrows, WASD, a finger and any gamepad. `input.ok` is jump, shoot or accept with all of them. With only those two, the game can already be played with anything.
+- If there is more to do, such as jump and also run, do not look at keys: put each thing in `Game.controls`, as `caves` does, and ask with `control_pressed(JUMP)` and `control_down(RUN)`. The player can then change them all, and `{jump}` in a text draws the right button.
+- A blow, a landing or an explosion can also be felt: `input_rumble(0, .8f, .3f, .2f)`. Little and short, or it tires.
 - Everything that moves is multiplied by `dt`. What gets closer to something, such as a speed, uses `SDL_min(dt * 14, 1)`.
 - Many equal things go in a fixed array with a `here`, not in memory that you ask for and forget.
 - Chance that matters for the rules comes from `rules/chance.h`, with a seed. In a test (`game_testing`) it starts from a `test_seed` that is always the same, and that is shown with `door_whole("test_seed", &test_seed)`, so that a bot can try others.

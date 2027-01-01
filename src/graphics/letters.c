@@ -132,6 +132,9 @@ static int letter_pixels(Font font, float size) {
 
 /** @brief Measures a text. */
 float text_width(Font font, float size, float spacing, const char *text) {
+    if (!fonts[font].data) {
+        return 0;
+    }
     int pixels = letter_pixels(font, size);
     float width = 0, scale = stbtt_ScaleForPixelHeight(&fonts[font], (float)pixels);
     Uint32 before = 0;
@@ -175,7 +178,7 @@ static void tell_drawn(const char *text, float x, float center_y, float width, f
 /** @brief Writes a text. */
 void text_draw(
     Font font, float size, float spacing, float x, float center_y, Align align, Color color, const char *text) {
-    if (!color.a || !*text) {
+    if (!color.a || !*text || !fonts[font].data) { // in a test there may be no typefaces
         return;
     }
     int pixels = letter_pixels(font, size);

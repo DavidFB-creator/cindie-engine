@@ -68,6 +68,9 @@ Image image_from_pixels(const Uint8 *rgba, int width, int height, bool pixelated
 void image_icon(SDL_Window *window, const char *name);
 void image_free(Image *image); ///< gives its memory back; those of layer_end() are not freed
 
+void image_reload(const char
+        *name); ///< only for src/run: its file has changed, and wherever it is drawn it is the new one from here on
+
 void image_draw(Image image, Rect area); ///< draws it, stretched to an area
 void image_draw_as(Image image, Rect area, ImageStyle style); ///< the same, with an effect, a tint or a tilt
 /** Draws a part of it, such as one of the drawings of a sheet; the part is in its own units. */

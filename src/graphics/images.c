@@ -42,10 +42,47 @@ static LayerTexture kept[MAX_LAYERS]; ///< the textures of the layers
 static OpenLayer open_layers[8]; ///< one inside another
 static int open_count; ///< how many there are
 
+/** The most images that can change while the game is open. */
+#define MAX_LOADED 512
+
+/** @brief An image that came from a file, to be able to read it again. Only while the game is being made. */
+typedef struct {
+    char name[120]; ///< the file
+    SDL_GPUTexture *given; ///< the texture that the game has, which goes on being its name
+    Image now; ///< what is drawn in its place
+} Loaded;
+
+static Loaded loaded[MAX_LOADED]; ///< all of them
+static SDL_GPUTexture **leaving; ///< the textures that go when this picture has been sent
+static int leaving_count; ///< how many
+static int loaded_count; ///< how many there are
+
+/** @brief The one that has to be drawn: the same one, if its file has not changed. */
+static Image latest(Image image) {
+    for (int i = 0; i < loaded_count; i++) {
+        if (loaded[i].given == image.texture) {
+            return loaded[i].now;
+        }
+    }
+    return image;
+}
+
+/** @brief A texture is not wanted any more. In this picture there may be things already drawn with it, which are sent at its end: it goes after. */
+static void let_go(SDL_GPUTexture *texture) {
+    SDL_GPUTexture **more = SDL_realloc(leaving, (size_t)(leaving_count + 1) * sizeof *more);
+    if (more) { // without memory it stays there until the game closes, which is better than taking it away now
+        leaving = more;
+        leaving[leaving_count++] = texture;
+    }
+}
+
 /** @brief All the textures are free again, and those that nobody uses go. */
 void layers_begin(void) {
     SDL_assert(!open_count); // a layer_begin() without its layer_end()
     open_count = 0;
+    while (leaving_count) {
+        SDL_ReleaseGPUTexture(inside.device, leaving[--leaving_count]);
+    }
     for (int i = 0; i < MAX_LAYERS; i++) {
         LayerTexture *layer = &kept[i];
         layer->idle = layer->taken ? 0 : layer->idle + 1;
@@ -166,8 +203,8 @@ Image image_from_pixels(const Uint8 *rgba, int width, int height, bool pixelated
     return made;
 }
 
-/** @brief Reads an image. */
-Image image_load(const char *name, bool pixelated) {
+/** @brief Reads an image from its file. */
+static Image read_image(const char *name, bool pixelated) {
     size_t size = 0;
     Uint8 *file = asset_load(name, &size);
     int width = 0, height = 0, channels;
@@ -181,6 +218,18 @@ Image image_load(const char *name, bool pixelated) {
     }
     stbi_image_free(pixels);
     SDL_free(file);
+    return made;
+}
+
+/** @brief Reads an image, and remembers it if its file can change. */
+Image image_load(const char *name, bool pixelated) {
+    Image made = read_image(name, pixelated);
+    if (asset_is_live() && made.texture && loaded_count < MAX_LOADED) {
+        Loaded *l = &loaded[loaded_count++];
+        SDL_strlcpy(l->name, name, sizeof l->name);
+        l->given = made.texture;
+        l->now = made;
+    }
     return made;
 }
 
@@ -203,10 +252,36 @@ void image_icon(SDL_Window *window, const char *name) {
     SDL_free(file);
 }
 
+/** @brief Its file has changed. If the new one cannot be read, the one that there was goes on. */
+void image_reload(const char *name) {
+    for (int i = 0; i < loaded_count; i++) {
+        Loaded *l = &loaded[i];
+        if (SDL_strcmp(l->name, name) != 0) {
+            continue;
+        }
+        Image made = read_image(name, l->now.pixelated);
+        if (made.texture) {
+            if (l->now.texture != l->given) {
+                let_go(l->now.texture);
+            }
+            l->now = made;
+        }
+    }
+}
+
 /** @brief Gives its memory back. The graphics card waits until it has finished with it. */
 void image_free(Image *image) {
+    for (int i = 0; image->texture && i < loaded_count; i++) {
+        if (loaded[i].given == image->texture) {
+            if (loaded[i].now.texture != image->texture) {
+                let_go(loaded[i].now.texture);
+            }
+            loaded[i] = loaded[--loaded_count];
+            break;
+        }
+    }
     if (image->texture) {
-        SDL_ReleaseGPUTexture(inside.device, image->texture);
+        let_go(image->texture);
     }
     *image = (Image){0};
 }
@@ -238,6 +313,7 @@ static Vertex tilted(Vec2 from_middle, Vec2 middle, const ImageStyle *style, flo
 
 /** @brief Draws a part of an image, with everything that can be done to it. */
 void image_draw_part(Image image, Rect part, Rect area, ImageStyle style) {
+    image = latest(image);
     if (!image.texture) {
         draw_rect(area.x, area.y, area.w, area.h, 0, COLOR_PINK);
         return;
@@ -300,6 +376,7 @@ void image_draw_part(Image image, Rect part, Rect area, ImageStyle style) {
 
 /** @brief Draws an image with a style. */
 void image_draw_as(Image image, Rect area, ImageStyle style) {
+    image = latest(image);
     image_draw_part(image, (Rect){0, 0, image.width, image.height}, area, style);
 }
 

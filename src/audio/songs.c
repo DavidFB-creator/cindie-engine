@@ -87,13 +87,36 @@ static bool load_part(Track *t, const char *path) {
     return true;
 }
 
+/** @brief The file of a song, or of one of its parts, which are counted from 0. */
+static void song_path(const SongFile *song, int part, char *path, size_t room) {
+    if (song->score) {
+        SDL_snprintf(path, room, "music/%s.mid", song->name);
+    } else if (song->parts) {
+        SDL_snprintf(path, room, "music/%s%d.ogg", song->name, part + 1);
+    } else {
+        SDL_snprintf(path, room, "music/%s.ogg", song->name);
+    }
+}
+
+/** @brief Is this file of this song? */
+static bool is_of(const SongFile *song, const char *name) {
+    char path[120];
+    for (int i = 0; i < SDL_clamp(song->parts, 1, MAX_PARTS); i++) {
+        song_path(song, i, path, sizeof path);
+        if (!strcmp(path, name)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /** @brief Reads a song. */
 static bool load_song(Track *t, const SongFile *song) {
     char path[120];
     *t = (Track){.tempo = song->tempo > 0 ? song->tempo / 60 : 2};
     if (song->score) {
         size_t size = 0;
-        SDL_snprintf(path, sizeof path, "music/%s.mid", song->name);
+        song_path(song, 0, path, sizeof path);
         unsigned char *file = asset_load(path, &size);
         bool ok = score_read(&t->score, file, size);
         if (!ok) {
@@ -104,11 +127,7 @@ static bool load_song(Track *t, const SongFile *song) {
         return ok;
     }
     for (int i = 0; i < SDL_clamp(song->parts, 1, MAX_PARTS); i++) {
-        char number[8] = "";
-        if (song->parts) {
-            SDL_snprintf(number, sizeof number, "%d", i + 1);
-        }
-        SDL_snprintf(path, sizeof path, "music/%s%s.ogg", song->name, number);
+        song_path(song, i, path, sizeof path);
         if (!load_part(t, path)) {
             break;
         }
@@ -127,16 +146,45 @@ void songs_load(void) {
     }
 }
 
+/** @brief Gives back what a song has. */
+static void free_track(Track *t) {
+    for (int i = 0; i < t->parts; i++) {
+        stb_vorbis_close(t->decoder[i]);
+        SDL_free(t->file[i]);
+    }
+    score_free(&t->score);
+    *t = (Track){0};
+}
+
 /** @brief Gives their memory back. */
 void songs_quit(void) {
     for (int k = 0; k < MAX_SONGS; k++) {
-        for (int i = 0; i < tracks[k].parts; i++) {
-            stb_vorbis_close(tracks[k].decoder[i]);
-            SDL_free(tracks[k].file[i]);
-        }
-        score_free(&tracks[k].score);
-        tracks[k] = (Track){0};
+        free_track(&tracks[k]);
     }
+}
+
+/** @brief The file of a song has changed: it starts again with the new one. If it cannot be read, the one that there was goes on. */
+bool song_reload(const char *name) {
+    for (int k = 0; k < SDL_min(setup->song_count, MAX_SONGS); k++) {
+        if (!is_of(&setup->songs[k], name)) {
+            continue;
+        }
+        Track fresh, old;
+        fresh.ready = load_song(&fresh, &setup->songs[k]);
+        if (!fresh.ready) {
+            free_track(&fresh);
+            return true;
+        }
+        audio_hold();
+        notes_let_go(k);
+        old = tracks[k];
+        fresh.volume = old.volume;
+        tracks[k] = fresh;
+        audio_release();
+        free_track(&old);
+        return true;
+    }
+    return false;
 }
 
 /** @brief Back to the beginning, or to where it repeats. */
@@ -213,7 +261,9 @@ static void play_score(int song) {
             return;
         }
         notes_let_go(song); // whatever was left held at the end
-        rewind_score(t, t->score.loop + (t->beat - t->score.length));
+        double beyond = t->beat - t->score.length;
+        rewind_score(t, t->score.loop);
+        t->beat += beyond; // what there is from there to here comes in the next turn
     }
 }
 
@@ -230,6 +280,11 @@ static void play_recording(Track *t, float *out, float from, float to) {
                 t->beat = 0;
             }
         }
+        if (stb_vorbis_get_info(t->decoder[p]).channels == 1) { // its other side comes empty
+            for (int i = 0; i < got; i++) {
+                unpacked[i * 2 + 1] = unpacked[i * 2];
+            }
+        }
         float level = t->parts > 1 ? part_level[p] : 1;
         for (int i = 0; i < got; i++) {
             float loud = (from + (to - from) * (float)i / SLICE) * level;
@@ -239,11 +294,16 @@ static void play_recording(Track *t, float *out, float from, float to) {
     }
 }
 
+/** @brief Do the songs go on, or are they in a pause? */
+bool songs_go_on(void) {
+    return gate >= .001f;
+}
+
 /** @brief One slice of all the songs. */
 static void render_slice(float *out) {
     float before = gate;
     gate += ((SDL_GetAtomicInt(&paused) ? 0.f : 1.f) - gate) * .12f;
-    if (gate < .001f) {
+    if (!songs_go_on()) {
         return; // nothing goes on: it all stays where it is
     }
     for (int p = 0; p < MAX_PARTS; p++) {

@@ -47,6 +47,8 @@ Then ask for a game: *"Make a game in ../moon where a ghost jumps between planet
 
 **It is told what is wrong with what it sees.** With each picture comes a list of what nobody would be able to read: texts that are cut, one over another, with something across them, or with the colour of what is behind. The engine knows where each text is, so nothing is guessed. A screen without mistakes says nothing.
 
+**What it draws is seen at once.** A game that is opened with `start` reads its files from its folder of assets: after changing a drawing, a text, a sound or a map, it is enough with going on playing. Only the code needs `build`.
+
 **Its mistakes come with the answer.** If it calls something that does not exist, `build` says what the engine has instead, how it is called and in which header. So nothing has to be known by heart, and small models get there too.
 
 **Time stands still while it thinks.** A game without a window only goes on when it is told to, always in the same steps and with the same chance, so what has been played once can be played again exactly.

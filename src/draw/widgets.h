@@ -69,9 +69,19 @@ void ui_tip(Rect near, const char *text); ///< a note beside something, that nev
 /**
  * @brief A whole screen of options, the ones that all games need: volumes, full screen, less motion and language. They are saved.
  *
+ * If the game has things to do in Game.controls, there is also a button to the screen where they are changed.
+ *
  * Show it while the player wants, over anything; before, ui_block(true) for the buttons that are under it, and after them ui_block(false).
  * @param first_id its first number; it uses 10 from there on
  * @param area where; 560 x 520 is enough
  * @return true when the player closes it
  */
 bool ui_options(int first_id, Rect area);
+/**
+ * @brief The screen where the player chooses the key and the button of each thing, how much the gamepad shakes, and whether what is held is
+ *   only pressed once. ui_options() already has it inside.
+ * @param first_id its first number; it uses 80 from there on
+ * @param area where; 640 x 560 is enough. If there are more things than fit, they go in pages
+ * @return true when the player closes it
+ */
+bool ui_controls(int first_id, Rect area);

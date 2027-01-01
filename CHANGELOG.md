@@ -6,8 +6,24 @@
 - Playing with others: the `online` module, with a player who is the host; by address, local network, code, list of rooms or quick match. `meet`, a server for whoever wants one: the engine brings none in use. What the players say goes encrypted. A new example, `tag`, and a new skill, `online`.
 - A new skill, `plan-game`: choosing an idea, trying its biggest doubt with a toy, and a plan of one page that is checked by playing. `new_game` leaves it in each game, and `build` says what is missing.
 - A new example, `menus`: six first screens that are not a list of boxes, and a page about them in `game-ui`.
+- `--live assets`: what is saved is seen with the game open. Drawings, texts, sounds and songs change on their own, and the rest is told in `Game.on_change`.
+- Controls that the player can change: `base/controls.h`. The game says what can be done, and `ui_options()` has the screen to choose the key and the button of each thing, and to press once what others hold. `{jump}` in a text draws the one it has now.
+- `input_rumble()`: gamepads shake, as much as the player wants.
+- What is under something else, with `ui_block()`, is not moved with the arrows any more, and agents are not told that it cannot be read.
+- Things that were wrong, each with its test now:
+  - an image could not be let go in the middle of a picture without closing the game;
+  - small circles far from the corner of a big screen had spikes;
+  - when a score repeated, its first notes were not heard, and those that were held were lost in a pause;
+  - a recording with only one side was only heard on the left;
+  - the file of an instrument with nonsense could close the game, or leave it silent;
+  - on Windows, a folder with letters such as é was not found by `--shot` nor `--live`, and agents could not play;
+  - very big scores stopped one short of their number.
+  - online, a message that had to arrive could be lost without a word if somebody was stuck: now they are cut, and they know;
+  - somebody who only pretended to come could keep a room full: now they have to prove where they are;
+  - `meet` stopped answering while it was flooded, and passed on addresses that could be of anybody;
+  - on the phones, a new sentence took the stick out of the hand, two tabs threw each other out, a late tap counted for the next question, and a name with broken letters disconnected all of them.
 - Phones as gamepads: the `phones` module, only for the games that ask for it. They point their camera at a code, the game itself gives the page, and nothing is installed. A new example, `floe`.
-- With each picture, agents are told which texts are cut, are one over another or cannot be read: `tools/review.py`.
+- With each picture, agents are told which texts are cut, half covered, are one over another or cannot be read: `tools/review.py`.
 - `ui_field()`, to write in a menu, and `--another yes`, to open the same game twice.
 - `draw/prompts.h`: the buttons, drawn, and not written. Those of the keyboard, Xbox, PlayStation, Nintendo, any other gamepad or a touch screen, by what was used last. The sticks say which one they are, and move as they have to be moved.
 - `input_look()`: the right stick, for aiming.

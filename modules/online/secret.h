@@ -47,4 +47,6 @@ bool secret_agree(Secret *secret, const SecretPair *mine, const uint8_t theirs[S
 int secret_close(Secret *secret, const uint8_t *head, int head_size, const uint8_t *plain, int size, uint8_t *out);
 /** Opens it. How long what was inside is, or 0 if it has been changed, it is not for this one, or it had already come. */
 int secret_open(Secret *secret, const uint8_t *head, int head_size, const uint8_t *closed, int size, uint8_t *out);
+/** A number that comes out of some data and of a key: only whoever has the key can work it out. */
+uint64_t secret_stamp(const uint8_t key[SECRET_KEY], const void *data, int size);
 void secret_forget(void *what, int size); ///< takes keys out of memory, for real

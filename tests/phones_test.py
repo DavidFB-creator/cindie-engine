@@ -9,6 +9,7 @@ import random
 import re
 import socket
 import struct
+import subprocess
 import sys
 import tempfile
 
@@ -93,6 +94,7 @@ class Phone:
     def __init__(self, name, who=None):
         self.line = socket.create_connection(("127.0.0.1", PORT), 2)
         self.line.settimeout(0.02)
+        self.line.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)  # as browsers do: or the second message waits for the first one
         self.rest, self.sees, self.me, self.gone = b"", {}, {}, False
         key = base64.b64encode(os.urandom(16)).decode()
         self.line.sendall(question(f"/{secret}/talk", Origin=f"http://{host}", Upgrade="websocket", Connection="Upgrade", Sec_WebSocket_Key=key, Sec_WebSocket_Version="13").encode())
@@ -102,7 +104,7 @@ class Phone:
         head, self.rest = self.rest.split(b"\r\n\r\n", 1)
         self.accepted = base64.b64encode(hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()) in head
         self.who = who or "".join(random.choices("abcdefghijklmnopqrstuvwxyz", k=16))
-        self.say(f"i {self.who} {name}")
+        self.say(f"i {self.who} ".encode() + (name if isinstance(name, bytes) else name.encode()))
 
     def read(self):
         try:
@@ -115,7 +117,7 @@ class Phone:
             self.gone = True
 
     def say(self, text, what=0x81, mask=True):
-        data, key = text.encode(), os.urandom(4)
+        data, key = text if isinstance(text, bytes) else text.encode(), os.urandom(4)
         size = bytes([len(data) | 128 * mask]) if len(data) < 126 else bytes([126 | 128 * mask]) + struct.pack(">H", len(data))
         self.line.sendall(bytes([what]) + size + (key + bytes(b ^ key[i % 4] for i, b in enumerate(data)) if mask else data))
 
@@ -154,7 +156,10 @@ try:
     ana.hear(), ben.hear()
     check(ana.me["name"] == "Ana" and ben.me["name"] == 'Be"ñ\\at' and ana.me["color"] != ben.me["color"], "each one is told who they are, and gets their colour")
     check(ana.sees["choices"] and not ana.sees["stick"], "before playing, they only see how to start")
-    ana.say("c 0")
+    ana.say(f"c 0 {ana.sees['n'] - 1}")
+    go_on(10)
+    check(ana.hear()["choices"], "what was touched in a screen that is not there any more does nothing")
+    ana.say(f"c 0 {ana.sees['n']}")
     go_on(10)
     check(ana.hear()["stick"] and ana.sees["buttons"] == ["Dash"], "one starts, and there is a stick and a button")
 
@@ -184,7 +189,7 @@ try:
     check(ana.me["number"] == 0 and ana.sees.get("stick"), "and when it comes back, it is the same one and sees the same")
     again = Phone("Ana", ana.who)
     go_on(4)
-    check(game.order("look")["values"]["players"] == 2 and again.hear() is not None and again.me["number"] == 0, "the same page twice is only one player")
+    check(game.order("look")["values"]["players"] == 2 and again.hear() is not None and again.me["number"] == 0 and ana.hear().get("moved"), "the same page twice is only one player, and the first one is told")
 
     for what, how in {"a message without its mask": lambda p: p.say("p", mask=False), "one that is enormous": lambda p: p.say("w " + "x" * 3000), "and one in pieces": lambda p: p.say("p", what=0x01)}.items():
         other = Phone("Eve")
@@ -206,6 +211,81 @@ try:
     check(game.order("look")["values"]["players"] >= 1, "sixty that come in to do harm do not close it")
     for one in line:
         one.close()
+finally:
+    game.close()
+
+
+class Host:
+    """tests/phones_host.c, which shows on the phones whatever it is told."""
+
+    def __init__(self, title):
+        program = next(p for p in mcp.build_folder(ENGINE, False).glob(f"phones_host{end}"))
+        self.process = subprocess.Popen([str(program)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+        self.process.stdin.write(title + "\n")
+        self.process.stdin.flush()
+        self.address = self.process.stdout.readline().strip()
+
+    def order(self, text):  # as if it were the door of a game, of which the phones only use "step N"
+        return self.go(int(text.split()[1]))
+
+    def go(self, steps, **screen):
+        for name, value in screen.items():
+            self.process.stdin.write(f"{name} {value}\n")
+        self.process.stdin.write(f"go {steps}\n")
+        self.process.stdin.flush()
+        names = ("here", "away", "stick", "down", "pressed", "chosen", "wrote", "name")
+        return [dict(zip(names, p.split("|"))) for p in self.process.stdout.readline().rstrip("\n").split("\t")[:-1]]
+
+    def close(self):
+        self.process.stdin.close()
+        self.process.wait(5)
+
+
+game = Host("Маленький пингвин и его приключения в море")  # so long that it has to be cut
+host, secret = re.fullmatch(r"http://(127\.0\.0\.1:\d+)/(\w{5})", game.address).groups()
+PORT = int(host.split(":")[1])
+try:
+    ana = Phone("Ana")
+    game.go(4)
+    ana.hear(), ana.hear()
+    check(ana.me.get("title", "").startswith("Маленький") and not ana.gone, "a title that does not fit is cut between two letters")
+    eve = Phone(b"B\xff\xfe\xe2\x82")
+    named = game.go(4)[1]["name"]
+    eve.hear()
+    check(named.startswith("B") and "\ufffd" in named and eve.me["name"] == named, "a name with broken letters does not break those who read it")
+    game.go(4, says='He said "\\" ' + "ñ" * 1400)
+    for _ in range(4):
+        ana.hear()
+    check(ana.sees["says"].startswith('He said "\\" ñ') and set(ana.sees["says"][12:]) == {"ñ"}, "nor is a sentence, however long it is")
+
+    game.go(4, says="Points 1", stick=1, buttons="Jump")
+    ana.hear(), ana.hear()
+    screen = ana.sees["n"]
+    ana.say("s 90 0")
+    ana.say(f"d 0 {screen}")
+    game.go(4)
+    now = game.go(4, says="Points 2")[0]
+    ana.hear()
+    check(ana.sees["says"] == "Points 2" and ana.sees["n"] == screen and now["stick"] == "0.90" and now["down"] == "1", "if only the sentence changes, what is held is still held")
+    now = game.go(4, buttons="Hit")[0]
+    ana.hear()
+    check(ana.sees["n"] != screen and now["stick"] == "0.90" and now["down"] == "0", "if the buttons change, they are let go, but not the stick")
+    now = game.go(4, stick=0)[0]
+    check(now["stick"] == "0.00", "and the stick, when it goes away")
+
+    game.go(4, says="Is it blue?", buttons="", choices="Yes,No", question=1)
+    ana.hear(), ana.hear()
+    first = ana.sees["n"]
+    game.go(4, says="Is it red?", question=2)
+    ana.say(f"c 1 {first}")
+    late = game.go(4)[0]["chosen"]
+    ana.hear(), ana.hear()
+    ana.say(f"c 1 {ana.sees['n']}")
+    check(late == "-1" and game.go(4)[0]["chosen"] == "1", "an answer that comes late is not for the next question")
+    game.go(4, choices="", writes=1)
+    ana.hear(), ana.hear()
+    ana.say(f"w {ana.sees['n']} two words")
+    check(game.go(4)[0]["wrote"] == "two words", "what is written comes whole")
 finally:
     game.close()
 sys.exit(bool(bad))

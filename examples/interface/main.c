@@ -29,6 +29,12 @@ static const SoundFile SOUNDS[] = {{"hover"}, {"press", .vary = .05f}, {"cheer"}
 /** @brief The buttons. */
 enum { B_PLAY = 1, B_OPTIONS, B_QUIT, B_STYLE, B_HIT, B_HEAL, B_SLOT = 20, B_IN_OPTIONS = 40 };
 
+/** What could be done in the game that this menu would be of: it is only to see how it is changed, in the options. */
+static const Control CONTROLS[] = {{"jump", SDL_SCANCODE_SPACE, SDL_GAMEPAD_BUTTON_SOUTH},
+    {"use", SDL_SCANCODE_E, SDL_GAMEPAD_BUTTON_WEST},
+    {"run", SDL_SCANCODE_LSHIFT, CONTROL_TRIGGER_RIGHT, .holds = true},
+    {"throw", CONTROL_MOUSE_LEFT, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER}};
+
 /** @brief A thing of the bag. */
 typedef enum { NOTHING, POTION, KEY, GEM, BOMB, THING_COUNT } Thing;
 
@@ -298,6 +304,8 @@ static const Game INTERFACE = {
     .icon = "art/icon.png",
     .gfx = {.font = {"fonts/Archivo-SemiBold.ttf", "fonts/Archivo-ExtraBold.ttf"}, .tall = true},
     .audio = {.sounds = SOUNDS, .sound_count = SDL_arraysize(SOUNDS)},
+    .controls = CONTROLS,
+    .control_count = SDL_arraysize(CONTROLS),
     .start = start,
     .frame = frame,
 };

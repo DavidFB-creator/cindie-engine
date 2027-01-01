@@ -26,7 +26,10 @@ static unsigned folder_number(const char *base) {
 #ifdef _WIN32
 /** @brief The other copy comes to the front. */
 static void show_other(const char *title) {
-    HWND other = FindWindowA("SDL_app", title);
+    wchar_t wide[256];
+    MultiByteToWideChar(CP_UTF8, 0, title, -1, wide, 256);
+    wide[255] = 0; // if it is longer, it is not found
+    HWND other = FindWindowW(L"SDL_app", wide);
     if (!other) {
         return;
     }

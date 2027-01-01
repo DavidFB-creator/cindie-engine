@@ -7,10 +7,12 @@
 #include "base/window.h"
 #include "draw/ui.h"
 #include "graphics/images.h"
+#include "platform/arguments.h"
 #include "platform/asset.h"
 #include "platform/single_copy.h"
 #include "run/input.h"
 #include "run/inside.h"
+#include "run/live.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,6 +23,7 @@ typedef struct {
     bool door; ///< somebody from outside gives the orders: see door.h
     bool shown; ///< and with a window
     int unsafe[4]; ///< what cannot be used of the screen: see gfx_safe()
+    const char *live; ///< the files are read from this folder, and can change
     const char *shot; ///< saves a picture to this file, without opening a window
     const char *sound; ///< saves what is heard to this file, without opening a window
     const char *keys; ///< what to press; see input_script()
@@ -39,6 +42,8 @@ static bool dragging; ///< Windows has taken over the loop, because the window i
 static float bench_ms[100000]; ///< how long each picture of the measurement took
 static int bench_count; ///< how many there are
 
+/** Pictures between two looks at the files, when they can change: more or less three each second. */
+#define LOOK_EVERY 20
 /** The least that a window measures, in pixels. */
 #define LEAST_SIDE 360
 
@@ -58,6 +63,8 @@ static Options read_options(int argc, char **argv) {
             o.shown = !strcmp(value, "shown");
         } else if (!strcmp(name, "--another")) {
             o.another = !strcmp(value, "yes");
+        } else if (!strcmp(name, "--live")) {
+            o.live = value;
         } else if (!strcmp(name, "--shot")) {
             o.shot = value;
         } else if (!strcmp(name, "--sound")) {
@@ -91,8 +98,20 @@ static void warn(Uint32 kind, const char *en, const char *es, const char *ca) {
     }
 }
 
+/** @brief Tells the game that one of its files has changed. */
+void game_changed(const char *name) {
+    if (game->on_change) {
+        game->on_change(name);
+    }
+}
+
 /** @brief The game, once: what happens and what is drawn. */
 static void play(void) {
+    static int since_look;
+    if (++since_look >= LOOK_EVERY) {
+        since_look = 0;
+        live_look();
+    }
     ui_begin();
     game->frame();
     ui_end();
@@ -423,6 +442,7 @@ static bool open_all(const Options *o) {
 }
 
 int engine_run(const Game *g, int argc, char **argv) {
+    argv = arguments_utf8(&argc, argv);
     Options o = read_options(argc, argv);
     game = g;
     options = &o;
@@ -440,6 +460,10 @@ int engine_run(const Game *g, int argc, char **argv) {
         return 0; // the other one is already in front
     }
     SDL_srand(game_testing ? 7 : 0); // in tests, chance is always the same
+    controls_setup(g->controls, g->control_count);
+    if (o.live) {
+        live_start(o.live); // before the texts, which come with the settings
+    }
     const char *folder = player_folder(base);
     settings_load(folder);
     if (!open_all(&o)) {

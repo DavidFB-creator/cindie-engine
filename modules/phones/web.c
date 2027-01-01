@@ -205,7 +205,7 @@ static void answer(Guest *g, int number, const WebPage *page) {
         "HTTP/1.1 %d %s\r\nContent-Type: %s\r\nContent-Length: %d\r\nConnection: close\r\nCache-Control: "
         "no-store\r\nReferrer-Policy: no-referrer\r\n"
         "X-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nContent-Security-Policy: default-src 'self' "
-        "'unsafe-inline' data:\r\n\r\n",
+        "'unsafe-inline' data:; connect-src 'self' ws:\r\n\r\n",
         number, number == 200 ? "OK" : "No", page ? page->kind : "text/plain", page ? page->size : 0);
     leave(g, head, n);
     g->page = page ? page->data : NULL;
@@ -439,7 +439,7 @@ bool web_say(Web *w, int who, const char *text) {
 
 /** @brief Lets one of them go. */
 void web_close(Web *w, int who) {
-    if (who >= 0 && who < WEB_MOST) {
+    if (who >= 0 && who < WEB_MOST && w->guests[who].here) {
         send_waiting(&w->guests[who]);
         let_go(w, who);
     }

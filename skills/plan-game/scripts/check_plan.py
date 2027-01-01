@@ -11,7 +11,7 @@ VAGUE = r"\b(good|nice|fun|great|polished|smooth|satisfying|engaging|intuitive|j
 # numbers and endings, also in Spanish and in Catalan: a plan is written in the language of whoever makes the game
 NUMBER = r"\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|una?|uno|dos|dues|tres|cuatro|quatre|cinco|cinc|seis|sis|siete|set|ocho|vuit|nueve|nou|diez|deu)\b"
 ENDING = r"\b(again|lose|losing|lost|ends?|over|dies?|dead|win|won|perd\w+|pierd\w+|termin\w+|acab\w+|gan\w+|guany\w+|otra vez|reinici\w+|empezar|un altre cop)\b"
-NOT_YET = r"\b(not (yet|played|tried|done)|yet to|todo|to do|pending|later|a[uú]n no|todav[ií]a no|pendiente|sin probar|encara no)\b"
+NOT_YET = r"\b(not (yet|played|tried|done)|yet to|todo|to do|tbd|to be (filled|done|seen|tried)|pending|later|a[uú]n no|todav[ií]a no|pendiente|sin probar|encara no)\b"
 LONGEST = 150  # lines
 # what comes out when nobody thinks twice: the three games that a small model made for us without being given an idea were about these
 FIRST = r"\b(stars?|constellations?|moon\w*|lanterns?|lamps?|lighthouse\w*|firefl\w+|shadows?|dark\w*|light|dawn|night|guardians?|keepers?|shepherds?|spirits?|crystals?|last)\b"

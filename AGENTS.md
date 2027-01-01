@@ -57,6 +57,7 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | change how pieces of a menu look or work | `src/draw/widgets.c`; the buttons under them, in `ui.c` |
 | change how things move, or go from one screen to another | `src/draw/motion.c` and `transition.c` |
 | change how it fits in each screen | `src/base/layout.c`, and `gfx_frame_begin()` in `src/graphics/gfx.c`; the tests of these three are in `tests/kit_test.c` |
+| change what the player can choose of the controls | `src/base/controls.c`, and its screen, `ui_controls()` in `src/draw/widgets.c`; its test is `tests/controls_test.c` |
 | change how the buttons are drawn | `src/draw/prompts.c`; which ones, in `kind_of()` |
 | change how input arrives | `src/run/input.c`, which fills in `input` |
 | change how packets are sent for sure | `modules/online/link.c`; its test is `tests/link_test.c` |
@@ -67,6 +68,7 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | change what an agent can do | `src/run/door.c`, and `tools/mcp.py`; its test is `tests/mcp_test.py` |
 | change how a mistake in a name is explained | `tools/names.py`, which reads the headers |
 | change what an agent knows | `skills/`, one folder for each; `tests/skills_test.py` checks that what they name exists |
+| change what is seen at once when a file is saved | `src/run/live.c`, and who watches the files, `src/platform/asset.c`; its test is `tests/live_test.py` |
 | add something to `Game` | `src/run/engine.h` and `engine.c` |
 | add a setting for all games | `Settings` and `list`, in `src/base/settings.c` |
 | change the logo, the drawings or the letters | `art/sprites.py` and `art/font.py`, which draw them with `skills/pixel-art/scripts/pixels.py`; their colours are those of the whole project |

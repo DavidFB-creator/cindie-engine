@@ -3,6 +3,7 @@
  * @brief The buttons, drawn.
  */
 #include "draw/prompts.h"
+#include "base/controls.h"
 #include "base/settings.h"
 #include "draw/ui.h"
 
@@ -448,8 +449,49 @@ float prompt_draw(Prompt what, const char *key, float x, float center_y, float s
     return wide;
 }
 
+/** @brief Which of the drawings is a button of a gamepad. */
+static Prompt prompt_of(int button) {
+    static const Prompt OF[SDL_GAMEPAD_BUTTON_COUNT] = {[SDL_GAMEPAD_BUTTON_SOUTH] = PROMPT_OK,
+        [SDL_GAMEPAD_BUTTON_EAST] = PROMPT_BACK,
+        [SDL_GAMEPAD_BUTTON_WEST] = PROMPT_LEFT,
+        [SDL_GAMEPAD_BUTTON_NORTH] = PROMPT_TOP,
+        [SDL_GAMEPAD_BUTTON_BACK] = PROMPT_PAUSE,
+        [SDL_GAMEPAD_BUTTON_START] = PROMPT_PAUSE,
+        [SDL_GAMEPAD_BUTTON_LEFT_STICK] = PROMPT_PUSH_LEFT,
+        [SDL_GAMEPAD_BUTTON_RIGHT_STICK] = PROMPT_PUSH_RIGHT,
+        [SDL_GAMEPAD_BUTTON_LEFT_SHOULDER] = PROMPT_SHOULDER_LEFT,
+        [SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER] = PROMPT_SHOULDER_RIGHT,
+        [SDL_GAMEPAD_BUTTON_DPAD_UP] = PROMPT_DPAD,
+        [SDL_GAMEPAD_BUTTON_DPAD_DOWN] = PROMPT_DPAD,
+        [SDL_GAMEPAD_BUTTON_DPAD_LEFT] = PROMPT_DPAD,
+        [SDL_GAMEPAD_BUTTON_DPAD_RIGHT] = PROMPT_DPAD};
+    if (button >= CONTROL_TRIGGER_LEFT) {
+        return button == CONTROL_TRIGGER_LEFT ? PROMPT_TRIGGER_LEFT : PROMPT_TRIGGER_RIGHT;
+    }
+    return button >= 0 && button < SDL_GAMEPAD_BUTTON_COUNT ? OF[button] : PROMPT_PAUSE;
+}
+
+/** @brief Draws the key or the button that something is done with now. */
+float control_draw(int which, float x, float center_y, float size, Color around) {
+    PromptWith with = prompts_with();
+    if (with == WITH_FINGERS) {
+        return prompt_draw(PROMPT_OK, NULL, x, center_y, size, around);
+    }
+    if (with != WITH_KEYBOARD) {
+        return prompt_draw(prompt_of(control_button(which)), NULL, x, center_y, size, around);
+    }
+    int key = control_key(which);
+    if (key == SDL_SCANCODE_SPACE || key == CONTROL_MOUSE_LEFT) {
+        return prompt_draw(key == SDL_SCANCODE_SPACE ? PROMPT_OK : PROMPT_CLICK, NULL, x, center_y, size, around);
+    }
+    const char *says = key == CONTROL_MOUSE_RIGHT    ? "Mouse 2"
+                       : key == CONTROL_MOUSE_MIDDLE ? "Mouse 3"
+                                                     : control_says(which);
+    return prompt_draw(PROMPT_LEFT, says, x, center_y, size, around);
+}
+
 /** @brief Which one is written between braces, and what its key says. PROMPT_COUNT if it is none of them. */
-static Prompt read_prompt(const char *text, size_t length, char *key, size_t room) {
+static Prompt read_prompt(const char *text, size_t length, char *key, size_t room, int *control) {
     static const char *const NAMES[PROMPT_COUNT] = {"move", "across", "up", "down", "ok", "back", "x", "y", "pause",
         "l", "r", "click", "aim", "l3", "r3", "lt", "rt", "pad"};
     const char *bar = memchr(text, '|', length);
@@ -463,7 +505,11 @@ static Prompt read_prompt(const char *text, size_t length, char *key, size_t roo
             return (Prompt)i;
         }
     }
-    return PROMPT_COUNT;
+    *control = control_find(text, name);
+    if (*control < 0) { // those for moving are drawn all together
+        *control = CONTROLS_MOST;
+    }
+    return *control < CONTROLS_MOST ? PROMPT_OK : PROMPT_COUNT;
 }
 
 /** @brief Goes along the text, drawing it or only measuring it. How wide it is. */
@@ -472,7 +518,9 @@ static float go_along(Font font, float size, float x, float center_y, Color colo
     while (*text) {
         const char *open = SDL_strchr(text, '{'), *close = open ? SDL_strchr(open, '}') : NULL;
         char part[256], key[16];
-        Prompt what = close ? read_prompt(open + 1, (size_t)(close - open - 1), key, sizeof key) : PROMPT_COUNT;
+        int control = CONTROLS_MOST;
+        Prompt what =
+            close ? read_prompt(open + 1, (size_t)(close - open - 1), key, sizeof key, &control) : PROMPT_COUNT;
         size_t n = what < PROMPT_COUNT ? (size_t)(open - text)
                    : close             ? (size_t)(close - text) + 1
                                        : SDL_strlen(text); // what is not a button stays as it is
@@ -486,7 +534,8 @@ static float go_along(Font font, float size, float x, float center_y, Color colo
         text += n;
         if (what < PROMPT_COUNT) {
             only_measures = measures;
-            x += prompt_draw(what, key[0] ? key : NULL, x, center_y, icon, color);
+            x += control < CONTROLS_MOST ? control_draw(control, x, center_y, icon, color)
+                                         : prompt_draw(what, key[0] ? key : NULL, x, center_y, icon, color);
             only_measures = false;
             text = close + 1;
         }

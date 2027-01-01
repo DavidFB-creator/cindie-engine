@@ -147,6 +147,42 @@ static void test_hidden_button(void) {
         "a button that has not come in cannot be pressed, nor selected, nor read");
 }
 
+/** @brief A number that counts gets there, also when it is so big that a float cannot tell one from the next. */
+static void test_count(void) {
+    static const int GOALS[] = {7, 5000, 600000, 2500000, 20000000, -3};
+    static const int PICTURES[] = {60, 144, 500};
+    int late = 0;
+    for (size_t g = 0; g < SDL_arraysize(GOALS); g++) {
+        for (size_t p = 0; p < SDL_arraysize(PICTURES); p++) {
+            float shown = 0;
+            int said = 0;
+            for (int i = 0; i < PICTURES[p] * 5; i++) {
+                said = count_to(&shown, GOALS[g], 1.f / (float)PICTURES[p]);
+            }
+            late += said != GOALS[g];
+        }
+    }
+    check(!late, "whatever the score is, the one that is seen gets to it");
+}
+
+/** @brief What is under something else does nothing, though it is still the one that was selected. */
+static void test_blocked(void) {
+    int value = 5;
+    ui_begin();
+    ui_select(3);
+    ui_slider(3, (Rect){0, 0, 400, 50}, "Music", &value, 0, 10);
+    ui_end();
+    ui_begin();
+    ui_block(true);
+    input.step_x = 1;
+    ui_slider(3, (Rect){0, 0, 400, 50}, "Music", &value, 0, 10);
+    bool still = value == 5 && input.step_x == 1; // the step is for what is on top
+    ui_block(false);
+    ui_slider(3, (Rect){0, 0, 400, 50}, "Music", &value, 0, 10);
+    ui_end();
+    check(still && value == 6, "a row that is blocked does not move, and the others do");
+}
+
 /** @brief All the tests of the kit. */
 int main(int argc, char **argv) {
     (void)argc, (void)argv;
@@ -155,6 +191,8 @@ int main(int argc, char **argv) {
     test_colors();
     test_transition();
     test_hidden_button();
+    test_blocked();
+    test_count();
     test_own_prompts();
     return bad != 0;
 }

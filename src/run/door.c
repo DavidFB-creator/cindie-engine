@@ -45,6 +45,7 @@ typedef struct {
 typedef struct {
     char says[96]; ///< what it says
     DrawnText drawn; ///< how it is; what it says in there is not used
+    bool under; ///< there is something over it, such as the options: it is not what has to be read now
 } Text;
 
 static Shown shown[MAX_SHOWN]; ///< what the game shows
@@ -207,6 +208,11 @@ static void say_all(void) {
             say_text(shown[i].name, 100);
         }
     }
+    say("],\"controls\":[");
+    for (int i = 0; i < controls_count(); i++) {
+        say(i ? "," : "");
+        say_text(control_name(i), 100);
+    }
     say("]");
 }
 
@@ -225,8 +231,8 @@ static void say_details(void) {
         say("%s{\"says\":", i ? "," : "");
         say_text(texts[i].says, sizeof texts[i].says);
         say_area("area", d->area);
-        say(",\"size\":%.1f,\"color\":[%d,%d,%d,%d],\"plain\":%s}", (double)d->size, d->color.r, d->color.g, d->color.b,
-            d->color.a, d->plain ? "true" : "false");
+        say(",\"size\":%.1f,\"color\":[%d,%d,%d,%d],\"plain\":%s,\"under\":%s}", (double)d->size, d->color.r,
+            d->color.g, d->color.b, d->color.a, d->plain ? "true" : "false", texts[i].under ? "true" : "false");
     }
     say("]");
 }
@@ -240,6 +246,7 @@ static void text_seen(const DrawnText *drawn) {
     }
     if (text_count < MAX_TEXTS) {
         SDL_strlcpy(texts[text_count].says, drawn->says, sizeof texts[text_count].says);
+        texts[text_count].under = ui_blocked();
         texts[text_count++].drawn = *drawn;
     }
 }
@@ -316,7 +323,12 @@ static bool obey(const DoorHost *host, char *order) {
     if (!strcmp(order, "step")) { // some sixtieths of a second
         goes_on = steps(host, SDL_clamp(SDL_atoi(rest), 1, MAX_STEPS));
     } else if (!strcmp(order, "act")) { // something that a player does: see input_act()
-        input_act(rest);
+        const char *name = !strncmp(rest, "control=", 8) ? rest + 8 : !strncmp(rest, "drop=", 5) ? rest + 5 : NULL;
+        if (name && control_find(name, strlen(name)) == CONTROLS_MOST) {
+            wrong = "the game has no control with that name: they are in look, in controls";
+        } else {
+            input_act(rest);
+        }
     } else if (!strcmp(order, "press")) { // a button, by its number or by what it says
         wrong = press(rest);
     } else if (!strcmp(order, "set")) {

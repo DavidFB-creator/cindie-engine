@@ -53,7 +53,9 @@ static void fill_pixels(Vec2 *points, int count, Color color) {
     float area = 0;
     Vec2 middle = {0, 0};
     for (int i = 0; i < count; i++) {
-        Vec2 before = points[i], here = points[(i + 1) % count];
+        // from the first point, and not from the corner of the screen: far from it, a float has nothing left for what is small
+        Vec2 before = {points[i].x - points[0].x, points[i].y - points[0].y},
+             here = {points[(i + 1) % count].x - points[0].x, points[(i + 1) % count].y - points[0].y};
         float cross = before.x * here.y - here.x * before.y;
         area += cross;
         middle.x += (before.x + here.x) * cross;
@@ -64,8 +66,7 @@ static void fill_pixels(Vec2 *points, int count, Color color) {
     }
     // When it is almost a line, the centre of mass flies off: the average of the points is safer.
     if (SDL_fabsf(area) > 24) {
-        middle.x /= 3 * area;
-        middle.y /= 3 * area;
+        middle = (Vec2){points[0].x + middle.x / (3 * area), points[0].y + middle.y / (3 * area)};
     } else {
         middle = (Vec2){0, 0};
         for (int i = 0; i < count; i++) {

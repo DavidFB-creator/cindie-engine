@@ -82,12 +82,18 @@ static Note notes[MAX_NOTES]; ///< the notes
 
 // ---------- reading them
 
+/** @brief A number of the file. What is not one is 0: with a single one that is not, all the music would be silent for ever. */
+static float number(const char *s) {
+    double n = SDL_atof(s);
+    return n > -1e6 && n < 1e6 ? (float)n : 0;
+}
+
 /** @brief The number of a note that is written as a number or as c4, f#3 or eb5. */
 static float note_number(const char *s) {
     static const int STEP[7] = {9, 11, 0, 2, 4, 5, 7}; // a, b, c...
     int letter = SDL_tolower((unsigned char)*s) - 'a';
     if (letter < 0 || letter > 6) {
-        return (float)SDL_atof(s);
+        return number(s);
     }
     int note = STEP[letter];
     s++;
@@ -100,18 +106,21 @@ static float note_number(const char *s) {
 
 /** @brief One word of the file, such as lokey=60. */
 static void set_word(Region *r, const char *word, const char *value) {
-    float n = (float)SDL_atof(value);
+    float n = number(value);
 
     const struct {
         const char *word;
         float *to;
         float times; ///< it is multiplied by this
-    } NUMBERS[] = {{"ampeg_attack", &r->attack, 1}, {"ampeg_decay", &r->decay, 1}, {"ampeg_release", &r->release, 1},
-        {"ampeg_sustain", &r->sustain, .01f}, {"pan", &r->pan, .01f}};
+        float low; ///< the least that it can be, once multiplied
+        float high; ///< and the most
+    } NUMBERS[] = {{"ampeg_attack", &r->attack, 1, 0, 100}, {"ampeg_decay", &r->decay, 1, 0, 100},
+        {"ampeg_release", &r->release, 1, 0, 100}, {"ampeg_sustain", &r->sustain, .01f, 0, 1},
+        {"pan", &r->pan, .01f, -1, 1}};
 
     for (size_t i = 0; i < SDL_arraysize(NUMBERS); i++) {
         if (!strcmp(word, NUMBERS[i].word)) {
-            *NUMBERS[i].to = n * NUMBERS[i].times;
+            *NUMBERS[i].to = SDL_clamp(n * NUMBERS[i].times, NUMBERS[i].low, NUMBERS[i].high);
             return;
         }
     }
@@ -143,7 +152,7 @@ static void set_word(Region *r, const char *word, const char *value) {
     } else if (!strcmp(word, "pitch_keycenter")) {
         r->root = note_number(value);
     } else if (!strcmp(word, "tune")) {
-        r->root -= n / 100;
+        r->root -= SDL_clamp(n, -9600, 9600) / 100;
     } else if (!strcmp(word, "volume")) {
         r->volume = SDL_powf(10, SDL_clamp(n, -144, 12) / 20);
     } else if (!strcmp(word, "loop_mode")) {
@@ -449,7 +458,7 @@ static void render_note(Note *n, float *out) {
                  songs_volume(n->asked.song, n->asked.channel) *
                  (channel ? channel->volume * channel->volume * channel->expression * channel->expression : 1),
           pan = SDL_clamp(r->pan + (channel ? channel->pan : 0), -1, 1);
-    double step = SDL_pow(2, higher / 12) * rec->rate / RATE;
+    double step = SDL_pow(2, SDL_clamp(higher, -120, 120) / 12) * rec->rate / RATE;
     // the same strength all the way from one side to the other
     float left = loud * SDL_cosf((pan + 1) * .785398f), right = loud * SDL_sinf((pan + 1) * .785398f);
     if (n->fresh) { // it starts as loud as it has to be, and not from silence
@@ -463,7 +472,8 @@ static void render_note(Note *n, float *out) {
     for (int i = 0; i < SLICE; i++) {
         int k = (int)n->at;
         if (loops && k >= r->loop_to) {
-            n->at -= r->loop_to - r->loop_from;
+            // a very high note can go on more than a whole turn at once
+            n->at = r->loop_from + SDL_fmod(n->at - r->loop_from, r->loop_to - r->loop_from);
             k = (int)n->at;
         } else if (k >= last) {
             n->state = NOTE_FREE;
@@ -486,7 +496,7 @@ static void render_note(Note *n, float *out) {
 /** @brief Adds one slice of all the notes. */
 void notes_render(float *out) {
     for (int i = 0; i < MAX_NOTES; i++) {
-        if (notes[i].state != NOTE_FREE) {
+        if (notes[i].state != NOTE_FREE && (notes[i].asked.song < 0 || songs_go_on())) {
             render_note(&notes[i], out);
         }
     }

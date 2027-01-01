@@ -158,6 +158,39 @@ static int SDLCALL load_music(void *unused) {
 
 static SDL_Thread *loading; ///< the thread that reads the music
 
+/** @brief The file of one of the recordings of an effect. */
+static void effect_path(char *path, size_t room, const SoundFile *file, int take) {
+    char number[8] = "";
+    if (file->takes) {
+        SDL_snprintf(number, sizeof number, "%d", take + 1);
+    }
+    SDL_snprintf(path, room, "sfx/%s%s.wav", file->name, number);
+}
+
+/** @brief A file has changed. If the new one cannot be read, the one that there was goes on. */
+void audio_reload(const char *name) {
+    if (!setup || song_reload(name)) {
+        return;
+    }
+    for (int i = 0; i < SDL_min(setup->sound_count, MAX_SOUNDS); i++) {
+        for (int k = 0; k < SDL_clamp(setup->sounds[i].takes, 1, MAX_TAKES); k++) {
+            char path[120];
+            effect_path(path, sizeof path, &setup->sounds[i], k);
+            Clip fresh = strcmp(path, name) ? (Clip){0} : load_effect(path), old = clips[i][k];
+            if (!fresh.samples) {
+                continue;
+            }
+            audio_hold();
+            for (int v = 0; v < MAX_VOICES; v++) {
+                voices[v].clip = voices[v].clip == &clips[i][k] ? NULL : voices[v].clip;
+            }
+            clips[i][k] = fresh;
+            audio_release();
+            SDL_free(old.samples);
+        }
+    }
+}
+
 /** @brief Loads all that is heard. */
 void audio_init(const AudioSetup *with, bool heard) {
     setup = with;
@@ -169,11 +202,8 @@ void audio_init(const AudioSetup *with, bool heard) {
     for (int i = 0; i < SDL_min(setup->sound_count, MAX_SOUNDS); i++) {
         const SoundFile *file = &setup->sounds[i];
         for (int k = 0; k < SDL_clamp(file->takes, 1, MAX_TAKES); k++) {
-            char path[120], number[8] = "";
-            if (file->takes) {
-                SDL_snprintf(number, sizeof number, "%d", k + 1);
-            }
-            SDL_snprintf(path, sizeof path, "sfx/%s%s.wav", file->name, number);
+            char path[120];
+            effect_path(path, sizeof path, file, k);
             clips[i][k] = load_effect(path);
         }
     }

@@ -37,12 +37,14 @@ How to work:
 screen, as text and as a picture. The same steps always give the same result.
 4. Show what matters from the code with door_number("hero.x", &x), door_whole, door_flag and door_action("next_level", f), from \
 run/door.h: then change moves anything, and you do not have to play for ten minutes to test the end.
-5. When something works, save_test turns what you have just played into a test, and run_tests plays all of them again: do it after each \
+5. What you change in assets (drawings, texts, sounds, maps) is seen with the game open: play on for a moment. Only the code needs build. \
+Maps are told to the game in Game.on_change.
+6. When something works, save_test turns what you have just played into a test, and run_tests plays all of them again: do it after each \
 change, and you will know at once if you have broken something.
-6. There is a skill for each part of the work, with what makes a game good and scripts that help: read_docs with make-game before starting \
+7. There is a skill for each part of the work, with what makes a game good and scripts that help: read_docs with make-game before starting \
 one, which begins by planning it with plan-game, and then genres, art-direction, pixel-art, game-ui, level-design, game-feel, sound, online, playtest or \
 clean-code when you get there.
-7. When you want the opinion of a person, start with shown: true opens a window for them. Tell them what to look at.
+8. When you want the opinion of a person, start with shown: true opens a window for them. Tell them what to look at.
 
 The screen is always 1280 x 720, with y downwards. A step is a sixtieth of a second."""
 
@@ -54,11 +56,13 @@ class Wrong(Exception):
 class Game:
     """A game that is open, with its door."""
 
-    def __init__(self, program, shown, size):
+    def __init__(self, program, shown, size, assets=None):
         args = [str(program), "--door", "shown" if shown else "hidden", "--size", size]
+        if assets and assets.is_dir():
+            args += ["--live", str(assets)]  # what is changed in them is seen without building again
         self.shown, self.lines, self.there = shown, [], threading.Condition()
         self.done, self.size = [], size  # all that has been done since it was opened, for save_test
-        self.told = set()  # what has already been said of its screens
+        self.told, self.faint = set(), set()  # what has already been said of its screens, and what was half transparent in the last one
         self.process = subprocess.Popen(
             args, cwd=program.parent, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace"
         )
@@ -75,17 +79,25 @@ class Game:
             self.there.notify()
 
     def answer(self, seconds):
+        end = time.monotonic() + seconds
+        while True:
+            line = self.line(end, seconds)
+            try:
+                answer = json.loads(line)
+            except ValueError:
+                continue  # something that the game itself has printed
+            if isinstance(answer, dict) and "ok" in answer:
+                return answer
+
+    def line(self, end, seconds):
         with self.there:
-            if not self.there.wait_for(lambda: self.lines, seconds):
+            if not self.there.wait_for(lambda: self.lines, max(end - time.monotonic(), 0)):
                 self.process.kill()
                 raise Wrong(f"the game did not answer in {seconds} seconds, so it has been closed: is there a loop that never ends?")
             line = self.lines.pop(0)
         if line is None:
             raise Wrong(f"the game has closed on its own, with code {self.process.wait(5)}. If you did not ask for it, it has crashed: build with debug: true to find out where")
-        try:
-            return json.loads(line)
-        except ValueError:
-            return self.answer(seconds)  # something that the game itself has printed
+        return line
 
     def order(self, text, seconds=60):
         if "\n" in text or len(text.encode()) > 1000:
@@ -202,7 +214,9 @@ def wrong_on_screen():
     """What is wrong with what is seen now, told only once for each thing: whoever has decided to leave it does not have to read it again."""
     with tempfile.TemporaryDirectory() as t:
         file = pathlib.Path(t) / "seen.rgba"
-        told = [one for one in review.look(the_game().order(f"inspect {file}"), file) if one not in game.told]
+        screen = the_game().order(f"inspect {file}")
+        told = [one for one in review.look(screen, file, game.faint) if one not in game.told]
+        game.faint = review.faint(screen)
     game.told.update(told)
     return "Look at this in the picture:\n- " + "\n- ".join(told[:8]) if told else ""
 
@@ -300,7 +314,7 @@ def start(folder, shown=False, debug=False, size="1280x720", which=None):
     if game and game.process.poll() is None:
         game.close()
     program = max(found, key=lambda p: p.stat().st_mtime)
-    game = Game(program, shown, size)
+    game = Game(program, shown, size, (folder / "examples" / program.stem if folder == ENGINE else folder) / "assets")
     game.folder, game.program = folder, program
     out = seen(True)
     if '"buttons"' not in out[0]:  # nearly always because they come in little by little
@@ -326,6 +340,10 @@ def order_of(one):
         return f"act type={rest[:58]}"
     if one == "let go":
         return "act let_go"
+    if one.startswith("let go "):
+        return f"act drop={one[7:]}"
+    if word == "control" and rest:
+        return f"act control={rest}"
     if word in ("ok", "back", "pause", "left", "right", "up", "down", "erase"):
         return f"act {word}"
     two = re.fullmatch(r"(-?[\d.]+) (-?[\d.]+)", rest)
@@ -528,7 +546,7 @@ TOOLS = {
     "new_game": (new_game, "Starts a new game in a folder that does not exist or is empty. It is ready to be built with build, and has no style on purpose: decide yours first, with the skill art-direction. letters is smooth or pixel, to go with it.", {"folder": FOLDER, "name": {**TEXT, "description": "What it is called for now. Have the idea first, and not from its name: it can be changed later in main.c and in PLAN.md"}, "letters": {**TEXT, "enum": ["smooth", "pixel"]}}, ["folder", "name", "letters"]),
     "build": (build, "Builds a game, and says what is wrong with its file and its line. The first time it takes a few minutes, because it also builds SDL: if it has not ended, it says how it goes, and you call it again.", {"folder": FOLDER, "debug": {**YES_NO, "description": "With what a debugger needs"}}, ["folder"]),
     "start": (start, "Opens a game that is built, and answers with what is seen. Without a window, time only goes by with play. With shown, a window opens for a person and time goes by on its own.", {"folder": FOLDER, "shown": YES_NO, "debug": YES_NO, "size": {**TEXT, "description": "1280x720 if it is not said"}, "which": {**TEXT, "description": "Its name, if the folder makes several programs"}}, ["folder"]),
-    "play": (play, 'Does things, one after the other, and answers with what is seen after them: the buttons, the texts, the values that the game shows, the picture, and what is wrong in it: texts that are cut, one over another, or that cannot be read. Each one is a text: "wait 1.5" (seconds), "step 1" (a sixtieth of a second), "press Play" (a button, by what it says or by its id), "click 640 360", "move 640 360" (the mouse), "ok" (as if it were held, until "let go"), "back", "pause", "left", "right", "up", "down" (one step, for menus), "hold right" or "hold 1 0" (the stick or the arrows, for moving somebody, until "hold nothing"), "use playstation" (draws the buttons as if that were in the hands: keyboard, xbox, playstation, nintendo, gamepad or fingers), "type Ana" (in the field that is selected; "erase" takes a letter back), "do next_level" (an action of the game), and "until hero.x > 500 20" (goes on until a value is like that, 20 seconds at most). To see how something moves, film gives some pictures of the way there, in order; the last one is always how it is now.', {"do": {"type": "array", "items": TEXT}, "see": SEE, "film": {"type": "integer", "minimum": 0, "maximum": 8}}, ["do"]),
+    "play": (play, 'Does things, one after the other, and answers with what is seen after them: the buttons, the texts, the values that the game shows, the picture, and what is wrong in it: texts that are cut, one over another, or that cannot be read. Each one is a text: "wait 1.5" (seconds), "step 1" (a sixtieth of a second), "press Play" (a button, by what it says or by its id), "click 640 360", "move 640 360" (the mouse), "ok" (as if it were held, until "let go"), "control run" (one of the "controls" of the game, also held, until "let go run"), "back", "pause", "left", "right", "up", "down" (one step, for menus), "hold right" or "hold 1 0" (the stick or the arrows, for moving somebody, until "hold nothing"), "use playstation" (draws the buttons as if that were in the hands: keyboard, xbox, playstation, nintendo, gamepad or fingers), "type Ana" (in the field that is selected; "erase" takes a letter back), "do next_level" (an action of the game), and "until hero.x > 500 20" (goes on until a value is like that, 20 seconds at most). To see how something moves, film gives some pictures of the way there, in order; the last one is always how it is now.', {"do": {"type": "array", "items": TEXT}, "see": SEE, "film": {"type": "integer", "minimum": 0, "maximum": 8}}, ["do"]),
     "change": (change, "Changes values that the game shows with door_number(), door_whole() or door_flag(): put anybody anywhere, give lives, open doors. play and start say which ones there are.", {"values": {"type": "object", "additionalProperties": {"type": ["number", "boolean"]}}, "see": SEE}, ["values"]),
     "listen": (listen, "What has been heard since the last time, up to two minutes: how loud it is, when things start, and the sound of the last 10 seconds. Only without a window.", {}, []),
     "save_test": (save_test, "Turns all that has been done since start into a test, with the texts, the buttons and the values that there are now. It goes in the folder tests of the game.", {"name": TEXT}, ["name"]),

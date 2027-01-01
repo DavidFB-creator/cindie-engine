@@ -18,3 +18,7 @@ gem = Gemma
 gem_is = Una gemma. Només és bonica, que no és poc.
 bomb = Bomba
 bomb_is = Una bomba. Treu 40 de vida a qui la toca.
+jump = Saltar
+use = Fer servir
+run = Córrer
+throw = Llançar

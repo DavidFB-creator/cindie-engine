@@ -3,6 +3,7 @@
  * @brief The window, and where the sticks of the gamepads point.
  */
 #include "base/window.h"
+#include "base/controls.h"
 #include "base/settings.h"
 #include "graphics/gfx.h"
 #include <SDL3/SDL.h>
@@ -60,9 +61,15 @@ Vec2 input_stick(int dev) {
         return (Vec2){touch_pad.x, touch_pad.y};
     }
     if (!dev) {
+        // the arrows are always there, whatever has been chosen: nobody is left without moving
         const bool *k = SDL_GetKeyboardState(NULL);
-        return (Vec2){(float)(k[SDL_SCANCODE_RIGHT] || k[SDL_SCANCODE_D]) - (k[SDL_SCANCODE_LEFT] || k[SDL_SCANCODE_A]),
-            (float)(k[SDL_SCANCODE_DOWN] || k[SDL_SCANCODE_S]) - (k[SDL_SCANCODE_UP] || k[SDL_SCANCODE_W])};
+        if (SDL_TextInputActive(main_window)) {
+            return (Vec2){0, 0}; // those keys are letters now
+        }
+        return (Vec2){(float)(k[SDL_SCANCODE_RIGHT] || control_down(CONTROL_RIGHT)) -
+                          (k[SDL_SCANCODE_LEFT] || control_down(CONTROL_LEFT)),
+            (float)(k[SDL_SCANCODE_DOWN] || control_down(CONTROL_DOWN)) -
+                (k[SDL_SCANCODE_UP] || control_down(CONTROL_UP))};
     }
     SDL_Gamepad *pad = SDL_GetGamepadFromID((SDL_JoystickID)dev);
     if (!pad) {
@@ -131,4 +138,19 @@ Vec2 input_aim(int dev, float dt) {
         at = (Vec2){at.x / far, at.y / far};
     }
     return far < .25f ? (Vec2){v.x * .25f, v.y * .25f} : at;
+}
+
+/** @brief Shakes a gamepad. */
+void input_rumble(int dev, float strong, float weak, float seconds) {
+    float much = (float)settings.rumble / 10;
+    Uint16 low = (Uint16)(SDL_clamp(strong, 0, 1) * much * 65535),
+           high = (Uint16)(SDL_clamp(weak, 0, 1) * much * 65535);
+    int count = 0;
+    SDL_JoystickID *pads = game_testing ? NULL : SDL_GetGamepads(&count);
+    for (int i = 0; i < count; i++) {
+        if (!dev || (int)pads[i] == dev) {
+            SDL_RumbleGamepad(SDL_GetGamepadFromID(pads[i]), low, high, (Uint32)(SDL_clamp(seconds, 0, 5) * 1000));
+        }
+    }
+    SDL_free(pads);
 }

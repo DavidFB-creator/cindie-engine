@@ -16,6 +16,7 @@ import tempfile
 
 SMALL = 14  # design units: less than this is not read on a television, nor on a small console
 BIG = 24  # from here, letters are told apart with less contrast
+SOLID = 200  # opacity, from 0 to 255: with less, it may be coming in or going away
 CUT = 4  # design units out of the screen that nobody notices
 NEAR = 60  # how different two colours can be, from 0 to 441, and still be the same for this
 MOST = 60  # texts that are looked at
@@ -78,6 +79,9 @@ def how_it_reads(picture, text):
     is right beside its letters, and how many have something else across them."""
     x0, y0, x1, y1 = picture.pixels_of(tight(text["area"]))
     ink = tuple(text["color"][:3])
+    if text["color"][3] < SOLID:  # it is seen mixed with what is behind
+        back, part = main_one([picture.at(x, y) for y in range(y0, y1, 2) for x in range(x0, x1, 2)] or [ink]), text["color"][3] / 255
+        ink = tuple(round(b + (a - b) * part) for a, b in zip(ink, back))
     many = max(1, round((x1 - x0) / max((y1 - y0) * 0.9, 8)))  # as wide as high, more or less, and none left over at the end
     edges = [x0 + (x1 - x0) * i // many for i in range(many + 1)]
     lost, pieces, worst, everything, kept = 0, 0, None, [], []
@@ -109,8 +113,13 @@ def how_it_reads(picture, text):
         if sum(sum(abs(a - b) for a, b in zip(c, back)) < NEAR for c in everything) > PLAIN * len(everything):
             # on a plain place all of it reads the same, and what is of another colour does not belong there
             worst = contrast(ink, back)
-            crossed = sum(sum(between(c, ink, back) > OTHER for c in others) > ACROSS * count for others, count in kept)
-    return pieces, lost, worst, crossed if crossed * 2 < pieces else 0
+            over = [([c for c in others if between(c, ink, back) > OTHER], count) for others, count in kept]
+            every = [c for some, _ in over for c in some]
+            thing = main_one(every) if every else back
+            alike = sum(sum(abs(a - b) for a, b in zip(c, thing)) < NEAR for c in every)
+            if alike > 0.4 * len(every) and sum(abs(a - b) for a, b in zip(thing, back)) > 200:  # a thing has a colour, and a glow has all of them; a dim line behind bothers nobody
+                crossed = sum(len(some) > ACROSS * count for some, count in over)
+    return pieces, lost, worst, crossed
 
 
 def shared(a, b):
@@ -130,11 +139,17 @@ def short(says):
     return f'"{says[:40]}…"' if len(says) > 41 else f'"{says}"'
 
 
-def look(screen, path):
-    """What is wrong with a screen, from the most to the least important. screen is what the door answers to inspect."""
+def faint(screen):
+    """The texts that are half transparent. If the next time they are the same, they are not coming in: they are like that."""
+    return {(t["says"], t["color"][3]) for t in screen["drawn"] if 60 < t["color"][3] < SOLID}
+
+
+def look(screen, path, before=()):
+    """What is wrong with a screen, from the most to the least important. screen is what the door answers to inspect, and before, what was
+    faint() the last time."""
     view, bad = screen["view"], []
     picture = Picture(path, view)
-    texts = [t for t in screen["drawn"] if t["color"][3] > 200 and t["says"].strip()][:MOST]  # what is coming in or going away is not looked at
+    texts = [t for t in screen["drawn"] if (t["color"][3] >= SOLID or (t["says"], t["color"][3]) in before) and t["says"].strip() and not t.get("under")][:MOST]  # what is coming in or going away is not looked at
     seen = []
     for text in texts:
         area, name = text["area"], short(text["says"])
@@ -160,7 +175,7 @@ def look(screen, path):
                 bad.append((1, f"something is drawn across {name}: leave a gap between them"))
             elif worst < enough - 0.2:  # the edges of small letters are soft, and it is never exact
                 bad.append((1 if worst < 3 else 3, f"{name} is hard to read: its contrast with what is behind is {worst:.1f}, and {enough} is the least"))
-        if text["size"] < SMALL:
+        if text["size"] < SMALL - 0.5:
             bad.append((2, f"{name} is too small: {text['size']:.0f}, and {SMALL} is the least"))
         seen.append(text)
     for i, one in enumerate(seen):  # those that are turned are nearly always things on top of others, such as cards in a hand
@@ -188,9 +203,9 @@ def main():
     with tempfile.TemporaryDirectory() as t:
         file = pathlib.Path(t) / "seen.rgba"
         steps = int(float(sys.argv[2]) * 60) if len(sys.argv) > 2 else 90
-        said = subprocess.run([str(program), "--door", "hidden"], cwd=program.parent, input=f"step {steps}\ninspect {file}\nquit\n", capture_output=True, text=True, encoding="utf-8").stdout
-        screen = next(j for j in map(json.loads, said.splitlines()) if "drawn" in j)
-        bad = look(screen, file)
+        said = subprocess.run([str(program), "--door", "hidden"], cwd=program.parent, input=f"step {steps}\ninspect {file}\nstep 20\ninspect {file}\nquit\n", capture_output=True, text=True, encoding="utf-8").stdout
+        first, screen = (j for j in map(json.loads, said.splitlines()) if "drawn" in j)
+        bad = look(screen, file, faint(first))
     print("\n".join(bad) or "nothing wrong has been found")
     sys.exit(bool(bad))
 

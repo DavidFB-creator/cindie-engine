@@ -34,11 +34,13 @@ typedef struct {
 
 /** @brief What a phone shows. All of it can be left out. The texts are copied. */
 typedef struct {
-    const char *says; ///< a short sentence, such as "It is your turn"
+    const char *
+        says; ///< a short sentence, such as "It is your turn"; it can change while they play, and they do not notice in their thumbs
     bool stick; ///< a stick for the left thumb, wherever it is put
     const char *buttons[PHONE_BUTTONS]; ///< what the buttons for the right thumb say; NULL for none
     const char *choices[PHONE_CHOICES]; ///< big buttons, to choose one; NULL for none
     bool writes; ///< a place to write in
+    int question; ///< another number for each question, if what can be chosen is always the same, such as yes and no: an answer that comes late is not for the next one
 } PhoneScreen;
 
 /** @brief Somebody with a phone. */

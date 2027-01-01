@@ -1,5 +1,6 @@
-how = {across}    {ok}
+how = {across}    {jump}
 won = ¡Conseguido!
 lost = ¡Oh, no!
 again = Otra vez
 coins = Monedas
+jump = Saltar

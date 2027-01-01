@@ -65,6 +65,16 @@ PromptWith prompts_with(void); ///< what they are playing with now: the last thi
  */
 float prompt_draw(Prompt what, const char *key, float x, float center_y, float size, Color around);
 /**
+ * @brief Draws the key or the button that something is done with now: that of whoever plays, if they have changed it.
+ * @param which its place in Game.controls; also CONTROL_UP and the others for moving, with the keyboard
+ * @param x its left side
+ * @param center_y its middle
+ * @param size how high it is
+ * @param around the colour of its border, and of what is around: that of the text beside it
+ * @return how wide it is
+ */
+float control_draw(int which, float x, float center_y, float size, Color around);
+/**
  * @brief Writes a text with buttons inside, such as "{move}  {ok}" or "{x|E} open". What is not between braces is written as it is.
  * @param font typeface
  * @param size size of the letters; the buttons are a bit bigger
