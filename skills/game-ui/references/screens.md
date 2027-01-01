@@ -53,4 +53,4 @@ Do not write "press Space": whoever holds a gamepad has none, and nobody reads. 
 
 ## What this engine reaches today
 
-Windows and Linux, which includes Steam Deck. SDL, which it is built on, also works on macOS, Android, iOS and, with a contract with each maker, on consoles, but **this engine has not been tried there yet**. A game that follows this page will be ready for when it is.
+Windows, Linux, which includes Steam Deck, Mac, Android and iPhone. The phones have only been tried in an emulator and in a simulator, so ask for a real one before giving a game to people. SDL, which it is built on, also works on consoles, with a contract with each maker, but **this engine has not been tried there**.

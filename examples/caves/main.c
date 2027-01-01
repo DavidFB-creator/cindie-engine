@@ -337,9 +337,9 @@ static void draw_world(void) {
 static void draw_over(void) {
     char says[64];
     SDL_snprintf(says, sizeof says, "%s: %d/%d", text_get("coins"), coins, coins_all);
-    text_draw(FONT_BOLD, 32, 0, view_area.x + 40, 48, ALIGN_LEFT, COLOR_WHITE, says);
+    text_draw(FONT_BOLD, 32, 0, safe_area.x + 40, safe_area.y + 48, ALIGN_LEFT, COLOR_WHITE, says);
     for (int i = 0; i < 3; i++) {
-        Rect area = {view_area.x + view_area.w - 168 + 46 * (float)i, 30, 11 * PIXEL, 10 * PIXEL};
+        Rect area = {safe_area.x + safe_area.w - 168 + 46 * (float)i, safe_area.y + 30, 11 * PIXEL, 10 * PIXEL};
         image_draw_as(heart, area,
             (ImageStyle){.effect = i < lives ? EFFECT_NONE : EFFECT_GRAY, .opacity = i < lives ? 1.f : .35f});
     }

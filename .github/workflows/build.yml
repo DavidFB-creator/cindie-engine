@@ -75,6 +75,26 @@ jobs:
         run: |
           python3 tools/new_game.py ../first "First game" smooth
           python3 tools/package.py ../first
+      - name: And for iPhone
+        run: |
+          python3 tools/package.py ../first --iphone
+      - name: Look at one in a simulator
+        continue-on-error: true
+        run: |
+          # SDL does not want to draw in a simulator, which says that it is an older iPhone than what it asks for. Only here, it is let
+          sed -i '' 's/MTLGPUFamilyApple3/MTLGPUFamilyApple2/' third_party/SDL/src/gpu/metal/SDL_gpu_metal.m
+          cp examples/caves/main.c ../first/main.c; rm -rf ../first/assets; cp -R examples/caves/assets ../first/assets
+          python3 tools/package.py ../first --simulator
+          DEVICE=$(xcrun simctl list devices available | grep -m1 -oE "iPhone [^(]*\([0-9A-F-]{36}\)" | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$DEVICE"; xcrun simctl bootstatus "$DEVICE" -b
+          APP=$(ls -d ../first/dist/*simulator.app)
+          ID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
+          xcrun simctl install "$DEVICE" "$APP"
+          (xcrun simctl launch --console-pty "$DEVICE" "$ID" > seen/iphone.txt 2>&1 &) ; sleep 25
+          xcrun simctl io "$DEVICE" screenshot seen/iphone.png; cat seen/iphone.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: seen-iphone, path: seen/iphone.* }
   given:
     name: A new game on an old Linux
     runs-on: ubuntu-22.04
