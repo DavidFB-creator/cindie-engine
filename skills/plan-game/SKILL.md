@@ -40,6 +40,7 @@ What costs the most to get right:
 - **Three lists:** what it must have, what would be nice, and **what it will not have**. The third one is what makes games get finished.
 - **How it grows.** What is new in each part, and what gets harder. If nothing new comes after the second minute, it is a toy and not a game. Write each challenge in one sentence, with what is wanted **and the skill used to get it**: "cross the gap by timing the jump with the platform". Two sentences with the same skill: one is left over.
 - **What is boring to make:** title, pause, options, losing, starting again, saving. It is much more work than it seems, and it is always forgotten.
+- **In the code.** What there will be several of, and what all of them share. It is decided now, because you know the whole list and the code does not exist yet: if each enemy is asked for on its own, each one gets its own copy of warning, attacking and being hurt, and the next change has to be made in all of them.
 - **Done when.** Things that can be seen by playing: "losing with one life left shows how many you had caught", and not "good feedback". For each important thing, also what happens when it goes wrong.
 
 Then:

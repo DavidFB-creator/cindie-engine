@@ -54,6 +54,12 @@ Will not have:
 - The first one: <what it is in the world of the game, and how one chooses in it: not a list of boxes over a picture>
 - <From there to the end and back: all of them, with how one goes from each to the next>
 
+## In the code
+
+- There are several of: <such as enemies, weapons or cards: each one is a line of a table, and what they do is written once>
+- Written once, for all: <what more than one needs, such as being hurt, warning before an attack, or a button>
+- To add one more: <what there will be more of, and what has to be touched for it>
+
 ## Done when
 
 - [ ] <something that is seen by playing>

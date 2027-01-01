@@ -77,6 +77,10 @@ with tempfile.TemporaryDirectory() as t:
     check("0 of 10" in mcp.plan_of(made) and "The next one" in mcp.plan_of(made), "and once it is filled in, what has not been seen yet")
     (made / "PLAN.md").unlink()
     check(mcp.plan_of(made) == "", "a game without a plan is left alone")
+    check(mcp.repeated_in(made) == "", "in a new game nothing is written twice")
+    once = "void ONE(Foe *foe, float dt) {\n" + "".join(f"    foe->{w} -= dt * {i};\n    if (foe->{w} < {i}) {{\n        foe->{w} = {i} + foe->base;\n        {w}_now(foe);\n    }}\n" for i, w in enumerate(("warn", "hit", "rest", "turn", "look"))) + "}\n"
+    (made / "foes.c").write_text(once + once.replace("ONE", "two"), encoding="utf-8")
+    check("foes.c:28-" in mcp.repeated_in(made) and "// apart:" in mcp.repeated_in(made), "and who writes the same again is told where")
 
 
 def caves(*do):

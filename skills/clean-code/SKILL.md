@@ -22,7 +22,17 @@ Before writing something, **look for it**: in the game, and in the engine with `
 | a text on the screen, in the code | `assets/lang`, and `text_get()` |
 | something that the engine already does | take yours away |
 
-But two things that are the same **by chance** are not the same: if tomorrow one can change without the other, leave them apart.
+The one that comes back the most is **the steps of an enemy**. An agent that made a game with three of them wrote three times "warn, attack, get tired, chase again", each with other seconds, and then one change was three. Write the steps once, and put in the table of each enemy its seconds, its speed, and the function of what only that one does.
+
+`build` tells you where the same code is written again, also with other names and other numbers. You can ask whenever you want:
+
+```sh
+python skills/clean-code/scripts/repeats.py path/of/the/game
+```
+
+It does not see two functions that do the same in a different way: for those, look for the name of what they do before writing one more.
+
+But two things that are the same **by chance** are not the same: if tomorrow one can change without the other, leave them apart. Say so there, in a comment that begins with `// apart:` and says why, and `build` will not tell you again.
 
 ## How it is put together
 
@@ -57,7 +67,7 @@ Up to 400 lines, one `main.c`. Over that, split it by **subject**, and not by ki
 
 ## Before giving it to somebody
 
-- [ ] It builds without a single warning.
+- [ ] It builds without a single warning, and `repeats.py` finds nothing.
 - [ ] No function that nobody calls, no image nor sound that is not used.
 - [ ] Somebody new finds where to change how high it jumps in less than a minute.
 - [ ] There is a file, `AGENTS.md`, that says what the game is and what has been decided.

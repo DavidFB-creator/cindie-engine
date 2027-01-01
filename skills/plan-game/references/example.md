@@ -59,6 +59,12 @@ Will not have:
 - The first one: the beach from above, with the title written in the sand. The choices are four shells; the crab walks to the one that is selected, and a wave takes them away when one is pressed
 - Playing -> pause and options -> the end, won or lost, with the house that was built -> playing again with one press, or the title.
 
+## In the code
+
+- There are several of: shells, 3, and tides, 5. Each one is a line of a table, `SHELLS` and `TIDES`, with its numbers
+- Written once, for all: being carried, by the crab or by the gull; what a wave takes away; the shell that is a button, in the first screen and in the pause
+- To add one more: a shell is a line of `SHELLS` and its drawing; a tide, only its line
+
 ## Done when
 
 - [ ] From the title one is playing with one press, and in 10 seconds has taken a shell without reading anything

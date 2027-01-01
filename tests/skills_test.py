@@ -65,6 +65,36 @@ main.c:9:13: error: conflicting types for 'draw_hole'; have 'void(float,  float)
 check(all(w in says for w in ("float opacity", "Font font, float size", "COLOR_ORANGE", "draw/camera.h", 'needs #include "rules/tiles.h"', "ParticleKind", "draw_hole is already the name")), "the mistakes of the compiler are explained")
 check(engine_names.like("quantum_flux", 3) == [], "what looks like nothing is not made up")
 
+repeats = ENGINE / "skills/clean-code/scripts/repeats.py"
+foe = """static void NAME_step(Foe *foe, float dt) {
+    foe->timer -= dt;
+    if (foe->mode == WARNS && foe->timer <= 0) {
+        foe->mode = ATTACKS;
+        foe->timer = SECONDS;
+        sound_play(S_HIT, .5f, 1);
+    } else if (foe->mode == ATTACKS) {
+        foe->at.x += foe->way.x * SPEED * dt;
+        foe->at.y += foe->way.y * SPEED * dt;
+        foe->mode = foe->timer <= 0 ? RESTS : ATTACKS;
+    }
+}
+"""
+bat, rat = foe.replace("NAME", "bat").replace("SECONDS", "1.5f").replace("SPEED", "90"), foe.replace("NAME", "rat").replace("SECONDS", ".4f").replace("SPEED", "RAT_SPEED").replace("foe->", "r->")
+with tempfile.TemporaryDirectory() as t:
+    game = pathlib.Path(t) / "game"
+    (game / "src").mkdir(parents=True)
+    (game / "main.c").write_text("#include <math.h>\n\n" + bat, encoding="utf-8")
+    (game / "src/rat.c").write_text(rat, encoding="utf-8")
+    wrong, says = runs(repeats, game)
+    check(wrong == 1 and "src/rat.c:1-" in says and "main.c:3-" in says, "two enemies that are the same with other names and numbers are found, with their lines")
+    (game / "src/rat.c").write_text("// apart: the rat will have steps of its own\n" + rat, encoding="utf-8")
+    check(runs(repeats, game)[0] == 0, "unless somebody says why they are apart")
+    (game / "src/rat.c").write_text("static const int RATS[][3] = {" + "{1, 2, 3}, " * 60 + "};\nvoid rats(void) {\n" + "    draw_circle(1, 2, 3, RED);\n" * 30 + "}\n", encoding="utf-8")
+    check(runs(repeats, game)[0] == 0, "a table, and many circles in a row, are not repeats")
+for part in ["src", *(f"modules/{p.name}" for p in (ENGINE / "modules").iterdir() if p.is_dir())]:
+    wrong, says = runs(repeats, ENGINE / part)
+    check(wrong == 0, f"in {part} nothing is written twice" + (f": {says}" if wrong else ""))
+
 planner, pages = ENGINE / "skills/plan-game/scripts/check_plan.py", ENGINE / "skills/plan-game/references"
 check(runs(planner, pages / "example.md")[0] == 0, "the plan of the example is ready")
 wrong, says = runs(planner, pages / "template.md")
