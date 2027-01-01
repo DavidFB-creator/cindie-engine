@@ -86,6 +86,26 @@ with tempfile.TemporaryDirectory() as t:
     wrong, says = runs(planner, t)
     check(wrong == 1 and "Will not have" in says and "make the toy" in says, "without the toy, or without leaving anything out, it is not ready")
 
+parts = ("**The loop:**", "**What it promises:**", "## What the best ones do", "## Made with", "## First numbers", "## How it grows", "## What goes wrong nearly always", "## The smallest one that is already fun", "## To check it", "From: ")
+pages = sorted((ENGINE / "skills/genres/references").glob("*.md"))
+lost = [f"{p.stem}: {w}" for p in pages for w in parts if p.read_text(encoding="utf-8").count(w) != 1 and not (w == "From: " and w in p.read_text(encoding="utf-8"))]
+lost += [f"{p.stem} is long" for p in pages if len(p.read_text(encoding="utf-8").split()) > 900]
+others = {p.stem for p in pages} | names
+for p in pages:  # each `name` on its own is another page or another skill
+    ends = re.search(r"(?m)^Also: (.+)$", p.read_text(encoding="utf-8"))
+    lost += [f"{p.stem} sends to {w}" for w in re.findall(r"`([a-z-]+)`", ends[1] if ends else "") if w not in others] + ([] if ends else [f"{p.stem} sends nowhere"])
+check(not lost, "all the kinds of games have the same parts" + "".join(f", but not {w}" for w in lost))
+
+sys.path.insert(0, str(ENGINE / "skills/playtest/scripts"))
+from bot import Person  # noqa: E402
+
+somebody = Person()
+late = [somebody.sees({"time": i / 60})["time"] for i in range(120)]
+check(all(0.27 < i / 60 - late[i] < 0.31 for i in range(20, 120)) and late[0] == 0, "a bot that is like a person knows what was there a moment ago")
+tries = [Person(seed=i).presses_in(30) for i in range(2000)]
+wide = [sum((t - 30) ** 2 for t in [Person(good, i).presses_in(30) for i in range(2000)]) ** 0.5 / 2000**0.5 / 60 for good in (True, False)]
+check(abs(sum(tries) / 2000 - 30) < 0.2 and 0.03 < wide[0] < 0.042 and 0.054 < wide[1] < 0.068 and min(Person(seed=i).presses_in(0) for i in range(50)) == 0, "and misses the moment as people do")
+
 prices, said = ENGINE / "skills/economy/scripts/economy.py", (ENGINE / "skills/economy/SKILL.md").read_text(encoding="utf-8")
 with tempfile.TemporaryDirectory() as t:
     one = pathlib.Path(t) / "economy.txt"

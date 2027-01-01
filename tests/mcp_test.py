@@ -38,7 +38,7 @@ check("instructions" in hello and hello["serverInfo"]["name"] == "cindie-engine"
 names = {t["name"] for t in ask("tools/list")["tools"]}
 check({"new_game", "build", "start", "play", "change", "listen", "save_test", "run_tests", "read_docs"} <= names, "it says what it can do")
 check("draw_rect" in use("read_docs", about="gfx")[1] and "EFFECT_HOLO" in use("read_docs", about="hologram")[1] + use("read_docs", about="HOLO")[1], "the documentation can be read, and searched")
-check("Spelunky" in use("read_docs", about="level-design")[1] and "scripts" in use("read_docs", about="skill pixel-art")[1] and "deck" in use("read_docs", about="genres/cards")[1], "and so can the skills, and their pages")
+check("Spelunky" in use("read_docs", about="level-design")[1] and "scripts" in use("read_docs", about="skill pixel-art")[1] and "deck" in use("read_docs", about="genres/deckbuilder")[1], "and so can the skills, and their pages")
 check("mesh_hills" in use("read_docs", about="space/space.h")[1] and "physics/physics.h" in use("read_docs", about="physics")[1], "and the headers of the modules, by their name")
 check(use("play", do=["ok"])[0], "nothing can be played before opening it")
 wrong, says, kinds = use("start", folder=str(ENGINE), which="hello")

@@ -17,13 +17,44 @@ Without a game yet, it can also make it and build it:
     game.build("/path/to/my-game")                   # what is wrong comes as a RuntimeError
     game.start("/path/to/my-game")
 
+A perfect bot says if a thing can be done. To know how hard it is for people, give it their mistakes:
+
+    somebody = Person()                              # or Person(good=False), who has just begun
+    seen = somebody.sees(now)                        # what they know now: what was on the screen 0.29 s ago
+    steps = somebody.presses_in(12)                  # they want to press in 12 steps, and they press in 10, or in 14
+
 It uses the MCP server of the engine, so it understands the same words as the tool play. Without pictures it plays far faster than a person.
 """
 import base64
 import json
 import pathlib
+import random
 import subprocess
 import sys
+
+
+class Person:
+    """The mistakes of a person. How late they see and how badly they aim at a moment were measured with people who played Flappy Bird:
+    http://www.fdg2015.org/papers/fdg2015_paper_02.pdf"""
+
+    SEES_LATE_S = 0.288
+    MISSES_S = {True: 0.036, False: 0.061}  # who plays well, and who has just begun
+
+    def __init__(self, good=True, seed=1):
+        self.misses, self.chance, self.before = self.MISSES_S[good], random.Random(seed), []
+
+    def sees(self, now):
+        """What was on the screen a moment ago. Give it every answer of the game, in order."""
+        if self.before and now["time"] < self.before[-1]["time"]:
+            self.before = []  # another game
+        self.before.append(now)
+        while len(self.before) > 1 and self.before[1]["time"] <= now["time"] - self.SEES_LATE_S:
+            self.before.pop(0)
+        return self.before[0]
+
+    def presses_in(self, steps):
+        """In how many steps they press, if they wanted to do it in these. What is seen coming is missed by little; 0 at least."""
+        return max(round(steps + self.chance.gauss(0, self.misses) * 60), 0)
 
 
 class Player:
