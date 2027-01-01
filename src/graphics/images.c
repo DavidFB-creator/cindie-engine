@@ -165,6 +165,17 @@ Image layer_end(void) {
     return open->image;
 }
 
+/** @brief It is not one of those that are used again any more: its place is free for another texture. */
+Image layer_keep(Image layer) {
+    for (int i = 0; i < MAX_LAYERS; i++) {
+        if (layer.texture && kept[i].texture == layer.texture) {
+            kept[i] = (LayerTexture){0};
+            inside.keeps = true;
+        }
+    }
+    return layer;
+}
+
 /** @brief How many times an image can be halved: those smaller copies are what makes it look good when it is far. */
 static Uint32 halvings(int width, int height) {
     Uint32 n = 1;

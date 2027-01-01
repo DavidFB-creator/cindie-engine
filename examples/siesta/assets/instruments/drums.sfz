@@ -1,0 +1,5 @@
+// drums: made by sounds.py
+<global> loop_mode=one_shot
+<region> sample=drums/36.wav key=36
+<region> sample=drums/38.wav key=38
+<region> sample=drums/39.wav key=39

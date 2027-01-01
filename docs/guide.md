@@ -83,6 +83,19 @@ Image card = layer_end(); // good for this picture; in the next one it is drawn 
 image_draw_as(card, (Rect){540, 200, 200, 280}, (ImageStyle){.effect = EFFECT_FOIL, .tilt_x = tilt});
 ```
 
+What does not change does not have to be drawn in each picture. `layer_keep()` keeps a layer, and from then on it is an image like any other. `siesta` draws its village once, and goes nearly three times as fast:
+
+```c
+if (drawn_at != pixels_per_unit) { // the first time, and when the window changes its size
+    drawn_at = pixels_per_unit;
+    image_free(&village);
+    layer_begin(1280, 720);
+    draw_village();
+    village = layer_keep(layer_end());
+}
+image_draw(village, (Rect){0, 0, 1280, 720});
+```
+
 ## Effects
 
 For an image or a layer, in `ImageStyle.effect`:

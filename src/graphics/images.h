@@ -69,7 +69,8 @@ Image image_load(const char *name, bool pixelated);
 Image image_from_pixels(const Uint8 *rgba, int width, int height, bool pixelated);
 /** Puts an image of assets as the icon of a window; it is made bigger without smoothing, so a small one is enough. */
 void image_icon(SDL_Window *window, const char *name);
-void image_free(Image *image); ///< gives its memory back; those of layer_end() are not freed
+void image_free(Image
+        *image); ///< gives its memory back; those of layer_end() are not freed, unless they are kept with layer_keep()
 
 void image_reload(const char
         *name); ///< only for src/run: its file has changed, and wherever it is drawn it is the new one from here on
@@ -102,3 +103,11 @@ void layer_begin(float width, float height);
 /** The same, to add lights in it: it keeps many more steps from dark to light than what is seen, so that adding a lot of weak ones is smooth. */
 void layer_begin_light(float width, float height);
 Image layer_end(void); ///< the image, which is only good for this picture: in the next one it is drawn again
+/**
+ * @brief Keeps what layer_end() gave for the pictures that come, so that what does not change is only drawn once: a map, a house, a card.
+ *
+ * It is as sharp as the screen was then: draw it again if pixels_per_unit changes, such as when the window gets bigger.
+ * @param layer what layer_end() has just given, in this same picture
+ * @return the same image, which is now yours: image_free() when you do not want it any more
+ */
+Image layer_keep(Image layer);

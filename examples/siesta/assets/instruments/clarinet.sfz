@@ -1,0 +1,5 @@
+// clarinet: made by sounds.py
+<global> ampeg_attack=0.005 ampeg_release=0.08
+<region> sample=clarinet/67.wav lokey=0 hikey=71 pitch_keycenter=67 tune=-6 loop_mode=loop_continuous loop_start=5246 loop_end=8112
+<region> sample=clarinet/75.wav lokey=72 hikey=79 pitch_keycenter=75 tune=19 loop_mode=loop_continuous loop_start=5265 loop_end=8150
+<region> sample=clarinet/83.wav lokey=80 hikey=127 pitch_keycenter=83 tune=-21 loop_mode=loop_continuous loop_start=5280 loop_end=8159

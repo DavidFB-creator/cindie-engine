@@ -22,6 +22,8 @@ static Image stripes; ///< white and black, a pixel each, as pixel art
 /** How many there are. */
 #define STRIPES 32
 
+static Image kept; ///< a layer of the first picture, which nobody sees, and that is still there in this one
+
 /** @brief An image of only one colour. */
 static Image plain(int side, Uint8 light) {
     Uint8 *pixels = SDL_malloc((size_t)(side * side * 4));
@@ -53,6 +55,15 @@ static void frame(void) {
     draw_sharp_rect(view_area.x, view_area.y, view_area.w, view_area.h, color_hex(0x000000));
     image_draw(image, (Rect){20, 20, 100, 100});
     image_draw(stripes, (Rect){300, 20, STRIPES * STRIPE, 40});
+    if (!kept.texture) {
+        layer_begin(60, 60);
+        draw_sharp_rect(0, 0, 60, 60, COLOR_WHITE);
+        kept = layer_keep(layer_end());
+    }
+    layer_begin(60, 60); // another one just as big, which would like to have its place
+    draw_sharp_rect(0, 0, 60, 60, color_hex(0x202020));
+    image_draw(layer_end(), (Rect){520, 20, 60, 60});
+    image_draw(kept, (Rect){440, 20, 60, 60});
     image_free(&image);
     Image dark = plain(64, 40);
     void *more[64];
@@ -119,6 +130,9 @@ static void look(void) {
     }
     check(least > 0 && most / least < 1.03f,
         "the pixels of a drawing are all equally wide, though they do not fit in those of the screen");
+    check(light_at(light, width, (470 - view_area.x) * unit, 50 * unit) > 200 &&
+              light_at(light, width, (550 - view_area.x) * unit, 50 * unit) < 60,
+        "a layer that is kept is still there, though it was drawn in a picture that nobody saw");
     check(!lost, "each small circle is in its place");
     check(!outside, "and none of them grows spikes, though it is far from the corner");
     check(light_at(light, width, (70 - view_area.x) * unit, 70 * unit) > 200 &&

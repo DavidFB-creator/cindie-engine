@@ -36,7 +36,7 @@ Find yours, by what it is about or by the name that people give it, which is in 
 | cards — *deckbuilder, card battler, solitaire, trading card game* | `references/deckbuilder.md` | `examples/cards` |
 | a team that fights on its own — *autobattler, auto chess* | `references/autobattler.md` | |
 | commanding in real time — *real-time strategy, RTS, 4X, MOBA* | `references/strategy.md` | |
-| towers — *tower defense, tower defence, lane defense, plants against zombies* | `references/tower-defence.md` | |
+| towers — *tower defense, tower defence, lane defense, plants against zombies* | `references/tower-defence.md` | `examples/siesta` |
 | words, quizzes, typing — *word game, trivia, quiz, typing game, hangman* | `references/words.md` | |
 | finding out what happened, and logic — *detective, murder mystery, deduction, nonogram* | `references/deduction.md` | |
 

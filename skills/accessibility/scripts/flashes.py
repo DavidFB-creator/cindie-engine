@@ -4,7 +4,7 @@
 
 What comes first is done to get to the worst moment, in the words of the tool play. Then it looks at each picture for some seconds.
 A flash is a part of the screen that gets brighter and darker again, or the other way round, by a tenth of all the light that there can be.
-It is the rule of the web (WCAG 2.3.1), and stricter: here the size does not matter. It is not a medical test, and promises nothing.
+It is the rule of the web (WCAG 2.3.1), which looks at pieces of 3 % of the screen: somebody who walks by is not a flash, and a big blow is. It is not a medical test, and promises nothing.
 """
 import argparse
 import pathlib
@@ -14,7 +14,7 @@ import tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "tools"))
 import mcp  # noqa: E402
 
-ACROSS, DOWN, EACH = 16, 9, 4  # the parts of the screen, and how many points of each one are looked at, each way
+ACROSS, DOWN, EACH = 8, 4, 8  # the parts of the screen, and how many points of each one are looked at, each way
 CHANGE, DARK, MOST = 0.1, 0.8, 3  # what counts as a change, how dark its darker side has to be, and the flashes in a second
 LINEAR = [(v / 255 / 12.92 if v <= 10 else ((v / 255 + 0.055) / 1.055) ** 2.4) for v in range(256)]
 

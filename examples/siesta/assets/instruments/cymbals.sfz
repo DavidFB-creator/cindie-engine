@@ -1,0 +1,3 @@
+// cymbals: made by sounds.py
+<global> ampeg_release=0.2
+<region> sample=cymbals/60.wav lokey=0 hikey=127 pitch_keycenter=60 loop_mode=one_shot
