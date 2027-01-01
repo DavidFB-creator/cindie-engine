@@ -117,7 +117,7 @@ void draw_polygon(const Vec2 *points, int count, Color color) {
  * @return the sides
  */
 static int circle_segments(float radius) {
-    return (int)SDL_clamp(6 + SDL_sqrtf(radius * transform_size()) * 3.4f, 10, 128);
+    return (int)SDL_clamp(6 + SDL_sqrtf(radius * transform_size()) * 4.6f, 10, 128);
 }
 
 /** @brief Draws an ellipse. */

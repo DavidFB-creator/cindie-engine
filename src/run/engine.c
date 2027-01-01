@@ -429,6 +429,9 @@ static bool open_all(const Options *o) {
         warn(SDL_MESSAGEBOX_ERROR, text_own(OWN_FILES_MISSING));
         return false;
     }
+    if (!game->gfx.tall) { // a phone is held as the game is
+        SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+    }
     main_window = SDL_CreateWindow(game->name, o->w, o->h,
         SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY |
             (o->shot || o->sound || (o->door && !o->shown) ? SDL_WINDOW_HIDDEN : 0));
@@ -488,6 +491,9 @@ int engine_run(const Game *g, int argc, char **argv) {
         audio_mono(settings.mono);
         window_apply();
     }
+#if defined SDL_PLATFORM_ANDROID || defined SDL_PLATFORM_IOS
+    input.using_finger = true; // until something else is used
+#endif
     if (g->start) {
         g->start();
     }

@@ -15,7 +15,11 @@ bool touch_plays;
 
 /** @brief Applies the window settings: full screen and sync. */
 void window_apply(void) {
+#if defined SDL_PLATFORM_ANDROID || defined SDL_PLATFORM_IOS
+    SDL_SetWindowFullscreen(main_window, true); // on a phone there is nothing else to see
+#else
     SDL_SetWindowFullscreen(main_window, settings.fullscreen);
+#endif
     gfx_set_vsync(settings.vsync);
 }
 

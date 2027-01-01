@@ -79,6 +79,7 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | add a setting for all games | `Settings` and `list`, in `src/base/settings.c` |
 | change the logo, the drawings or the letters | `art/sprites.py` and `art/font.py`, which draw them with `skills/pixel-art/scripts/pixels.py`; their colours are those of the whole project |
 | change what is given to people | `tools/package.py`, and `tools/release.yml` for GitHub; its test is `tests/package_test.py` |
+| change what is given to those who have Android | `tools/android.py`, and what Android opens, `tools/android/GameActivity.java` |
 | see how files are packed | `src/platform/pack.h`, and `engine_game()` in `CMakeLists.txt` |
 
 Shaders are written once, in `shaders/*.h`, for Direct3D, for Vulkan and for Metal: `shaders/both.h` has the rules. After changing them, run `python tools/vulkan_shaders.py` where there is `glslang`; what it makes goes in Git.

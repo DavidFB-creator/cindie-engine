@@ -6,6 +6,9 @@ one is built on its own system.
 
   --github        does not build anything: writes .github/workflows/release.yml, with which GitHub builds all of them each time that a version is
                   tagged, and leaves them in its page of releases
+  --android       for phones and tablets with Android: an .apk, made here with the tools of Android Studio. With --phone, it also installs it and
+                  opens it in the one that is plugged in. It goes signed with a key that is only for trying: --key says another one, with its
+                  password in ANDROID_KEY_PASSWORD
   --built FOLDER  with one that is already built, such as build/examples/caves/caves; then --name and --version say what it is called
 """
 import argparse
@@ -216,11 +219,37 @@ def github(folder, project):
     print(f"It is in {to}. Upload it, and from then on: git tag v0.1.0, and git push --tags. In some minutes, {project} for Windows, Linux and Mac is in the page of releases, as a draft: look at it before publishing it.")
 
 
+def for_android(folder, program, name, version, short, project, asked):
+    """The same game, in a package for Android."""
+    sys.path.insert(0, str(ENGINE / "tools"))
+    import android
+
+    code = "".join(p.read_text(encoding="utf-8", errors="replace") for p in [*folder.glob("*.c"), *folder.glob("src/**/*.c")])
+    found = {k: re.search(rf'\.{k}\s*=\s*"([^"]+)"', code) for k in ("id", "icon")}
+    listed = (folder / "CMakeLists.txt").read_text(encoding="utf-8")
+    assets = re.search(r"ASSETS\s+(\S+)", listed)
+    icon = folder / assets[1] / found["icon"][1] if assets and found["icon"] else ENGINE / "examples/blank/assets/art/icon.png"
+    target = re.search(r"engine_game\(\s*(\S+)", listed)[1]
+    to = (asked.to or folder / "dist").resolve() / f"{short}-{version}-android.apk"
+    more = [f"-DENGINE={pathlib.Path(os.environ['ENGINE']).as_posix()}"] if os.environ.get("ENGINE") else []
+    key = (asked.key.resolve(), os.environ.get("ANDROID_KEY_PASSWORD", "")) if asked.key else None
+    try:
+        who = android.make(folder, target, program.parent / "assets", folder / "build/android", to, name, found["id"][1] if found["id"] else f"dev.example.{project}", version, bool(re.search(r"\.tall\s*=\s*true", code)), icon if icon.exists() else ENGINE / "examples/blank/assets/art/icon.png", licences(program), ["arm64-v8a", "x86_64"], more, key)
+        print(f"{to}\n{to.stat().st_size / 1e6:.1f} MB\nok   it is for Android {android.OLDEST} or later, with its key in place" + ("" if key else ", which is only for trying"))
+        if asked.phone:
+            print("ok   " + android.open_in_phone(to, who))
+    except android.Wrong as e:
+        stop(str(e))
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")  # a folder can have any letters
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument("folder", type=pathlib.Path)
     ask.add_argument("--github", action="store_true")
+    ask.add_argument("--android", action="store_true")
+    ask.add_argument("--phone", action="store_true")
+    ask.add_argument("--key", type=pathlib.Path)
     ask.add_argument("--built", type=pathlib.Path)
     ask.add_argument("--name")
     ask.add_argument("--version")
@@ -239,6 +268,9 @@ def main():
             return
         print(f"building {name} {version}: the first time it takes some minutes", flush=True)
         program = build(folder)
+        if asked.android or asked.phone:
+            for_android(folder, program, name, version, re.sub(r"[^\w.-]+", "-", name).strip("-.") or "game", project, asked)
+            return
     short = re.sub(r"[^\w.-]+", "-", name).strip("-.") or "game"
     package = (asked.to or folder / "dist").resolve() / f"{short}-{version}-{'windows.zip' if WINDOWS else 'mac.zip' if MAC else 'linux.tar.gz'}"
     good = check_program(program)

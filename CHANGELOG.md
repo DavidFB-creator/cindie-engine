@@ -36,6 +36,7 @@
 - Physics: the `physics` module, with Box2D 3.2, only for the games that ask for it. Things that fall, roll, hang and break, vehicles, and carrying things with the mouse. The same steps end the same in all systems. A new example, `moving`, and a new skill, `physics`.
 - With each picture, agents are also told if a text says a key by its name instead of drawing it.
 - `grab=X=Y`, for tests and agents: the mouse is held until `let_go`.
+- On Android: `package.py --android` leaves an `.apk` with the tools of Android Studio, without Gradle, and `--phone` opens it in the one that is plugged in. On a phone the game starts lying down, fills the screen, and draws fingers.
 - Phones as gamepads: the `phones` module, only for the games that ask for it. They point their camera at a code, the game itself gives the page, and nothing is installed. A new example, `floe`.
 - With each picture, agents are told which texts are cut, half covered, are one over another or cannot be read: `tools/review.py`.
 - `ui_field()`, to write in a menu, and `--another yes`, to open the same game twice.
