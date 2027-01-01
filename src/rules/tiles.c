@@ -165,6 +165,29 @@ static void move_across(const TileMap *map, TileBody *body, float far) {
     body->x += far;
 }
 
+/** @brief Goes round the corner that stops its head, if that is near enough. First to the side to which it was going. */
+static bool slip_round(const TileMap *map, TileBody *body, int row) {
+    int first = body->speed_x < 0 ? -1 : 1;
+    for (int side = first, tried = 0; tried < 2; side = -side, tried++) {
+        TileBody moved = *body;
+        // to the right, until its left side is in the next column; to the left, until the right one is in the one before
+        moved.x = side > 0 ? (float)(tiles_index(map, body->x + SKIN) + 1) * map->size
+                           : (float)tiles_index(map, body->x + body->w - SKIN) * map->size - body->w;
+        if (fabsf(moved.x - body->x) > body->slips || row_stops(map, &moved, row, false)) {
+            continue;
+        }
+        bool fits = true;
+        for (int i = tiles_index(map, moved.y + SKIN); i <= tiles_index(map, moved.y + moved.h - SKIN); i++) {
+            fits = fits && !row_stops(map, &moved, i, false);
+        }
+        if (fits) {
+            body->x = moved.x;
+            return true;
+        }
+    }
+    return false;
+}
+
 /** @brief Up or down. Whoever does not go up also looks right under its feet: standing still is to be on the floor. */
 static void move_down(const TileMap *map, TileBody *body, float far) {
     bool falls = far >= 0;
@@ -173,7 +196,7 @@ static void move_down(const TileMap *map, TileBody *body, float far) {
     int first = tiles_index(map, front) + way, last = tiles_index(map, front + far + (falls ? 2 * SKIN : 0));
     only_inside(map->height, way, &first, &last);
     for (int row = first; (last - row) * way >= 0; row += way) {
-        if (row_stops(map, body, row, falls && !body->drops)) {
+        if (row_stops(map, body, row, falls && !body->drops) && (falls || !slip_round(map, body, row))) {
             body->y = falls ? (float)row * map->size - body->h : (float)(row + 1) * map->size;
             body->speed_y = 0;
             body->on_floor = falls;

@@ -5,7 +5,7 @@
 
 ## What the best ones do
 
-- **Every doubt goes in favour of the player.** In *Celeste* a late jump counts, an early one too, and a corner that is hit by half a tile is gone round. Hard rooms feel kind.
+- **Every doubt goes in favour of the player.** In *Celeste* a late jump counts, an early one too, and a corner that is hit with the head by a tenth of the hero or so is gone round. Hard rooms feel kind.
 - **Half the gravity at the top, while the button is held** (*Celeste*): more time to aim, and it does not float.
 - **Falling is much heavier than going up**, about 3.5 times in *Super Mario Bros.*
 - **Dying costs nothing.** For the author of *Super Meat Boy*, how hard a game feels is how often one dies, times what it costs. With small levels and back in less than a second, it can be very hard.
@@ -14,7 +14,7 @@
 
 ## Made with
 
-- `rules/tiles.h` for the map and the bodies, `draw/tile_set.h`, `camera_follow()`, `sprite.h`.
+- `rules/tiles.h` for the map and the bodies, with `slips` for the corners, `draw/tile_set.h`, `camera_follow()`, `sprite.h`.
 - The whole movement of `examples/caves`: take it as it is, and change the numbers.
 
 ## First numbers
@@ -27,7 +27,7 @@
 | a jump that still counts, before landing and after the edge | 0.1 s |
 | a dash | 2.7 times as fast for 0.15 s, and 0.2 s until the next one |
 | what hurts of the hero | 8 x 9 of a body of 8 x 11: a bit less than what is seen |
-| camera | looks 90 ahead, `quick` of 5 |
+| camera | looks 90 ahead, `quick` of 5, **and what it stays behind is added**, `speed / quick`: see `camera` |
 
 ## How it grows
 
@@ -53,6 +53,6 @@ One room with a floor, a wall, a ledge and a gap. **Is it nice to run round it f
 
 Look at the first chapter of *Celeste*, and at how long it takes to play again in *Super Meat Boy*.
 
-Also: `level-design`, `game-feel`.
+Also: `level-design`, `game-feel`, `camera`.
 
 From: the [code of the player of Celeste](https://github.com/NoelFB/Celeste/blob/master/Source/Player/Player.cs), [what it forgives](https://maddymakesgames.com/articles/celeste_and_forgiveness/), [McMillen on what is hard](https://gamedeveloper.com/pc/-i-super-meat-boy-i-s-mcmillen-explains-why-so-hard-).

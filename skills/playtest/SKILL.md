@@ -14,7 +14,8 @@ Time stands still while you think, and the same steps always give the same resul
 2. Go straight to what has changed. Do not play up to there: `change` puts the hero where you want, and `do ACTION` goes to a level.
 3. If the answer says that something is wrong in the picture, that goes first.
 4. `play` with `film` if it moves. One picture does not say whether it trembles.
-5. Then break it: press two things at once, press for the whole time, do nothing for a minute, go to the corners, lose with the last life at the moment of winning, press "again" ten times.
+5. Look at what moves on its own during a whole round, with `film: 8`: does anybody walk through a table, or look out of the room? No test sees that.
+6. Then break it: press two things at once, press for the whole time, do nothing for a minute, go to the corners, lose with the last life at the moment of winning, press "again" ten times.
 
 After putting somebody far away, a camera that follows takes a second to get there: `wait 1` before the picture. `film` gives its pictures in order, and the last one is how it is now.
 
@@ -70,6 +71,8 @@ game.play(f"step {somebody.presses_in(12)}", "ok")    # they wanted to press in 
 ```
 
 Play each place a hundred times, with another `seed` each time, and write down **how often it gets through each one**, and not only how far it gets. Flat is always the same; going up is a game that grows; one that is far over the others is not fair. In a study with people, what this said was harder also was for them nearly eight times in ten. In `examples/caves`, jumping the first hole at the last moment is always done by a perfect bot, 87 times in 100 by who plays well, and 82 by who has just begun.
+
+**Is it long, or only slow?** Of all that it lasts, how much does the bot spend only walking? Over half, with nothing to decide, is too much. What is missing is things to do, and never a slower hero.
 
 As a start: the first time, somebody who does not know the game should last more than 30 seconds, and lose before 3 minutes. If your bot, with a delay of 15 to 25 steps (which is how long people take to react), cannot get through a place in ten tries, most people will not either.
 

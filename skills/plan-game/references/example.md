@@ -67,5 +67,7 @@ Will not have:
 - [ ] A broken shell stops one wave, and the second one goes through
 - [ ] With 12 shells it is won, also if the last one is brought in the same instant as a wave
 - [ ] After winning and after losing, one press starts again with everything at its start
+- [ ] Closing it in tide 3 and opening it again starts from the title, and the best house is still there
+- [ ] A pause while the wave is coming breaks nothing, and does not give time to think: the beach is covered
 - [ ] The simple bot wins fewer than 1 of 10, and one that goes home in time, more than 5
 - [ ] It is played whole with the keyboard and with a gamepad

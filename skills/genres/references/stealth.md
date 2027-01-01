@@ -44,6 +44,8 @@ One with their back to you. One that walks to and fro. Somewhere to hide, and a 
 - **A mistake is the end:** running away and hiding also has to be a game.
 - **Waiting without deciding:** if somebody is still for more than five seconds, shorten the rounds, or give them a noise.
 - **Fighting is easier than hiding:** then nobody hides.
+- **Slower so that it lasts more:** an agent left the thief at 40 a second. It lasted five minutes, and four were walking.
+- **A guard that goes through a table**, or looks through it: his round goes over free floor, and is looked at whole.
 - **Rounds by chance:** a good plan fails, and it is nobody's fault.
 
 ## The smallest one that is already fun

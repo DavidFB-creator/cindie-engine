@@ -70,8 +70,15 @@ Tools say what can be done. Skills say how to do it well. They are texts that an
 | [`art-direction`](../skills/art-direction/SKILL.md) | choosing a look that is only of that game | |
 | [`game-ui`](../skills/game-ui/SKILL.md) | menus, points, options, transitions, and any screen | |
 | [`pixel-art`](../skills/pixel-art/SKILL.md) | drawings, animations and tiles, written as code | `pixels.py` draws them |
-| [`level-design`](../skills/level-design/SKILL.md) | maps, how hard they are, and levels by chance | `check_map.py` says if a map can be finished |
+| [`animation`](../skills/animation/SKILL.md) | how long each pose lasts, and what moves with code | |
+| [`level-design`](../skills/level-design/SKILL.md) | maps, and how hard they are | `check_map.py` says if a map can be finished, and where somebody would be stuck |
+| [`generation`](../skills/generation/SKILL.md) | worlds and levels by chance | |
+| [`enemies`](../skills/enemies/SKILL.md) | enemies and bosses: what each one asks, how it warns, and how many attack at once | |
+| [`camera`](../skills/camera/SKILL.md) | that what is needed is seen, and nobody gets dizzy | |
+| [`teaching`](../skills/teaching/SKILL.md) | the first minute, hints, how hard it is, and help | |
 | [`game-feel`](../skills/game-feel/SKILL.md) | making it nice to touch | |
+| [`writing`](../skills/writing/SKILL.md) | names, dialogues, errors, and translating them | `check_texts.py` says what is missing in each language |
+| [`accessibility`](../skills/accessibility/SKILL.md) | that more people can play | `flashes.py` counts the flashes, and `colors.py` says if the colours can be told apart |
 | [`sound`](../skills/sound/SKILL.md) | effects and music | `effects.py` makes effects of an old console |
 | [`online`](../skills/online/SKILL.md) | playing with others, and a server of one's own | |
 | [`physics`](../skills/physics/SKILL.md) | what falls, piles up, rolls or breaks on its own, and what to do when it goes wrong | |
@@ -79,6 +86,7 @@ Tools say what can be done. Skills say how to do it well. They are texts that an
 | [`economy`](../skills/economy/SKILL.md) | money, shops, prices, recipes, and what is risked | `economy.py` says in which run each thing is bought, and if money can be made from nothing |
 | [`playtest`](../skills/playtest/SKILL.md) | finding what is wrong, and tests | `bot.py` plays on its own |
 | [`clean-code`](../skills/clean-code/SKILL.md) | keeping it easy to change: nothing written twice | |
+| [`releasing`](../skills/releasing/SKILL.md) | the page, the trailer, the dates, and how much could be sold. Publishing is for you | |
 
 A new game has an `AGENTS.md` that says where they are, so any agent that opens its folder finds them.
 

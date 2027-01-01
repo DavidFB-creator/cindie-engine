@@ -30,6 +30,8 @@
 #define SHIP 13.f
 /** Seconds without being hurt again. */
 #define SAFE_S 1.2f
+/** Seconds without flashing after doing it: more than three flashes in a second can make somebody ill. */
+#define FLASH_REST .27f
 
 /** @brief The effects, in the order of SOUNDS. */
 enum { S_HOVER, S_PRESS, S_CHEER, S_SHOOT, S_HIT, S_HURT, S_BOOM, S_POWER, S_LOSE };
@@ -61,7 +63,7 @@ typedef struct {
     Vec2 at; ///< where it is
     Vec2 speed; ///< how fast it goes
     int health; ///< shots that it still takes
-    float flash; ///< seconds that it is seen in white
+    float flash; ///< seconds that it is seen in white; under 0, the rest until it can flash again
 } Foe;
 
 /** @brief A shot. */
@@ -167,8 +169,11 @@ static void add_foe(void) {
             Vec2 at = {chance_between(&seed, 70, 1210), chance_between(&seed, 70, 650)};
             if (distance(at, ship_at()) > 330 &&
                 tiles_kind(&map, tiles_index(&map, at.x), tiles_index(&map, at.y)) == TILE_OPEN) {
-                foes[i] = (Foe){
-                    .here = true, .kind = kind, .at = at, .health = KINDS[kind].health * (1 + (int)(played / 16))};
+                foes[i] = (Foe){.flash = -FLASH_REST,
+                    .here = true,
+                    .kind = kind,
+                    .at = at,
+                    .health = KINDS[kind].health * (1 + (int)(played / 16))};
                 break;
             }
         }
@@ -268,7 +273,7 @@ static void move_shots(float dt) {
             Foe *foe = &foes[k];
             if (foe->here && distance(foe->at, shot->at) < KINDS[foe->kind].size + 7) {
                 shot->here = false;
-                foe->flash = .07f;
+                foe->flash = foe->flash > -FLASH_REST ? foe->flash : .07f;
                 foe->at.x += shot->speed.x * .008f;
                 foe->at.y += shot->speed.y * .008f;
                 if (--foe->health <= 0) {
@@ -317,7 +322,7 @@ static void move_foes(float dt) {
             .x = foe->at.x - 9, .y = foe->at.y - 9, .w = 18, .h = 18, .speed_x = foe->speed.x, .speed_y = foe->speed.y};
         tiles_move(&map, &body, dt);
         foe->at = (Vec2){body.x + 9, body.y + 9};
-        foe->flash = SDL_max(foe->flash - dt, 0);
+        foe->flash = SDL_max(foe->flash - dt, -FLASH_REST);
         if (safe <= 0 && distance(foe->at, ship_at()) < KINDS[foe->kind].size + SHIP - 4) {
             hearts--;
             safe = SAFE_S;

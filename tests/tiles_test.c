@@ -30,6 +30,34 @@ static TileMap room(void) {
     return map;
 }
 
+/** @brief A head that only finds a corner goes round it. */
+static void test_slips(void) {
+    TileMap map = {0};
+    map.kinds['#'] = TILE_SOLID;
+    tiles_read(&map,
+        "          \n"
+        "   ####   \n"
+        "          \n"
+        "          \n"
+        "##########\n",
+        10);
+    TileBody body = {.x = 24, .y = 24, .w = 8, .h = 12, .speed_y = -300};
+    TileBody stuck = body, far = {.x = 27, .y = 24, .w = 8, .h = 12, .speed_y = -300, .slips = 3}, shut = far;
+    tiles_move(&map, &stuck, .03f);
+    check(stuck.on_ceiling && near(stuck.y, 20), "without it, a corner stops the head");
+    body.slips = 3;
+    tiles_move(&map, &body, .03f);
+    check(
+        !body.on_ceiling && near(body.x, 22) && near(body.y, 15), "with it, it is gone round, and it goes on going up");
+    tiles_move(&map, &far, .03f);
+    check(far.on_ceiling && near(far.x, 27), "but not if it is too far");
+    tiles_set(&map, 2, 1, '#');
+    shut.x = 24;
+    tiles_move(&map, &shut, .03f);
+    check(shut.on_ceiling && near(shut.x, 24), "nor into something else");
+    tiles_free(&map);
+}
+
 /** @brief Reading, looking and changing. */
 static void test_map(void) {
     TileMap map = {0};
@@ -185,6 +213,7 @@ static void test_many(void) {
 /** @brief All the tests of the maps. */
 int main(void) {
     test_map();
+    test_slips();
     test_move();
     test_paths();
     test_many();

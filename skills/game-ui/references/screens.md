@@ -30,9 +30,9 @@ To try it: `size: "540x960"` in `start`, or `--size 540x960`; and `--safe 0,90,0
 | | What changes |
 |---|---|
 | **Computer** | mouse, keyboard and gamepad, and people change from one to another in the middle. Windows of any size, screens of 21:9 |
-| **Handheld console**, such as Steam Deck | 1280 x 800, small and near. The smallest letter, 9 pixels, and better 12. All of it with the gamepad, also writing. It opens in full screen, and saves at any moment |
+| **Handheld console**, such as Steam Deck | 1280 x 800, small and near. The smallest letter, 9 pixels, and better 12. All of it with the gamepad, also writing. A name is not asked for, or is written with your own letters on the screen: Valve does not let it need a keyboard. Ours: it opens in full screen, and saves at any moment |
 | **Television** | far away. Letters of 26 or more, few things, and nothing important in the 5 % of the edges. Only a gamepad |
-| **Phone** | fingers: 48 dp for each thing, `layout_finger()`, with 8 between them. A finger hides what it touches: what it says goes above. The bottom third is what the thumbs reach. Games of a minute, that stop on their own if somebody calls |
+| **Phone** | letters of 32. Fingers: 48 dp for each thing, `layout_finger()`, with 8 between them. A finger hides what it touches: what it says goes above. The bottom third is what the thumbs reach. Games of a minute, that stop on their own if somebody calls |
 | **Tablet** | nearly square, 4:3. Neither of the other two fits as it is: look at it |
 
 ## The controls on a touch screen

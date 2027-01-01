@@ -35,6 +35,8 @@ typedef struct {
     float h; ///< its height
     float speed_x; ///< how fast it goes, in units a second
     float speed_y; ///< the same, downwards
+    float
+        slips; ///< if only a corner stops its head when it goes up, how far it can be moved aside to go round it; 16 is a good number for tiles of 48
     bool drops; ///< it wants to go down through the ledges
     bool on_floor; ///< output: there is something under it
     bool on_ceiling; ///< output: it has just hit its head

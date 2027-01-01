@@ -168,7 +168,7 @@ float text_width(Font font, float size, float spacing, const char *text); ///< h
  * @brief Writes a text in as many lines as it needs, without cutting the words. A line can also be ended with a \n.
  * @param font typeface
  * @param size size of the letters
- * @param x its left side, its middle or its right side, depending on align
+ * @param x its left side, its middle or its right side, depending on align: with ALIGN_CENTER, the middle and not the left
  * @param y its top
  * @param width how wide it can be
  * @param align which part of each line is at x. What starts from the right, as Arabic, with ALIGN_LEFT goes to the other side
