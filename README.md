@@ -12,16 +12,16 @@
 </p>
 
 <p align="center">
-  <img src="docs/demo.webp" alt="Five of the examples being played: platforms in pixel art, a duel of cards, a neon shooter, a menu that changes its style, and effects on images" width="100%">
+  <img src="docs/demo.webp" alt="Five of the examples: the same street in ten drawing styles, a village that defends its siesta, platforms in pixel art, a duel of cards, and a menu that changes its style" width="100%">
 </p>
 
-All of that is in [`examples`](#examples), and each one is a single `main.c`.
+All of that is in [`examples`](#examples), and nearly every one is a single `main.c`.
 
 ## An engine that can be asked
 
 Any game made with this can be opened without a window, and asked what is on the screen, what is being heard and where everybody is. Time stops until you say so. The same steps always give the same result.
 
-We made it to test our own games. It turned out that an AI agent can use it to *play* what it is making, so it notices on its own that the jump is too low. And if a text cannot be read, it is told.
+We made it to test our own games. It turned out that an AI agent can use it to *play* what it is making, so it notices on its own that the jump is too low. And if a text cannot be read, or its hero goes left when right is held, it is told. Nor can it say that something works without having played it: each time has a number, and the plan of the game asks for it.
 
 These three were made by a small model, `mistral-5-0-nano`, that had never seen the engine. Nobody touched their code.
 
@@ -36,7 +36,7 @@ In Claude Code:
 /plugin install cindie --marketplace DavidFB-creator/cindie-engine
 ```
 
-[For any other agent](docs/agents.md). It brings a server with which it builds and plays, and [twenty-three skills](skills) about making games: from planning one before writing a line, to enemies that warn before they hurt, a camera that does not make anybody dizzy, or finding out why it is not fun yet. One of them has [36 kinds of games](skills/genres/SKILL.md), from metroidvania to farms, with what the best ones do and the numbers they use, and where each thing comes from.
+[For any other agent](docs/agents.md). It brings a server with which it builds and plays, and [twenty-three skills](skills) about making games: from planning one before writing a line, to enemies that warn before they hurt, a camera that does not make anybody dizzy, or finding out why it is not fun yet. Two of them are whole shelves: [36 kinds of games](skills/genres/SKILL.md), from metroidvania to farms, with what the best ones do and the numbers they use; and [36 drawing styles](skills/art-direction/SKILL.md), from cut paper to stained glass, with their rules and how to draw them with code. Each page says where it comes from.
 
 ## Start
 
@@ -129,12 +129,12 @@ What the players say to each other is encrypted, also when it goes through that 
 
 ## How heavy it is
 
-A game is one program of 5.1 MB and uses about 160 MB of memory. Pictures per second at 1280 × 720:
+A game is one program of about 5 MB, and `caves` uses 145 MB of memory. Pictures per second at 1280 × 720:
 
 | | hello | ghost | caves | music | effects | effects, with an old TV and bloom |
 |---|---|---|---|---|---|---|
-| Windows, RTX 4060 Ti, Direct3D 12 | 1,628 fps | 1,536 fps | 1,725 fps | 1,610 fps | 1,561 fps | |
-| Linux, **without a graphics card**: everything on an i7-12700K | 239 fps | 353 fps | 213 fps | 201 fps | 218 fps | 91 fps |
+| Windows, RTX 4060 Ti, Direct3D 12 | 1,940 fps | 1,920 fps | 1,740 fps | 1,800 fps | 1,830 fps | |
+| Linux, **without a graphics card**: everything on an i7-12700K | 257 fps | 361 fps | 221 fps | 115 fps | 162 fps | 80 fps |
 
 The same example can change by a fifth from one time to the next.
 
@@ -149,7 +149,7 @@ Ideas, bugs and code are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) is short.
 
 ## Thanks
 
-To [SDL](https://github.com/libsdl-org/SDL), [stb](https://github.com/nothings/stb) and [HarfBuzz](https://github.com/harfbuzz/harfbuzz), which knows how each alphabet is written: they are all that this is built on. To to [Box2D](https://github.com/erincatto/box2d) for the physics, to [Monocypher](https://github.com/LoupVaillant/Monocypher), which closes what is said online, and to [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), whose free instruments play in the examples. The licences are in [THIRD_PARTY.md](THIRD_PARTY.md).
+To [SDL](https://github.com/libsdl-org/SDL), [stb](https://github.com/nothings/stb) and [HarfBuzz](https://github.com/harfbuzz/harfbuzz), which knows how each alphabet is written: they are all that this is built on. To [Box2D](https://github.com/erincatto/box2d) for the physics, to [Monocypher](https://github.com/LoupVaillant/Monocypher), which closes what is said online, to [Project Nayuki](https://github.com/nayuki/QR-Code-generator), whose codes let the phones in, and to [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), whose free instruments play in the examples. The licences are in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## License
 

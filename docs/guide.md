@@ -2,7 +2,7 @@
 
 How to use each part of the engine. The headers in `src/` say everything else: each function is explained there.
 
-[A game](#a-game) · [Any screen](#any-screen) · [Drawing](#drawing) · [Images and layers](#images-and-layers) · [Effects](#effects) · [Lights](#lights) · [Worlds](#worlds) · [Interfaces](#interfaces) · [Movement](#movement) · [Input](#input) · [Sound](#sound) · [Settings and languages](#settings-and-languages) · [Physics](#physics) · [3D](#3d) · [Files](#files) · [Testing](#testing) · [Giving it to people](#giving-it-to-people) · [What it needs](#what-it-needs)
+[A game](#a-game) · [Any screen](#any-screen) · [Drawing](#drawing) · [Images and layers](#images-and-layers) · [Effects](#effects) · [Lights](#lights) · [Worlds](#worlds) · [Interfaces](#interfaces) · [Movement](#movement) · [Input](#input) · [Sound](#sound) · [Settings and languages](#settings-and-languages) · [Playing with others](#playing-with-others) · [Phones as gamepads](#phones-as-gamepads) · [Physics](#physics) · [3D](#3d) · [Files](#files) · [While you make it](#while-you-make-it) · [Testing](#testing) · [Giving it to people](#giving-it-to-people) · [What it needs](#what-it-needs)
 
 ## A game
 
@@ -143,7 +143,9 @@ And in the code, `.gfx = {..., .effects = &own_effects}`, and from then on `(Ima
 - It is GLSL with a few rules, which are in [`shaders/both.h`](../shaders/both.h). `chance()`, `cloud()`, `clouds()`, `rainbow()` and `brightness()`, of [`shaders/draw.h`](../shaders/draw.h), can also be used.
 - For Vulkan it is compiled with `glslang`, and what it makes is left next to the file, to be kept in Git with it. On Windows without `glslang` it works with Direct3D, and the build says that the rest is missing.
 
-[`effects`](../examples/effects) has two: water, and a bad signal.
+- A name that is already taken gives an error that does not say so: if one of yours is not accepted, call it something else. `atan(y, x)` is not the same in all of them: use `acos()`.
+
+[`effects`](../examples/effects) has two: water, and a bad signal. [`styles`](../examples/styles) has eight that go over the whole picture, such as watercolour, a pen, clay or two inks, and [`siesta`](../examples/siesta), painted tiles.
 
 ## Lights
 
@@ -230,6 +232,9 @@ camera_end();
 ```c
 static const Animation RUNNING = {.row = 0, .first = 2, .count = 4, .per_second = 12};
 static Sprite look; // in start(): look = (Sprite){.sheet = image_load("art/hero.png", true), .width = 16, .height = 16};
+
+static const float TIMES[] = {.05f, .05f, .25f};  // a blow: quick, and its end is held
+static const Animation BLOW = {.row = 1, .count = 3, .once = true, .lasts = TIMES};
 
 sprite_play(&look, &RUNNING); // it can be called in every picture: it only starts when it changes
 sprite_update(&look, input.dt);
@@ -516,7 +521,7 @@ Vec2 at = physics_at(world, box);                // its middle, and physics_angl
 
 ## 3D
 
-[`scenes-3d/space.h`](../modules/space/space.h), another module, with `MODULES space`. What it draws is an image, as that of a layer: under it goes any sky, and over it the same menus, texts and effects as in any other game.
+[`space/space.h`](../modules/space/space.h), another module, with `MODULES space`. What it draws is an image, as that of a layer: under it goes any sky, and over it the same menus, texts and effects as in any other game.
 
 ```c
 tree = mesh_cone(.8f, 1.6f, 7);                  // in start(): shapes are made only once

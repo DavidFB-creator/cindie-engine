@@ -14,7 +14,7 @@ It only needs [what the engine needs](guide.md#what-it-needs), with Python 3.10 
 
 The folder of a plugin changes with each version, so to build games the engine has to be beside them too, in a folder called `cindie-engine`. The agent will ask you before downloading it.
 
-**Any other agent that speaks MCP.** Download [the engine](../README.md#quick-start), and tell your agent where the server is:
+**Any other agent that speaks MCP.** Download [the engine](../README.md#start), and tell your agent where the server is:
 
 ```json
 {
@@ -48,6 +48,12 @@ Then ask for a game: *"Make a game in ../moon where a ghost jumps between planet
 
 **It is told what is wrong with what it sees.** With each picture comes a list of what nobody would be able to read: texts that are cut, one over another, with something across them, or with the colour of what is behind. The engine knows where each text is, so nothing is guessed. A screen without mistakes says nothing.
 
+**It is told when somebody goes the wrong way.** If right is held and the hero goes left, or moves with nothing held, `play` says so. A small model lost its own game for an hour because of that, and blamed the enemies.
+
+**It cannot say that it works without having played it.** Each `play` has a number, kept in `tests/played.jsonl` with what was done and what was seen. In `PLAN.md`, what is marked as done needs one of those numbers, and it is looked for. What cannot be seen from there, such as whether it is fun, has its own mark.
+
+**It learns from the examples without copying them.** `read_docs` gives how each one works without its colours and its drawings, and `build` says if the game still looks like one of them, if its colours are not those of its plan, or if the same code is written twice.
+
 **What it draws is seen at once.** A game that is opened with `start` reads its files from its folder of assets: after changing a drawing, a text, a sound or a map, it is enough with going on playing. Only the code needs `build`.
 
 **Its mistakes come with the answer.** If it calls something that does not exist, `build` says what the engine has instead, how it is called and in which header. So nothing has to be known by heart, and small models get there too.
@@ -68,14 +74,14 @@ Tools say what can be done. Skills say how to do it well. They are texts that an
 | [`plan-game`](../skills/plan-game/SKILL.md) | choosing an idea, trying its biggest doubt, and a plan of one page | `check_plan.py` says what is missing in the plan, and how much of it has been seen by playing |
 | [`genres`](../skills/genres/SKILL.md) | 36 kinds of games: the loop, what the best ones do, the first numbers, how they grow, their usual mistakes, and how to check them | |
 | [`art-direction`](../skills/art-direction/SKILL.md) | choosing a look that is only of that game: 36 styles, each one with its rules, its colours and how to draw it | |
-| [`game-ui`](../skills/game-ui/SKILL.md) | menus, points, options, transitions, and any screen | |
+| [`game-ui`](../skills/game-ui/SKILL.md) | menus that are remembered, points, options, which transition to choose, and any screen | |
 | [`pixel-art`](../skills/pixel-art/SKILL.md) | drawings, animations and tiles, written as code | `pixels.py` draws them |
-| [`animation`](../skills/animation/SKILL.md) | how long each pose lasts, and what moves with code | |
-| [`level-design`](../skills/level-design/SKILL.md) | maps, and how hard they are | `check_map.py` says if a map can be finished, and where somebody would be stuck |
+| [`animation`](../skills/animation/SKILL.md) | how each thing moves, how long each pose lasts, and what moves with code | |
+| [`level-design`](../skills/level-design/SKILL.md) | maps, which shape to give to a level, where to hide things, and how hard they are | `check_map.py` says if a map can be finished, and where somebody would be stuck |
 | [`random-levels`](../skills/random-levels/SKILL.md) | worlds and levels by chance | |
-| [`enemies`](../skills/enemies/SKILL.md) | enemies and bosses: what each one asks, how it warns, and how many attack at once | |
+| [`enemies`](../skills/enemies/SKILL.md) | enemies, bosses and kinds of fights: what each one asks, how it warns, how many attack at once, and when it is quiet | |
 | [`camera`](../skills/camera/SKILL.md) | that what is needed is seen, and nobody gets dizzy | |
-| [`tutorial-and-difficulty`](../skills/tutorial-and-difficulty/SKILL.md) | the first minute, hints, how hard it is, and help | |
+| [`tutorial-and-difficulty`](../skills/tutorial-and-difficulty/SKILL.md) | the first minute, hints, how hard it is, what is forgiven in secret, and help | |
 | [`game-feel`](../skills/game-feel/SKILL.md) | making it nice to touch | |
 | [`writing`](../skills/writing/SKILL.md) | names, dialogues, errors, and translating them | `check_texts.py` says what is missing in each language |
 | [`accessibility`](../skills/accessibility/SKILL.md) | that more people can play | `flashes.py` counts the flashes, and `colors.py` says if the colours can be told apart |

@@ -39,7 +39,7 @@ How to work:
 1. new_game makes a folder that is ready for build. read_docs gives the guide and the headers: read them before writing code.
 2. Write the code of the game with your own tools for files, and then build it. What is wrong comes with its file and its line.
 3. start opens it without a window. Time stands still until you say so: play does things and goes on, and answers with what is on the \
-screen, as text and as a picture. The same steps always give the same result.
+screen, as text and as a picture. The same steps always give the same result. Each play has a number: it is what PLAN.md needs to say that something has been seen.
 4. Show what matters from the code with door_number("hero.x", &x), door_whole, door_flag and door_action("next_level", f), from \
 run/door.h: then change moves anything, and you do not have to play for ten minutes to test the end.
 5. What you change in assets (drawings, texts, sounds, maps) is seen with the game open: play on for a moment. Only the code needs build. \

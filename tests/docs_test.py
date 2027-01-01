@@ -17,6 +17,11 @@ def read(path):
     return (ENGINE / path).read_text(encoding="utf-8")
 
 
+def marks_of(text):
+    """The names of the parts of a document, as they are written in a link."""
+    return {re.sub(r"[^\w\- ]", "", h.lower()).strip().replace(" ", "-") for h in re.findall(r"^#+ (.+)$", text, re.M)}
+
+
 documents = [p for p in ENGINE.rglob("*.md") if not {"third_party", "build", ".git", "ISSUE_TEMPLATE"} & set(p.relative_to(ENGINE).parts)]
 readme, guide, agents, rules, changes = map(read, ("README.md", "docs/guide.md", "docs/agents.md", "AGENTS.md", "CHANGELOG.md"))
 examples = sorted(p.parent.name for p in (ENGINE / "examples").glob("*/main.c"))
@@ -47,7 +52,10 @@ for path in documents:
         to = link[0] or link[1]
         if not re.match(r"https?:|mailto:|\.\./\.\./", to) and not (path.parent / to).exists():
             lost.append(f"{path.relative_to(ENGINE).as_posix()} links to {to}")
-    marks = {re.sub(r"[^\w\- ]", "", h.lower()).strip().replace(" ", "-") for h in re.findall(r"^#+ (.+)$", text, re.M)}
+    for to, mark in re.findall(r"\]\(([^)#\s:]+\.md)#([\w-]+)\)", text):  # and the part of another document
+        if (path.parent / to).exists() and mark not in marks_of((path.parent / to).read_text(encoding="utf-8")):
+            lost.append(f"{path.relative_to(ENGINE).as_posix()} links to {to}#{mark}, which is not there")
+    marks = marks_of(text)
     lost += [f"{path.relative_to(ENGINE).as_posix()} links to its part #{m}" for m in re.findall(r"\]\(#([\w-]+)\)", text) if m not in marks]
 check(lost, "all the links go somewhere")
 
@@ -67,10 +75,20 @@ for path in documents:
     for one in set(re.findall(r"`(\w+_\w+)\(\)`", text)):
         if one not in known and one not in rules + read("CMakeLists.txt") and not re.search(rf"\b{one}\(", "".join(p.read_text(encoding="utf-8") for p in (ENGINE / "examples").glob("*/main.c"))):
             lost.append(f"{path.relative_to(ENGINE).as_posix()} speaks of {one}()")
-    lost += [f"{path.relative_to(ENGINE).as_posix()} speaks of {f}" for f in set(re.findall(r"`((?:src|tests|tools|art|shaders)/[\w/]+\.\w+)`", text)) if not (ENGINE / f).exists() and f != "art/draw.py"]  # that one is of the game
+    lost += [f"{path.relative_to(ENGINE).as_posix()} speaks of {f}" for f in set(re.findall(r"`((?:src|tests|tools|art|shaders)/[\w/]+\.\w+)`", text)) if not (ENGINE / f).exists() and f not in ("art/draw.py", "tests/played.jsonl")]  # those are of the game
 check(lost, "what they name exists")
 
 kinds = len(list((ENGINE / "skills/genres/references").glob("*.md"))) - 3  # turn-battles, rpg-pieces and fair-play are not kinds, but for several of them
 check([f"{path.name}: {number} kinds, and there are {kinds}" for path in documents if path.name != "CHANGELOG.md" for number in re.findall(r"(\d+) kinds of game", path.read_text(encoding="utf-8")) if int(number) != kinds], "the numbers are right")
-check([] if "## " in changes and len(changes.split("## ")[1]) > 40 else ["it is empty"], "the changelog says what is new")
+styles, looks = len(list((ENGINE / "skills/art-direction/references").glob("*.md"))), read("examples/styles/src/looks.c").count(".name = ")
+words = {19: "nineteen", 20: "twenty", 21: "twenty-one", 22: "twenty-two", 23: "twenty-three", 24: "twenty-four", 25: "twenty-five", 26: "twenty-six", 27: "twenty-seven", 28: "twenty-eight", 29: "twenty-nine", 30: "thirty"}
+told = {path.relative_to(ENGINE).as_posix(): path.read_text(encoding="utf-8") for path in documents} | {p: read(p) for p in (".claude-plugin/plugin.json", ".claude-plugin/marketplace.json", "tools/mcp.py")}
+lost = [f"{name}: {n} drawing styles, and there are {styles}" for name, text in told.items() for n in re.findall(r"(\d+) (?:drawing )?styles", text) if int(n) != styles]
+lost += [f"{name}: {n} kinds of games, and there are {kinds}" for name, text in told.items() for n in re.findall(r"(\d+) kinds of games", text) if int(n) != kinds and name != "CHANGELOG.md"]
+lost += [f"the README does not say that there are {words[len(skills)]} skills"] if f"[{words[len(skills)]} skills]" not in readme else []
+lost += [f"{name} does not say that the street is in {words[looks]} styles" for name, text in (("README.md", readme), ("CHANGELOG.md", changes)) if words[looks] not in text]
+check(lost, "and so are how many skills, styles and looks there are")
+parts = [h for h in re.findall(r"^## (.+)$", guide, re.M)]
+check([h for h in parts if f"[{h}](#" not in guide.split("## ")[0]], "the guide begins with all its parts")
+check([] if len(re.split(r"(?m)^## ", changes)[1]) > 40 else ["it is empty"], "the changelog says what is new")
 sys.exit(bool(bad))

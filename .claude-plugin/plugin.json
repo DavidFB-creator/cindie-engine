@@ -1,6 +1,6 @@
 {
   "name": "cindie",
-  "description": "Make 2D games with C-Indie Engine: skills for drawing, levels, feel, sound and testing, and a server to build and play them",
+  "description": "Make 2D games with C-Indie Engine, from the idea to something to give to people: a server that builds, plays and looks at them, and skills for planning, 36 kinds of games, 36 drawing styles, movement, enemies, levels, menus, sound and testing",
   "author": {
     "name": "DavidFB-creator"
   },
@@ -10,8 +10,10 @@
   "keywords": [
     "games",
     "gamedev",
+    "game-design",
     "c",
     "2d",
+    "game-engine",
     "pixel-art"
   ],
   "mcpServers": {
