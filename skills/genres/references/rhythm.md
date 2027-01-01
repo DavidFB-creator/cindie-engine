@@ -64,6 +64,6 @@ Only the beat, with one button. **Not** pressing. Half beats, holding, and betwe
 
 Look at the same song in easy and in hard, in *osu!*.
 
-Also: `sound`, `game-feel`.
+Also: `fair-play`, `sound`, `game-feel`.
 
 From: [how osu! judges](https://osu.ppy.sh/wiki/en/Gameplay/Judgement/osu%21), [setting the delays in Rhythm Quest](https://rhythmquestgame.com/devlog/10.html), [Melatonin](https://www.gamedeveloper.com/design/finding-the-beat-through-environmental-cues-in-the-rhythm-game-melatonin), [Guitar Hero](https://gamedeveloper.com/audio/classic-postmortem-guitar-hero).

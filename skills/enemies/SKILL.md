@@ -113,4 +113,6 @@ Only a person knows why they think that they died. Ask exactly that.
 
 From: [DOOM](https://www.gamedeveloper.com/design/cyber-demons-the-ai-of-doom-2016-), [Kingdoms of Amalur](http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter28_Beyond_the_Kung-Fu_Circle_A_Flexible_System_for_Managing_NPC_Attacks.pdf), [Halo](https://www.jmeiners.com/shamans/papers/ai/the_illusion_of_intelligence.pdf), [Cuphead](https://gameinformer.com/feature/2022/12/27/how-studio-mdhr-builds-a-cuphead-boss), [Pac-Man](https://pacman.holenet.info/), and [how long people take to choose](https://www.frontiersin.org/journals/human-neuroscience/articles/10.3389/fnhum.2015.00193/full). The numbers of the table are ours, except for the 0.34, which somebody [measured in Dark Souls 3](https://www.gamedeveloper.com/game-platforms/anatomy-of-an-enemy-attack-in-dark-souls-3).
 
+Kinds of fights, of groups and of bosses, who decides when it is quiet, aim that warms up, and being found out little by little: `references/fights.md`.
+
 Also: `animation` for the poses, `game-feel` for the blows, `sound` for the warnings.

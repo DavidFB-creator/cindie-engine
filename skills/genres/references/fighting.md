@@ -64,6 +64,6 @@ Two equal figures, one blow, guard and throw, three to win, on one keyboard. **A
 
 Look at *Divekick*: how much is left with two buttons.
 
-Also: `game-feel`, `online`, `together`.
+Also: `fair-play`, `game-feel`, `online`, `together`.
 
 From: [the tables of Guilty Gear Strive](https://dustloop.com/w/GGST/Ky_Kiske), [Sirlin on a simpler one](https://kotaku.com/risking-scorn-former-pro-is-trying-to-make-a-simpler-f-1797131152), [the author of TowerFall](https://www.gamedeveloper.com/design/the-magic-of-i-towerfall-i-depth-simplicity-community), [the freezes of Smash](https://ssbwiki.com/Hitlag).

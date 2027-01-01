@@ -16,7 +16,7 @@ It moves as `platforms` or as `above`. Read that page too: if moving is not nice
 
 ## Made with
 
-- Each room, a map of `rules/tiles.h`, and a list of doors: where each one is, and to which one it goes. `transition_start()` between them.
+- Each room, a map of `rules/tiles.h`, and a list of doors: where each one is, and to which one it goes. Between them, a cut, both rooms sliding in 0.4 s, or a fade of 0.3 in all with `transition_style`: it is seen hundreds of times.
 - The world as a table: rooms, doors, and what each door asks for. The game and the test read the same one.
 - `save_write()` in some places, and what has been found, in an array of `bool`.
 

@@ -64,6 +64,8 @@ A jump goes `jump² / (2 · gravity)` up, and `run · 2 · jump / gravity` acros
 
 Change **one thing at a time**, and never all at once: less time between dangers, faster, more of them, less room. Put a limit on each one, or in a minute it will be impossible: `SDL_max(.75f - played * .009f, .24f)`.
 
+Which shape to give to a level, how long before something has to be seen, how high a jump is, and where to hide things: `references/structures.md`.
+
 ## Levels by chance
 
 For a roguelite, do not put tiles by chance: put **rooms**. It is what *Spelunky* does: a grid of 4 x 4, made of rooms written by hand. Each one is a small map. Here it is easiest with the doors always at the same height; there, each kind of room promises which sides are open. For caves, islands, locks and keys, see `random-levels`.

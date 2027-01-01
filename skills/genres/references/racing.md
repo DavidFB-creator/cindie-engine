@@ -57,6 +57,6 @@ A car, a track and the best time, with a ghost that does your best lap. Nobody e
 
 In *Mario Kart*, go first and then last on purpose, and write down what you are given.
 
-Also: `game-feel`, `together`.
+Also: `fair-play`, `game-feel`, `together`.
 
 From: [the camera of Art of Rally](https://jalopnik.com/how-a-small-change-in-camera-angle-completely-transform-1849152549), [helping without it being seen](http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter42_A_Rubber-Banding_System_for_Gameplay_and_Race_Management.pdf), [how Pure does it](https://www.gamedeveloper.com/design/the-pure-advantage-advanced-racing-game-ai), [a car from above](https://www.iforce2d.net/b2dtut/top-down-car), and [what Mario Kart 8 gives](https://www.mariowiki.com/Mario_Kart_8_item_probability_distributions).

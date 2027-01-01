@@ -31,6 +31,7 @@ LONG = 20000  # letters: the most that is answered at once
 HEARD_S = 10  # how much of what has been heard is sent, from the end
 SHORT_DRAWING, MOSTLY_DRAWS = 8, 0.44  # from how many lines, and how many of its orders, a function of an example is only a drawing
 SAME_PIECES, SAME_COLORS = 3, 4  # from which a game looks like an example. Of six games made by agents, one had 10 and 11, and the rest none
+ON_ITS_OWN = 15  # units that somebody has to move for it to be odd
 PATIENCE_S = 45  # the most that a tool takes to answer while something is being built
 HOW = """C-Indie Engine is a small 2D game engine in C. A game is a folder with a main.c, which has a function that is called once per picture.
 
@@ -67,6 +68,7 @@ class Game:
             args += ["--live", str(assets)]  # what is changed in them is seen without building again
         self.shown, self.lines, self.there = shown, [], threading.Condition()
         self.done, self.size = [], size  # all that has been done since it was opened, for save_test
+        self.way, self.odd = 0, set()  # to where the hero is being taken, and what has been said of how it moves
         self.told, self.faint = set(), set()  # what has already been said of its screens, and what was half transparent in the last one
         self.process = subprocess.Popen(
             args, cwd=program.parent, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace"
@@ -462,6 +464,24 @@ def tapped(one):
     return [one] if word != "tap" else [f"control {which}", f"let go {which}"] if which else ["ok", "let go ok"]
 
 
+def hero_in(values):
+    """Who is moved: the first one of which the game shows where it is, as NAME.x and NAME.y."""
+    name = next((k[:-2] for k in values if k.endswith(".x") and k[:-2] + ".y" in values), None)
+    return (name, float(values[name + ".x"] or 0)) if name else None
+
+
+def goes_wrong(way, before, after, seconds):
+    """What is odd in how the hero has moved: it goes to the other side, or on its own. A game can be lost for it without anybody noticing."""
+    if not before or not after or before[0] != after[0] or seconds < 0.4:
+        return None
+    name, moved = before[0], after[1] - before[1]
+    if way and moved * way < -ON_ITS_OWN:
+        return f"Look at this: {'right' if way > 0 else 'left'} was held for {seconds:.1f} s, and {name}.x went from {before[1]:.0f} to {after[1]:.0f}, which is the other way. Is it pushed by something, or is what moves it wrong?"
+    if not way and abs(moved) > ON_ITS_OWN * 2:
+        return f"Look at this: nothing was held for {seconds:.1f} s, and {name}.x went from {before[1]:.0f} to {after[1]:.0f} on its own. Should it?"
+    return None
+
+
 def do_all(do, film=0):
     """Does them, and takes some pictures on the way."""
     notes, seen_on_the_way = [], []
@@ -470,6 +490,10 @@ def do_all(do, film=0):
     total = sum(int(o.split()[1]) for _, o in orders if o and o.startswith("step"))
     every, gone = max(1, total // film) if film else 0, 0
     for one, order in orders:
+        held = re.fullmatch(r"act stick0=(-?[\d.]+)=(-?[\d.]+)", order or "")
+        if held:
+            game.way = float(held[1])
+        before = hero_in(the_game().order("look")["values"]) if order and order.startswith("step") and int(order.split()[1]) > 20 else None
         if order is None:
             notes += until(one[6:])
         elif film and order.startswith("step") and not game.shown:
@@ -485,6 +509,9 @@ def do_all(do, film=0):
             if order.startswith(("act", "press")) and not one.startswith("hold") and not game.shown:
                 # what has been pressed is noticed in the next picture; what a button does is only seen in the one after
                 notes += game.order("step 2" if order.startswith("press") else "step 1")["notes"]
+        if before and (odd := goes_wrong(game.way, before, hero_in(game.order("look")["values"]), int(order.split()[1]) / 60)) and odd[:30] not in game.odd:
+            game.odd.add(odd[:30])  # once is enough: it can be how the game is
+            notes.append(odd)
         game.done.append(one)
     return notes, seen_on_the_way
 

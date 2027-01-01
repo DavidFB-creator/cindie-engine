@@ -20,6 +20,18 @@ typedef enum {
     TRANSITION_COUNT ///< how many there are
 } Transition;
 
+/** @brief How the transitions of a game are. What is not said is as usual. */
+typedef struct {
+    Color
+        colors[3]; ///< of the stripes, the columns and the stars that go before the last one. If not, tones of that one
+    float cover; ///< seconds that it takes to cover the old screen. If not, 0.3
+    float hold; ///< seconds that nothing else is seen: for an end, or a death. If not, none
+    float open; ///< seconds that it takes to leave the new one. If not, 0.35
+} TransitionStyle;
+
+extern TransitionStyle
+    transition_style; ///< the game changes it in start(), or before a transition that has to last less
+
 /**
  * @brief Starts going to another screen. If there was one on its way, that one ends at once.
  * @param how the way; with settings.calm it is always a fade
@@ -28,6 +40,8 @@ typedef enum {
  * @param change what has to change when nothing is seen: the place to go to the other screen, and to load
  */
 void transition_start(Transition how, Vec2 from, Color color, void (*change)(void));
+/** Where the circle or the star opens, if it is not where it closed: to be called in `change`, with where whoever plays is now. */
+void transition_opens_at(Vec2 where);
 /** Is the old screen still being covered? Then whoever plays should not be able to press anything: use it with ui_block(). */
 bool transition_busy(void);
 void transition_draw(void); ///< the last thing of every picture; it costs nothing if there is none

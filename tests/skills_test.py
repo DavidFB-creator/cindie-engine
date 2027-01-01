@@ -151,11 +151,12 @@ check(len(wrong) == 2 and "signs" in wrong[0] + wrong[1] and "d is missing" in w
 bad_texts = [p.parent.parent.parent.name for p in (ENGINE / "examples").glob("*/assets/lang/en.txt") if check_texts.look({q.stem: check_texts.texts_of(q) for q in p.parent.glob("*.txt")})[0]]
 check(not bad_texts, "the texts of the examples are in all their languages" + "".join(f", but not in {n}" for n in bad_texts))
 
+FOR_SEVERAL = {"turn-battles", "rpg-pieces", "fair-play"}  # pages that are not a kind of game
 parts = ("**The loop:**", "**What it promises:**", "## What the best ones do", "## Made with", "## First numbers", "## How it grows", "## What goes wrong nearly always", "## The smallest one that is already fun", "## To check it", "From: ")
-pages = [p for p in sorted((ENGINE / "skills/genres/references").glob("*.md")) if p.stem != "turn-battles"]  # that one is for several of them
+pages = [p for p in sorted((ENGINE / "skills/genres/references").glob("*.md")) if p.stem not in FOR_SEVERAL]
 lost = [f"{p.stem}: {w}" for p in pages for w in parts if p.read_text(encoding="utf-8").count(w) != 1 and not (w == "From: " and w in p.read_text(encoding="utf-8"))]
 lost += [f"{p.stem} is long" for p in pages if len(p.read_text(encoding="utf-8").split()) > 900]
-others = {p.stem for p in pages} | names | {"turn-battles"}
+others = {p.stem for p in pages} | names | FOR_SEVERAL
 for p in pages:  # each `name` on its own is another page or another skill
     ends = re.search(r"(?m)^Also: (.+)$", p.read_text(encoding="utf-8"))
     lost += [f"{p.stem} sends to {w}" for w in re.findall(r"`([a-z-]+)`", ends[1] if ends else "") if w not in others] + ([] if ends else [f"{p.stem} sends nowhere"])

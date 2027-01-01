@@ -12,6 +12,8 @@ typedef struct {
     int count; ///< how many it has
     float per_second; ///< how many are seen in a second
     bool once; ///< it stops at the last one, instead of starting again
+    const float *
+        lasts; ///< if it is not NULL, how many seconds each drawing is seen, one by one: a blow is quick, and its end is held
 } Animation;
 
 /** @brief Something drawn with a sheet. */

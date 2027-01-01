@@ -27,7 +27,12 @@
 - A new example, `siesta`: a whole tower defense, in a village that makes noise while grandpa sleeps. It is played as a cartoon, and its first screen is a mural of tiles. Its rules are apart, and some bots play them to see if it is fair.
 - Games with a calendar, friends and a dungeon, which kind of battle by turns to choose, with its numbers, and how to make screens with character.
 - 36 drawing styles in the skill `art-direction`, each one with its page: its rules in numbers, where its colours can come from, its letters, how it moves, how to draw it with code and what gives it away. A new example, `styles`, draws the same street in nineteen of them.
+- Transitions take tones of the colour of the game, last what `transition_style` says, and can open where whoever plays is now. Before, some had always the same pink and yellow.
+- `Animation.lasts`: each drawing is seen for its own time, so that a blow is quick and its end is held.
+- What a hundred big games and a hundred small ones do, cut down to what one person can make: kinds of fights and bosses, shapes for a level, what is forgiven in secret, the pieces of a role playing game, fair play between people, and ideas for a week.
+- How each thing moves, with times read in the code of games, and which transition to choose, in the skills `animation` and `game-ui`.
 - `layer_keep()`: what does not change is drawn once, and kept. In `siesta`, from 121 to 347 pictures a second.
+- `play` says if somebody goes to the other side from the one that is held, or moves on its own. A game was lost for it for an hour without the agent noticing.
 - What is marked in `PLAN.md` has to have been played: `play` gives a number, and it is looked for. What cannot be seen from here is marked `[?]`.
 - Agents read how the examples work without their colours and their drawings, and `build` tells them if a game looks like an example, if its colours are not those of its plan, or if they are the ones that come out on their own.
 - Shorter descriptions of the skills, that also say what each one is not for. `space`, `generation` and `teaching` are now called `scenes-3d`, `random-levels` and `tutorial-and-difficulty`, which are understood without opening them.
