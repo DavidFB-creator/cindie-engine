@@ -102,7 +102,6 @@ Save a drawing, a map or a sound, and it changes with the game open. The [guide]
 | [**neon**](examples/neon), hordes from above | [**interface**](examples/interface), one menu in four styles |
 | <img src="docs/ghost.png" alt="A ghost that catches coins between bombs"> | <img src="docs/music.png" alt="Six round musicians and a marimba"> |
 | [**ghost**](examples/ghost), a whole game in 260 lines | [**music**](examples/music), a score of 4 KB played live |
-
 | <img src="docs/tag.png" alt="Five round players with eyes run round a court"> | <img src="docs/menus.webp" alt="Six menus: a cable car, a poster, a board of trains, a hand of cards, the dial of a safe and one in pixels"> |
 | [**tag**](examples/tag), online, for eight | [**menus**](examples/menus), six first screens |
 | <img src="docs/floe.png" alt="Penguins with scarves push each other on a piece of ice"> | <img src="docs/museum.png" alt="A guard with a torch in a museum at night, with the red light of an alarm"> |

@@ -51,6 +51,13 @@ for path in documents:
     lost += [f"{path.relative_to(ENGINE).as_posix()} links to its part #{m}" for m in re.findall(r"\]\(#([\w-]+)\)", text) if m not in marks]
 check(lost, "all the links go somewhere")
 
+lost = []
+for path in documents:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    starts = [i for i, l in enumerate(lines) if l.startswith("|") and (not i or not lines[i - 1].startswith("|"))]
+    lost += [f"{path.relative_to(ENGINE).as_posix()}:{i + 1}" for i in starts if i + 1 == len(lines) or not re.fullmatch(r"[|:\- ]+", lines[i + 1])]
+check(lost, "no table is cut in two by an empty line")
+
 known = names.names()[0]
 lost = []
 for path in documents:
