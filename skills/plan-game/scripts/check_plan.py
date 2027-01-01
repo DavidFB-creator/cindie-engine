@@ -13,6 +13,12 @@ NUMBER = r"\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|una?|uno|dos|d
 ENDING = r"\b(again|lose|losing|lost|ends?|over|dies?|dead|win|won|perd\w+|pierd\w+|termin\w+|acab\w+|gan\w+|guany\w+|otra vez|reinici\w+|empezar|un altre cop)\b"
 NOT_YET = r"\b(not (yet|played|tried|done)|yet to|todo|to do|tbd|to be (filled|done|seen|tried)|pending|later|a[uú]n no|todav[ií]a no|pendiente|sin probar|encara no)\b"
 LONGEST = 150  # lines
+# the last things that fail, also to the best agents: what goes around the rules. Each one, with what would show that it is there
+AROUND = (
+    (r"\bpaus\w*", "pausing at the worst moment"),
+    (r"\b(clos(e|es|ed|ing)|reopen\w*|cerr\w+|tanc\w+)\b", "closing it in the middle and opening it again"),
+)
+WIDE, SLOW = 1280, 90  # the screen, in units, and a speed in units a second under which a hero only makes one wait
 # what comes out when nobody thinks twice: the three games that a small model made for us without being given an idea were about these
 FIRST = r"\b(stars?|constellations?|moon\w*|lanterns?|lamps?|lighthouse\w*|firefl\w+|shadows?|dark\w*|light|dawn|night|guardians?|keepers?|shepherds?|spirits?|crystals?|last)\b"
 
@@ -84,6 +90,12 @@ def look(text):
             wrong.append(f'marked without saying what has been seen, after "->": "{promise.strip()}"')
     if asked and not any(re.search(ENDING, says, re.I) for _, says in asked):
         better.append('nothing in "Done when" is about losing, ending or starting again: it is where games are left half made')
+    elif asked:
+        better += [f'nothing in "Done when" is about {what}' for how, what in AROUND if not any(re.search(how, says, re.I) for _, says in asked)]
+    for thing in there["must"]:  # a hero of 40 units a second came out of wanting a game of five minutes
+        fast = [float(n) for n in re.findall(r"(\d+(?:\.\d+)?) *(?:units?)? *(?:/|an?|per) *s(?:ec(?:ond)?)?\b", thing, re.I)]
+        if fast and re.search(r"\b(player|hero|you|jugador\w*|h[eé]roe)\b", thing, re.I) and max(fast) < SLOW:
+            better.append(f"at {max(fast):g} a second, crossing the screen takes {WIDE / max(fast):.0f} s. A game is not longer for being slow: give it more to do, and let them move")
     if len(text.splitlines()) > LONGEST:
         better.append(f"it has {len(text.splitlines())} lines: what does not fit in {LONGEST} is better decided by playing")
     return wrong, better, (sum(mark != " " for mark, _ in asked), len(asked))

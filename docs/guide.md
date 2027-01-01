@@ -62,7 +62,7 @@ image_draw(hero, (Rect){100, 100, 64, 64});
 image_draw_part(hero, (Rect){16, 0, 16, 16}, (Rect){200, 100, 64, 64}, (ImageStyle){0}); // one drawing of a sheet
 ```
 
-The `true` is for pixel art: its pixels stay as squares. PNG and JPEG are read.
+The `true` is for pixel art: its pixels stay as squares, all of them equally wide, at any size. They are sharpest when each one is a whole number of pixels of the screen: with 4 units, in all the usual ones. PNG and JPEG are read.
 
 An `ImageStyle` says what is done to an image. Say only what you want to change:
 

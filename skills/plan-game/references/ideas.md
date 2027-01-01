@@ -35,4 +35,4 @@ Give each idea from 0 to 2 in each question, and write why in five words. A 0 in
 
 With the same points, the smaller one.
 
-How big: with one or two games finished, one that is a bit bigger than the last. What counts is what has been finished, and not what one knows how to do. A toy that takes more than a day announces a very long game.
+How big: with one or two games finished, one that is a bit bigger than the last; after one that was left unfinished, a smaller one. What counts is what has been finished, and not what one knows how to do. A toy that takes more than a day announces a very long game.

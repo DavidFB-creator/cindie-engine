@@ -286,7 +286,7 @@ static const char *change(char *what) {
     if (s->number) {
         *s->number = (float)SDL_atof(value);
     } else if (s->whole) {
-        *s->whole = SDL_atoi(value);
+        *s->whole = !strcmp(value, "true") ? 1 : SDL_atoi(value);
     } else {
         *s->flag = !strcmp(value, "true") || !strcmp(value, "1");
     }

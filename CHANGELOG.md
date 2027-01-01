@@ -23,6 +23,12 @@
   - somebody who only pretended to come could keep a room full: now they have to prove where they are;
   - `meet` stopped answering while it was flooded, and passed on addresses that could be of anybody;
   - on the phones, a new sentence took the stick out of the hand, two tabs threw each other out, a late tap counted for the next question, and a name with broken letters disconnected all of them.
+- Eight new skills: `enemies`, `camera`, `generation`, `teaching`, `accessibility`, `animation`, `writing` and `releasing`, with where each thing comes from. Three scripts: one counts the flashes of a game, another says if its colours can be told apart, and another looks at its languages. Seven of those that there were have been gone over with what has been published.
+- In pixel art, all the pixels are equally wide at any size. Before, at 1080 lines and 3 units, some were 4 wide and others 5.
+- `TileBody.slips`: a head that only hits a corner goes round it.
+- Two seeds that are near, such as 1 and 2, have nothing to do with each other. Before, two lists made with them went in pairs. So the same seed now gives something else than before.
+- In `caves`, looking ahead is seen also when running: what a soft camera stays behind is counted.
+- `check_map.py` also says from where the goal cannot be reached any more, and `check_plan.py` asks for what nearly always fails: pausing and closing.
 - Lights: `draw/lights.h`, with soft shadows of the map and of whatever is said, torches and dust in the air. It goes over what is drawn, without preparing it. What is seen from a place is in `rules/sight.h`. A new example, `museum`.
 - Effects of each game: a file, written once for Direct3D and Vulkan, with `EFFECTS` in `engine_game()`.
 - `ImageStyle.multiply`, to darken as a coloured glass.

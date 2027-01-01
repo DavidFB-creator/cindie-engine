@@ -29,16 +29,26 @@ Do 4 to 6 in small steps, and after each one: `build`, `play`, look at the pictu
 | the loop and the first numbers of its kind of game | `genres` |
 | how it looks: colours, shapes, light | `art-direction` |
 | drawings in pixels | `pixel-art` |
+| blows, runs and landings that are understood | `animation` |
 | menus, points, options, transitions, and any screen | `game-ui` |
-| maps, jumps, how hard it is | `level-design` |
+| what it says: names, dialogues, errors, languages | `writing` |
+| maps and jumps | `level-design` |
+| levels by chance | `generation` |
+| what acts against the player, and bosses | `enemies` |
+| a world bigger than the screen | `camera` |
+| that it is understood, and how hard it is | `teaching` |
 | it works, but it is dull to touch | `game-feel` |
 | effects and music | `sound` |
 | playing with others, from another computer | `online` |
 | what falls, piles up, rolls or breaks on its own | `physics` |
 | coins that are spent, shops, prices, recipes | `economy` |
 | it has depth: 3D | `space` |
+| that more people can play: flashes, colours, hands | `accessibility` |
 | finding what is wrong, bots, tests | `playtest` |
 | it grows, or something is written twice | `clean-code` |
+| giving it to people, or selling it | `releasing` |
+
+Do not read all of them: the one of what you are doing now. In nearly every game, before the first one is shown: `enemies` or `level-design`, `teaching`, and the list at the end of `accessibility`.
 
 ## How the code is put together
 
@@ -70,7 +80,8 @@ static void frame(void) {
 - Chance that matters for the rules comes from `rules/chance.h`, with a seed. In a test (`game_testing`) it starts from a `test_seed` that is always the same, and that is shown with `door_whole("test_seed", &test_seed)`, so that a bot can try others.
 - Keep what is tuned at the top, with a name and a unit: `#define RUN 330.f`. You will change it twenty times.
 - Show what matters with `door.h` from the first day: where the hero is, points, lives, and an action to go to each part. Without it, you are playing blind.
-- With `settings.calm`, nothing flashes, shakes or moves on its own.
+- With `settings.calm`, nothing flashes or shakes, and the scenery is still. **The rules are the same:** enemies and platforms go on moving, or it would be another game.
+- If there are `Game.controls` and the game also uses `input.ok`, put that one in them too, with its button, `SDL_GAMEPAD_BUTTON_SOUTH`. If not, the button that is drawn for the fingers does the first one of the list.
 - Texts go in `assets/lang`, in the three languages, and the code uses `text_get()`.
 
 ## Before saying that it is done
@@ -84,6 +95,7 @@ static void frame(void) {
 - [ ] Nothing behind hides the points or the lives, and what is good and what is bad are told apart at a glance.
 - [ ] The first screen could not be the one of another game.
 - [ ] It does not look like the examples: its place, its colours and its hero are its own.
+- [ ] If it had to last a while, it is because there is a lot to do. Crossing the screen takes from 3 to 8 seconds, and not 30.
 - [ ] There is always something to do: never more than two seconds without having to decide anything.
 - [ ] `listen` says that it is not silent, nor too loud.
 - [ ] There is a test for the most important thing: see `playtest`.
@@ -91,3 +103,5 @@ static void frame(void) {
 - [ ] You say what you have not been able to check, such as a real gamepad.
 
 The headers, for what is not in the examples: `gfx` shapes and letters, `images`, `ui` buttons and `input`, `window` for `input_move()`, `text`, `settings`, `audio`, `screen` effects of the whole screen, `chance`, `door`, `engine`; and for worlds, `tiles`, `tile_set`, `camera`, `lights`, `sprite` and `particles`.
+
+`SDL3/SDL_main.h` goes only in the file that has `main()`. In two of them, it does not link.

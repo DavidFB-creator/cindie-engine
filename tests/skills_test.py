@@ -79,12 +79,33 @@ with tempfile.TemporaryDirectory() as t:
     check("make the toy" in runs(planner, t)[1], "nor is saying that it will be")
     done = re.sub(r"(?m)^- \[ \] (.+)$", r"- [x] \1 -> played", good)
     plan.write_text(done, encoding="utf-8")
-    check("8 of 8" in (says := runs(planner, t)[1]) and "it is finished" in says, "with all of it seen, it is finished")
+    check("10 of 10" in (says := runs(planner, t)[1]) and "it is finished" in says, "with all of it seen, it is finished")
+    plan.write_text(re.sub(r"(?m)^- \[ \] (A pause|Closing).+\n", "", good), encoding="utf-8")
+    says = runs(planner, t)[1]
+    check("pausing at the worst moment" in says and "opening it again" in says and "pausing" not in runs(planner, pages / "example.md")[1], "what goes around the rules is asked for")
+    plan.write_text(good.replace("Must have:\n", "Must have:\n- One player: 18 units wide, 40 units/second, 30 units/second while creeping.\n"), encoding="utf-8")
+    check("crossing the screen takes 32 s" in runs(planner, t)[1], "a hero that is slow so that the game lasts is told so")
     plan.write_text(good.replace("A crab moves house on a beach", "A keeper gathers the last stars before the shadows"), encoding="utf-8")
     check("the first idea" in runs(planner, t)[1], "an idea that any agent has is told so")
     plan.write_text(re.sub(r"(?s)Will not have:.*?(?=\n## )", "", good).replace("What came out: with", "What came: with"), encoding="utf-8")
     wrong, says = runs(planner, t)
     check(wrong == 1 and "Will not have" in says and "make the toy" in says, "without the toy, or without leaving anything out, it is not ready")
+
+sys.path[:0] = [str(ENGINE / "skills/accessibility/scripts"), str(ENGINE / "skills/writing/scripts")]
+import check_texts  # noqa: E402
+import colors  # noqa: E402
+import flashes  # noqa: E402
+
+fast, slow, soft = ([[float(i // 3 % 2) for i in range(120)]], [[float(i % 21 < 4) for i in range(120)]], [[0.5 + 0.04 * (i % 2) for i in range(120)]])
+check(flashes.worst(fast)[0] > flashes.MOST >= flashes.worst(slow)[0] > 0 == flashes.worst(soft)[0], "flashes are counted: many are bad, three in a second are not, and trembling a bit is nothing")
+white = bytes((255, 255, 255, 255)) * (160 * 90)
+check(all(abs(v - 1) < 1e-6 for v in flashes.lights(white, 160, 90)) and max(flashes.lights(bytes(len(white)), 160, 90)) == 0, "white is all the light, and black none")
+check(colors.far("E2453C", "4CAF50") > 60 and colors.far("E2453C", "4CAF50", "without green") < colors.APART, "a red and a green are the same for who does not see green")
+check(all(colors.far("F28C28", "2F6FDE", eyes) > 60 for eyes in colors.EYES), "an orange and a blue are not")
+wrong, better = check_texts.look({"en": {"a": "{ok} go on", "b": "Lives: %d", "c": "You have lost again", "d": "Play"}, "es": {"a": "seguir", "b": "Vidas: %d", "c": "You have lost again"}})
+check(len(wrong) == 2 and "signs" in wrong[0] + wrong[1] and "d is missing" in wrong[0] + wrong[1] and len(better) == 1 and "the same as" in better[0], "what is missing in a language, or is still in another, is found")
+bad_texts = [p.parent.parent.parent.name for p in (ENGINE / "examples").glob("*/assets/lang/en.txt") if check_texts.look({q.stem: check_texts.texts_of(q) for q in p.parent.glob("*.txt")})[0]]
+check(not bad_texts, "the texts of the examples are in all their languages" + "".join(f", but not in {n}" for n in bad_texts))
 
 parts = ("**The loop:**", "**What it promises:**", "## What the best ones do", "## Made with", "## First numbers", "## How it grows", "## What goes wrong nearly always", "## The smallest one that is already fun", "## To check it", "From: ")
 pages = sorted((ENGINE / "skills/genres/references").glob("*.md"))
@@ -130,6 +151,10 @@ with tempfile.TemporaryDirectory() as t:
     broken.write_text(cave.read_text(encoding="utf-8").replace("===", "   "), encoding="utf-8")
     wrong, says = runs(checker, broken)
     check(wrong == 1 and "nobody can reach the F" in says, "without its ledges it cannot, and it says so")
+    hole = pathlib.Path(t) / "hole.txt"
+    hole.write_text("#            #\n# P         F#\n#####  #######\n#####  #######\n#####  #######\n#####  #######\n#####  #######\n##############\n", encoding="utf-8")
+    wrong, says = runs(checker, hole)
+    check(wrong == 1 and "cannot be reached any more" in says, "a hole from which nobody gets out is told, though the goal can be reached")
     arena = pathlib.Path(t) / "arena.txt"
     arena.write_text("#        #\n# P  o   #\n##########\n", encoding="utf-8")
     check(runs(checker, arena)[0] == 0, "a map without a goal is not a mistake")

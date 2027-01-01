@@ -17,7 +17,7 @@ This is only what goes around. What is done every second is of another page: `pl
 ## Made with
 
 - `level-design` says how to join rooms, and its script checks that they can be finished.
-- One seed for the map, another for the prizes and another for the fights: `chance_index()` with each. So changing one thing does not change them all.
+- One seed for the map, another for the prizes and another for the fights: `map = seed + 1`, `prizes = seed + 2`, and `chance_index()` with each. So changing one thing does not change them all. Never the same one for two: they would go in pairs, as it happened to *Slay the Spire*.
 - `save_write()` for what is kept. The seed is shown at the end, and can be typed.
 
 ## First numbers
@@ -26,7 +26,7 @@ This is only what goes around. What is done every second is of another page: `pl
 |---|---|
 | rooms drawn by hand | 12 to start, and 6 in each run |
 | a level, in *Spelunky* | 4 x 4 rooms |
-| enemies, in *Dead Cells* | 1 for each 5 tiles where one fights; a dangerous one counts as 10 |
+| enemies | 1 for each 5 tiles where one fights, and a dangerous one counts as more. It is the example that the author of *Dead Cells* gives, and not its real number |
 | to choose from | 3 prizes, and 2 doors |
 | a region | 6 to 12 rooms, and a boss |
 | a run that is won | 20 to 60 minutes |
@@ -59,6 +59,6 @@ One region, 12 rooms, 8 prizes, a boss, and **nothing that is kept**. **Does som
 
 Look at the minute that goes from dying to the next door in *Hades*.
 
-Also: `level-design`, `economy`, `playtest`.
+Also: `generation`, `level-design`, `economy`, `playtest`.
 
 From: [how Spelunky makes its levels](https://tinysubversions.com/spelunkyGen/), [how Dead Cells does](https://deepnight.net/tutorial/the-level-design-of-dead-cells-a-hybrid-approach/), by its author, and [dying in Hades](https://gamedeveloper.com/design/how-supergiant-weaves-narrative-rewards-into-i-hades-i-cycle-of-perpetual-death).

@@ -147,7 +147,7 @@ def sheet(pictures, size=16):
 
 
 def preview(pictures, times=12, back=(SKY[3], SKY[0])):
-    """Some drawings made bigger, over a light and a dark place, and under them at the size of the game, which is how they will be seen."""
+    """Some drawings made bigger, over a light and a dark place. Under them, at the size of the game: as they will be seen, turned round, and without colours."""
     wide, high = sum(p.width + 2 for p in pictures) + 2, max(p.height for p in pictures) + 4
     out = Art(wide * times, high * times * len(back) + (high * 3 + 12))
     for k, c in enumerate(back):
@@ -164,5 +164,9 @@ def preview(pictures, times=12, back=(SKY[3], SKY[0])):
     for p in pictures:
         small.paste(p, x, high - 2 - p.height)
         x += p.width + 2
-    out.paste(small.bigger(3), 0, len(back) * high * times + 6)
+    turned, gray = Art(wide, high), Art(wide, high)
+    turned.pixels = [small.get(wide - 1 - i % wide, i // wide) for i in range(wide * high)]
+    gray.pixels = [(round(r * 0.3 + g * 0.59 + b * 0.11),) * 3 + (a,) for r, g, b, a in small.pixels]
+    for k, row in enumerate((small, turned, gray)):
+        out.paste(row.bigger(3), k * (wide * 3 + 6), len(back) * high * times + 6)
     return out

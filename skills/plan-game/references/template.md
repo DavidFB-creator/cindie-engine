@@ -57,3 +57,6 @@ Will not have:
 ## Done when
 
 - [ ] <something that is seen by playing>
+- [ ] After losing and after winning, starting again leaves everything as at the start
+- [ ] Closing it in the middle and opening it again keeps <what has to be kept, or nothing if it lasts five minutes>
+- [ ] A pause at the worst moment breaks nothing

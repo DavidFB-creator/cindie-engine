@@ -75,25 +75,47 @@ def reach(world, x, y):
     o, run, jump = world.o, world.o.run * world.o.margin, world.o.jump * math.sqrt(world.o.margin)
     quarter = world.size / 4
     place, seen = world.flies(x, y, 0, 0, None)
-    found, todo = set(), [place] if place else []
+    found, todo, goes = set(), [place] if place else [], {}
+    spot = lambda at: (round(at[0] / quarter), round(at[1]))
     while todo:
         x, y = todo.pop()
-        key = (round(x / quarter), round(y))
+        key = spot((x, y))
         if key in found:
             continue
         found.add(key)
+        ways, touched = goes.setdefault(key, (set(), set()))
         for way in (-1, 1):
             walk = world.flies(x, y, way * quarter / DT, 0, 1)  # a quarter of a tile to one side, and it falls if there is no floor
             slip = world.flies(x, y, way * run, 0, None)
             for tried in [walk, slip] + [world.flies(x, y, way * run, -jump, steer) for steer in (None, 8, 16, 26)]:
                 seen |= tried[1]
+                touched |= tried[1]
                 if tried[0]:
                     todo.append(tried[0])
+                    ways.add(spot(tried[0]))
         up, more = world.flies(x, y, 0, -jump, None)
         seen |= more
+        touched |= more
         if up:
             todo.append(up)
-    return seen
+            ways.add(spot(up))
+    return seen, goes
+
+
+def no_way_out(world, goes, goals):
+    """The places where one can get to, and from which the goal cannot be reached any more: one of them for each tile."""
+    come = {}
+    for here, (ways, _) in goes.items():
+        for there in ways:
+            come.setdefault(there, []).append(here)
+    todo = [here for here, (_, touched) in goes.items() if touched & set(goals)]
+    good = set(todo)
+    while todo:
+        for before in come.get(todo.pop(), []):
+            if before not in good:
+                good.add(before)
+                todo.append(before)
+    return sorted({(int((x * world.size / 4 + world.w / 2) // world.size), int((y + world.h - SKIN) // world.size)) for x, y in goes if (x, y) not in good})
 
 
 def main():
@@ -111,17 +133,22 @@ def main():
     if len(where[o.start]) != 1:
         sys.exit(f"there has to be one start, {o.start}, and there are {len(where[o.start])}")
     column, row = where[o.start][0]
-    seen = reach(world, (column + 0.5) * world.size - world.w / 2, (row + 1) * world.size - world.h)
+    seen, goes = reach(world, (column + 0.5) * world.size - world.w / 2, (row + 1) * world.size - world.h)
     high = o.jump**2 / (2 * o.gravity) / o.tile
     long = o.run * 2 * o.jump / o.gravity / o.tile
     print(f"{world.width} x {world.height} tiles. A perfect jump goes {high:.1f} tiles up, and {long:.1f} across on flat ground.")
     lost = [(name, at) for name in (o.goal, o.want) for at in where[name] if at not in seen]
     for name, (x, y) in lost:
         print(f"nobody can reach the {name} in column {x}, row {y} (from 0)")
+    stuck = no_way_out(world, goes, where[o.goal]) if where[o.goal] and not any(name == o.goal for name, _ in lost) else []
+    for x, y in stuck[:8]:
+        print(f"from column {x}, row {y} the {o.goal} cannot be reached any more: a way out, or something that kills")
+    if len(stuck) > 8:
+        print(f"and from {len(stuck) - 8} places more")
     if not where[o.goal]:
         print(f"it has no goal, {o.goal}: is it an arena?")
-    print(f"{'BAD' if lost else 'ok '} {sum(len(where[c]) for c in (o.goal, o.want)) - len(lost)} of {sum(len(where[c]) for c in (o.goal, o.want))} can be reached")
-    return bool(lost)
+    print(f"{'BAD' if lost or stuck else 'ok '} {sum(len(where[c]) for c in (o.goal, o.want)) - len(lost)} of {sum(len(where[c]) for c in (o.goal, o.want))} can be reached")
+    return bool(lost or stuck)
 
 
 if __name__ == "__main__":

@@ -12,6 +12,28 @@
 #define GRAY 8.0
 #define WAVE 9.0
 
+// how much of the texture goes by while crossing all of the image, in one direction: what changes more from a pixel to the next says it best
+float crossed(float u_x, float u_y, float at_x, float at_y) {
+    return abs(at_x) > abs(at_y) ? u_x / at_x : u_y / (abs(at_y) > 0.0 ? at_y : 1.0);
+}
+
+// Where to read a drawing whose pixels are seen as squares. They are all equally wide at any size: if one ends in the middle of a pixel of the
+// screen, that one is a mixture of both. Without this, some would be 4 wide and others 5. And never out of its part of the texture.
+vec2 squared(vec2 p, vec2 at) {
+    if (rest.z < 0.5) {
+        return p;
+    }
+    vec2 right = dFdx(p), down = dFdy(p), at_right = dFdx(at), at_down = dFdy(at);
+    vec2 wide = (abs(right) + abs(down)) * rest.zw, all = vec2(crossed(right.x, down.x, at_right.x, at_down.x), crossed(right.y, down.y, at_right.y, at_down.y));
+    vec2 from = p - at * all, low = min(from, from + all) * rest.zw + 0.5, high = max(from, from + all) * rest.zw - 0.5;
+    vec2 place = p * rest.zw, seam = floor(place + 0.5);
+    place = seam + clamp((place - seam) / max(wide, vec2(0.00001, 0.00001)), vec2(-0.5, -0.5), vec2(0.5, 0.5));
+    return clamp(place, low, max(high, low)) / rest.zw;
+}
+
+// the same for the effects that look around: the middle of the pixel in which it is
+vec2 whole(vec2 p) { return rest.z < 0.5 ? p : (floor(p * rest.zw) + 0.5) / rest.zw; }
+
 bool is(float effect) { return abs(how.x - effect) < 0.5; }
 
 // a number from 0 to 1 that looks like chance, always the same for the same place
@@ -51,7 +73,7 @@ float edge(vec2 at, vec2 pixel) {
 }
 
 // how much the image covers at a place, and nothing outside of it
-float covers(vec2 at, vec2 pixel) { return image_near(mix(part.xy, part.zw, at)).a * edge(at, pixel); }
+float covers(vec2 at, vec2 pixel) { return image_near(whole(mix(part.xy, part.zw, at))).a * edge(at, pixel); }
 
 // light or a line that follows the shape of the image: it looks around for it, in circles
 vec4 around(vec2 at, vec2 pixel, vec4 image) {
@@ -142,7 +164,7 @@ vec3 painted(vec3 c, vec2 at) {
 // the image at a place, from 0, 0 to 1, 1; out of it there is nothing. Its colours come multiplied by how much they cover
 vec4 picture(vec2 at) {
     vec2 inside = step(vec2(0.0, 0.0), at) * step(at, vec2(1.0, 1.0));
-    return image_near(mix(part.xy, part.zw, clamp(at, 0.0, 1.0))) * inside.x * inside.y;
+    return image_near(whole(mix(part.xy, part.zw, clamp(at, 0.0, 1.0)))) * inside.x * inside.y;
 }
 #include "own_effects.h"
 #endif
@@ -152,13 +174,14 @@ vec4 with_effect(vec2 in_texture, vec2 at, vec2 pixel) {
 #ifdef OWN
     return own_effect(int(how.x - 99.5), at) * edge(at, pixel);
 #else
+    vec2 place = squared(in_texture, at);
     if (is(WAVE)) {
         float t = how.z * 3.0 + how.w * 6.0;
         at.y += sin(at.x * 6.0 + t) * 0.045 * how.y * at.x;
         at.x += sin(at.y * 5.0 + t * 0.8) * 0.012 * how.y;
-        in_texture = mix(part.xy, part.zw, at);
+        place = whole(mix(part.xy, part.zw, at));
     }
-    vec4 image = image_at(in_texture) * edge(at, pixel);
+    vec4 image = image_at(place) * edge(at, pixel);
     vec4 result = image;
     if (is(GLOW) || is(OUTLINE)) {
         result = around(at, pixel, image);

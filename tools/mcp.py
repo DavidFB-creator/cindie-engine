@@ -42,8 +42,9 @@ Maps are told to the game in Game.on_change.
 6. When something works, save_test turns what you have just played into a test, and run_tests plays all of them again: do it after each \
 change, and you will know at once if you have broken something.
 7. There is a skill for each part of the work, with what makes a game good and scripts that help: read_docs with make-game before starting \
-one, which begins by planning it with plan-game, and then genres, art-direction, pixel-art, game-ui, level-design, game-feel, sound, online, physics, space, economy, playtest or \
-clean-code when you get there.
+one, which begins by planning it with plan-game, and then genres, art-direction, pixel-art, animation, game-ui, writing, level-design, \
+generation, enemies, camera, teaching, game-feel, sound, online, physics, space, economy, accessibility, playtest, clean-code or releasing \
+when you get there.
 8. When you want the opinion of a person, start with shown: true opens a window for them. Tell them what to look at.
 
 The screen is always 1280 x 720, with y downwards. A step is a sixtieth of a second."""
@@ -123,6 +124,7 @@ class Game:
 game = None
 job = None  # what is being built
 packing = None  # what is being packaged
+built = {}  # of each game, whether the last time it was built with debug
 
 
 def the_game():
@@ -308,6 +310,8 @@ def build(folder, debug=False):
     if not job.over.wait(PATIENCE_S):
         return [f"It is still being built, and that is fine: {job.far()}. Call build again to go on waiting."]
     code, lines, job = job.code, job.lines, None
+    if not code:
+        built[folder] = debug
     told = [i for i, l in enumerate(lines) if re.search(r"\b(error|warning|undefined reference)\b", l) and "header save" not in l]
     kept = sorted({k for i in told for k in range(i, min(i + 3, len(lines)))})
     says = "\n".join(lines[k] for k in kept)[:8000]
@@ -317,9 +321,11 @@ def build(folder, debug=False):
     return ["It is built." + (f" But look at this:\n{says}" if says else " Next: start.") + plan_of(folder)]
 
 
-def start(folder, shown=False, debug=False, size="1280x720", which=None):
+def start(folder, shown=False, debug=None, size="1280x720", which=None):
     global game
     folder = folder_of(folder)
+    if debug is None:  # the last one that was built, whichever it is
+        debug = folder in built and built[folder]
     if job and job.name == build_folder(folder, debug):
         raise Wrong(f"it is still being built: {job.far()}. Call build until it ends")
     if not re.fullmatch(r"\d{3,4}x\d{3,4}", size):
@@ -431,9 +437,11 @@ def play(do=(), see=True, film=0):
     return now[:1] + on_the_way + now[1:]
 
 
-def change(values=None, see=True):
-    notes = []
-    for name, value in (values or {}).items():
+def change(values=None, see=True, **bare):
+    notes, values = [], {**(values or {}), **bare}  # small models often forget to put them inside of values
+    if not values:
+        raise Wrong('change needs which values: {"values": {"hero.x": 100}}')
+    for name, value in values.items():
         value = str(value).lower() if isinstance(value, bool) else value
         notes += the_game().order(f"set {name} {value}")["notes"]
         game.done.append({"set": name, "to": value})
@@ -535,8 +543,11 @@ def stop():
 
 def read_docs(about="guide"):
     about = re.sub(r"^(the )?(skill|header|page)s? +|\.h$", "", about.strip())
-    pages = {"guide": "docs/guide.md", "rules": "AGENTS.md", "readme": "README.md", "blank": "examples/blank/main.c", "example": "examples/hello/main.c", "ghost": "examples/ghost/main.c", "platforms": "examples/caves/main.c", "neon": "examples/neon/main.c", "cards": "examples/cards/main.c", "tag": "examples/tag/main.c", "menus": "examples/menus/main.c", "floe": "examples/floe/main.c", "museum": "examples/museum/main.c", "moving": "examples/moving/main.c", "bay": "examples/bay/main.c", "interface": "examples/interface/main.c", "input": "src/draw/ui.h"}
+    pages = {"guide": "docs/guide.md", "rules": "AGENTS.md", "readme": "README.md", "blank": "examples/blank/main.c", "example": "examples/hello/main.c", "ghost": "examples/ghost/main.c", "platforms": "examples/caves/main.c", "neon": "examples/neon/main.c", "cards": "examples/cards/main.c", "tag": "examples/tag/main.c", "menus": "examples/menus/main.c", "floe": "examples/floe/main.c", "museum": "examples/museum/main.c", "moving": "examples/moving/main.c", "bay": "examples/bay/main.c", "interface": "examples/interface/main.c"}
     skills = {p.parent.name: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "skills").glob("*/SKILL.md"))}
+    if about == "input":  # it is in two places: what has been pressed, and where one wants to go
+        first = "To move somebody: input_move(), in base/window.h. What has just been pressed is in input, in draw/ui.h. Both come here. More things to do, that the player can change: read_docs controls."
+        return ["\n\n".join([first, *((ENGINE / path).read_text(encoding="utf-8") for path in ("src/base/window.h", "src/draw/ui.h"))])]
     if about in skills:
         path = ENGINE / skills[about]
         header = f" The functions of its module, one by one, are in read_docs {about}/{about}.h." if (ENGINE / f"modules/{about}/{about}.h").exists() else ""
@@ -568,14 +579,14 @@ TOOLS = {
     "new_game": (new_game, "Starts a new game in a folder that does not exist or is empty. It is ready to be built with build, and has no style on purpose: decide yours first, with the skill art-direction. letters is smooth or pixel, to go with it.", {"folder": FOLDER, "name": {**TEXT, "description": "What it is called for now. Have the idea first, and not from its name: it can be changed later in main.c and in PLAN.md"}, "letters": {**TEXT, "enum": ["smooth", "pixel"]}}, ["folder", "name", "letters"]),
     "build": (build, "Builds a game, and says what is wrong with its file and its line. The first time it takes a few minutes, because it also builds SDL: if it has not ended, it says how it goes, and you call it again.", {"folder": FOLDER, "debug": {**YES_NO, "description": "With what a debugger needs"}}, ["folder"]),
     "start": (start, "Opens a game that is built, and answers with what is seen. Without a window, time only goes by with play. With shown, a window opens for a person and time goes by on its own.", {"folder": FOLDER, "shown": YES_NO, "debug": YES_NO, "size": {**TEXT, "description": "1280x720 if it is not said"}, "which": {**TEXT, "description": "Its name, if the folder makes several programs"}}, ["folder"]),
-    "play": (play, 'Does things, one after the other, and answers with what is seen after them: the buttons, the texts, the values that the game shows, the picture, and what is wrong in it: texts that are cut, one over another, or that cannot be read. Each one is a text: "wait 1.5" (seconds), "step 1" (a sixtieth of a second), "press Play" (a button, by what it says or by its id), "click 640 360", "move 640 360" (the mouse), "grab 640 360" (presses the mouse there and holds it until "let go", to carry things with move), "ok" (as if it were held, until "let go"), "control run" (one of the "controls" of the game, also held, until "let go run"), "back", "pause", "left", "right", "up", "down" (one step, for menus), "hold right" or "hold 1 0" (the stick or the arrows, for moving somebody, until "hold nothing"), "use playstation" (draws the buttons as if that were in the hands: keyboard, xbox, playstation, nintendo, gamepad or fingers), "type Ana" (in the field that is selected; "erase" takes a letter back), "do next_level" (an action of the game), and "until hero.x > 500 20" (goes on until a value is like that, 20 seconds at most). To see how something moves, film gives some pictures of the way there, in order; the last one is always how it is now.', {"do": {"type": "array", "items": TEXT}, "see": SEE, "film": {"type": "integer", "minimum": 0, "maximum": 8}}, ["do"]),
+    "play": (play, 'Does things, one after the other, and answers with what is seen after them: the buttons, the texts, the values that the game shows, the picture, and what is wrong in it: texts that are cut, one over another, or that cannot be read. Each one is a text: "wait 1.5" (seconds), "step 1" (a sixtieth of a second), "press Play" (a button, by what it says or by its id), "click 640 360", "move 640 360" (the mouse), "grab 640 360" (presses the mouse there and holds it until "let go", to carry things with move), "ok" (as if it were held, until "let go"), "control run" (one of the "controls" of the game, also held, until "let go run"), "back", "pause", "left", "right", "up", "down" (one step, for menus), "hold right" or "hold 1 0" (the stick or the arrows, for moving somebody, until "hold nothing"; time goes by with the wait or the step that comes after), "use playstation" (draws the buttons as if that were in the hands: keyboard, xbox, playstation, nintendo, gamepad or fingers), "type Ana" (in the field that is selected; "erase" takes a letter back), "do next_level" (an action of the game), and "until hero.x > 500 20" (goes on until a value is like that, 20 seconds at most). To see how something moves, film gives some pictures of the way there, in order; the last one is always how it is now.', {"do": {"type": "array", "items": TEXT}, "see": SEE, "film": {"type": "integer", "minimum": 0, "maximum": 8}}, ["do"]),
     "change": (change, "Changes values that the game shows with door_number(), door_whole() or door_flag(): put anybody anywhere, give lives, open doors. play and start say which ones there are.", {"values": {"type": "object", "additionalProperties": {"type": ["number", "boolean"]}}, "see": SEE}, ["values"]),
-    "listen": (listen, "What has been heard since the last time, up to two minutes: how loud it is, when things start, and the sound of the last 10 seconds. Only without a window.", {}, []),
+    "listen": (listen, "What has been heard since the last time, up to two minutes: how high its peaks are, when things start, to a tenth of a second, and the sound of the last 10 seconds. Only without a window.", {}, []),
     "save_test": (save_test, "Turns all that has been done since start into a test, with the texts, the buttons and the values that there are now. It goes in the folder tests of the game.", {"name": TEXT}, ["name"]),
     "run_tests": (run_tests, "Plays all the tests of a game again, and says what is not as it was. Do it after each change.", {"folder": FOLDER}, ["folder"]),
     "stop": (stop, "Closes the game.", {}, []),
     "package": (package, "Leaves a game ready to be given to anybody, in its folder dist: a .zip on Windows, a .tar.gz on Linux or an .app in a .zip on a Mac, with only what is needed to play and the notices of its licences. Then it opens it in a clean folder, to see that it works. It takes a few minutes. With android, it leaves an .apk instead, and with phone, it also installs it and opens it in the one that is plugged in; both need Android Studio. With iphone, only on a Mac, it leaves an .ipa that has to be signed by whoever has an account of Apple. With github, it builds nothing: it writes the instructions for GitHub to build it for the three systems each time that a version is tagged. Giving it to anybody, or uploading it, is for whoever you work with to decide.", {"folder": FOLDER, "github": {**YES_NO, "description": "Only the instructions for GitHub"}, "android": YES_NO, "phone": YES_NO, "iphone": YES_NO}, ["folder"]),
-    "read_docs": (read_docs, "The documentation: guide, rules, readme, example (the smallest game), whole games to learn from (ghost, platforms, neon, cards, interface, menus, tag, floe, museum, moving, bay), a skill (make-game, plan-game, genres, art-direction, pixel-art, game-ui, level-design, game-feel, sound, online, physics, space, economy, playtest, clean-code), a page of a skill (genres/hordes), the name of a header, such as gfx, images, audio, ui or door, the name of a function or a type, such as draw_rect or ImageStyle, or any word to look for it.", {"about": TEXT}, []),
+    "read_docs": (read_docs, "The documentation: guide, rules, readme, example (the smallest game), whole games to learn from (ghost, platforms, neon, cards, interface, menus, tag, floe, museum, moving, bay), a skill (make-game, plan-game, genres, art-direction, pixel-art, animation, game-ui, writing, level-design, generation, enemies, camera, teaching, game-feel, sound, online, physics, space, economy, accessibility, playtest, clean-code, releasing), a page of a skill (genres/hordes), the name of a header, such as gfx, images, audio, ui or door, the name of a function or a type, such as draw_rect or ImageStyle, or any word to look for it.", {"about": TEXT}, []),
 }  # fmt: skip
 ONLY_READS = {"listen", "read_docs"}
 
@@ -585,6 +596,8 @@ def call(name, args):
         raise Wrong(f"there is no tool called {name}")
     function, _, takes, needs = TOOLS[name]
     unknown, missing = set(args) - set(takes), [n for n in needs if n not in args]
+    if name == "change" and unknown:
+        unknown, missing = set(), []
     if unknown or missing:
         raise Wrong(f"{name} takes {', '.join(takes) or 'nothing'}" + (f", and {', '.join(missing)} is missing" if missing else ""))
     out = function(**args)

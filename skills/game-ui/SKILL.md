@@ -45,8 +45,9 @@ It is not beside the game: it is the first thing that is seen, and what is touch
 - The same button always does the same. `input.back` always goes back, from everywhere.
 - What is selected is seen from the sofa: another colour is not enough. `ui_style.focus` does it.
 - When a screen opens, something is already selected: `ui_select()`. When it closes, it goes back to where it was.
-- What cannot be done is seen, and says why. It does not disappear.
-- What cannot be undone is asked about, and the answer that is selected is "no".
+- What cannot be done yet is seen, and says why. The only thing that is not there is going on with a game, on the first screen, when there is none.
+- **Undoing is better than asking.** What is asked every time is answered without reading. Ask only for what cannot be brought back and is done now and then; for selling, moving or throwing away, a button to undo it.
+- When you ask, the answers say what they do, "Delete it" and "Keep it", and the one that is selected is the one that loses nothing.
 - The names of the buttons are what will happen: "Delete the game", and not "OK".
 
 ## How it moves
@@ -57,7 +58,7 @@ It is not beside the game: it is the first thing that is seen, and what is touch
 | something comes in | 0.2 to 0.3 | `EASE_OUT` |
 | something goes out | 0.12 to 0.2, faster than it came in | `EASE_IN` |
 | several things come in | each one some 0.05 after the last: `motion_turn()` | |
-| from one screen to another | 0.65 in all, and nothing can be pressed while it covers: `transition_busy()` | |
+| from one screen to another | 0.4 in all between menus, and 0.65 to go in to play. Nothing can be pressed while it covers: `transition_busy()` | |
 | a prize | up to 1, and it can be skipped | `EASE_BACK`, `EASE_SPRING` |
 
 ```c
@@ -79,10 +80,13 @@ for (int i = 0; i < 3; i++) {
 
 ## It can be read
 
-- `ui_style.size` of 22 is good; 18 is the least on a computer, and 26 on a television or a phone. Titles, twice as big as the rest.
+- `ui_style.size` of 22 is good; 18 is the least on a computer, 26 on a television, and 32 on a phone for what is read, with 26 for the rest. Titles, twice as big as the rest.
 - `color_contrast()` of 4.5 at least between letters and what is behind them, and 3 if they are big.
 - Two sizes of letters and two weights on each screen. Not five.
-- Texts in another language are a third longer: leave them room, and try them all.
+- **In another language, a button can need three times as much**, and a paragraph, a third more: leave them room, and try them all.
+- **Letters that the player can make bigger**, 1, 1.25 or 1.5 times, which multiply `ui_style.size`. It is what leaves out the most people when it is missing. See `accessibility`.
+- Long texts: 80 letters in each line at most, to one side and not in the middle, and never whole sentences in capitals.
+- The letter inside a drawn button is a letter too: if it is smaller than the least, draw the button bigger.
 - Everything is lined up with something, and the gaps are always 8, 16, 24 or 40.
 
 ## Any screen
@@ -94,6 +98,8 @@ Read `references/screens.md` before deciding where things go. The short version:
 `1280x720`, `1280x800` (handheld consoles), `1000x700`, `2560x1080` and, if `.tall` is true, `540x960`.
 
 ## Little text
+
+This is the short version. For names, dialogues, errors and translations, `writing`.
 
 - Take away half of the words, and then half again. Buttons have one or two.
 - The buttons are drawn, not written: `"{across}   {ok}"`.

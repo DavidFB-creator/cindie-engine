@@ -16,6 +16,9 @@ typedef struct {
 void camera_jump(Camera *camera, float x, float y); ///< looks at a place at once, within its limits
 /**
  * @brief Goes after something, softly: once per picture.
+ *
+ * It stays behind by the speed of what it follows divided by `quick`: at 330 a second and with 5, 66 units. To look ahead for real, give it that as well:
+ * `hero.x + ahead + speed_x / quick`.
  * @param camera which one
  * @param x where it has to look
  * @param y the same, downwards

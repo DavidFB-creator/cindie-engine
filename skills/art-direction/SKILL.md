@@ -37,7 +37,7 @@ A drawing in code is a function that draws around 0, 0. Then it can be moved, tu
 ```c
 static void frog(float squash) { // squash: from -1, stretched, to 1, flat
     transform_push();
-    transform_scale(1 + .25f * squash, 1 - .25f * squash);
+    transform_scale(1 / (1 - .25f * squash), 1 - .25f * squash); // what it loses one way, it gains the other
     draw_ellipse(0, -18, 26, 20, color_hex(0x5FA84E));
     for (int k = -1; k <= 1; k += 2) {
         draw_circle(13 * (float)k, -36, 9, color_hex(0x5FA84E));
@@ -58,9 +58,12 @@ Take them from **a thing that exists** and has to do with your game, and say whi
 
 - Start from what is behind. Dark behind and light in front, or the other way round, but **the same in the whole game**.
 - What is played has more colour than what is behind. If everything shouts, nothing is heard.
-- Shadows are not grey: they are the same colour, darker and a bit bluer. `color_mix(color, night, .35f)`.
-- Good and bad are not told apart only by red and green: one man in twelve does not see it. They also have another shape.
-- `color_contrast(letters, behind)` has to be 4.5 at least.
+- Shadows are not grey: they are the same colour, darker, and turned a bit towards the one of the place: bluer by day, and something else under a green lamp. `color_mix(color, night, .35f)`.
+- Good and bad are not told apart only by red and green: one man in twelve does not see it well. They also have another shape.
+- `color_contrast(letters, behind)` has to be 4.5 at least, and 3 if they are big. **Measure also the player, what is good and what is bad**, over the lightest and the darkest thing that can be behind them: 3 at least, or a line around that gives it. It can be done before drawing anything.
+- **Who shouts most.** Put in order, from 1 to 5, what the player has to notice, by how much it hurts, and whether it can still be avoided. Each step has less light, less colour and less size than the one before.
+- **What is drawn is what hits**, or a bit more. In a still picture of a shot, it is seen where it goes.
+- An explosion is at its brightest at once, in the first quarter of its life, and then it goes out. If it grows slowly, it looks soft.
 
 ## So that it does not look poor
 
@@ -92,3 +95,5 @@ Give it **one thing that only somebody would have put there**: the ghost that ya
 ## Look at it
 
 Put a picture of your game beside those of the examples. If somebody could think that they are the same game with another skin, change point 2 or 5. Then look at it very small: what is seen first has to be the player.
+
+And put one small picture of each place and each screen in a row. If two are the same, or one is from another game, it is seen at once.

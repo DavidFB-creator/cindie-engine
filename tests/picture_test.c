@@ -16,6 +16,11 @@
 #define WIDEST 4.f
 
 static Image image; ///< the one that goes away
+static Image stripes; ///< white and black, a pixel each, as pixel art
+/** How big each of its pixels is seen: on this screen they are not whole. */
+#define STRIPE 3.3f
+/** How many there are. */
+#define STRIPES 32
 
 /** @brief An image of only one colour. */
 static Image plain(int side, Uint8 light) {
@@ -29,6 +34,12 @@ static Image plain(int side, Uint8 light) {
 /** @brief The first image. */
 static void start(void) {
     image = plain(64, 255);
+    Uint8 rows[STRIPES * 4];
+    for (int i = 0; i < STRIPES; i++) {
+        SDL_memset(rows + i * 4, i % 2 ? 0 : 255, 3);
+        rows[i * 4 + 3] = 255;
+    }
+    stripes = image_from_pixels(rows, STRIPES, 1, true);
 }
 
 /** @brief Where one of the circles is. */
@@ -41,6 +52,7 @@ static Vec2 place(int i) {
 static void frame(void) {
     draw_sharp_rect(view_area.x, view_area.y, view_area.w, view_area.h, color_hex(0x000000));
     image_draw(image, (Rect){20, 20, 100, 100});
+    image_draw(stripes, (Rect){300, 20, STRIPES * STRIPE, 40});
     image_free(&image);
     Image dark = plain(64, 40);
     void *more[64];
@@ -96,6 +108,17 @@ static void look(void) {
             }
         }
     }
+    float most = 0, least = 1e9f;
+    for (int i = 2; i < STRIPES - 2; i += 2) { // how much light each of the white ones has in all
+        float from = SDL_roundf((300 - view_area.x) * unit) + (float)i * STRIPE * unit, sum = 0;
+        for (float x = from - STRIPE * unit / 2; x < from + STRIPE * unit * 1.5f; x++) {
+            sum += (float)light_at(light, width, x, 40 * unit);
+        }
+        most = SDL_max(most, sum);
+        least = SDL_min(least, sum);
+    }
+    check(least > 0 && most / least < 1.03f,
+        "the pixels of a drawing are all equally wide, though they do not fit in those of the screen");
     check(!lost, "each small circle is in its place");
     check(!outside, "and none of them grows spikes, though it is far from the corner");
     check(light_at(light, width, (70 - view_area.x) * unit, 70 * unit) > 200 &&

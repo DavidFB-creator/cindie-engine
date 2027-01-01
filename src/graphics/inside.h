@@ -56,7 +56,8 @@ typedef struct {
     float size[2]; ///< its width and its height, in design units
     float tilt[2]; ///< how it is tilted
     float is_image; ///< 0 for shapes and letters, 1 for images
-    float unused[3]; ///< to complete the group
+    float around; ///< how far GLOW and OUTLINE go, in design units
+    float pixels[2]; ///< how many its texture has, if they are seen as squares; if not, 0
 } Look;
 
 /** @brief How what is drawn joins what was there: it covers it, gives it light, or darkens it as a glass with its colour. */
@@ -65,7 +66,6 @@ typedef enum { JOIN_COVER, JOIN_ADD, JOIN_MULTIPLY, JOIN_COUNT, JOIN_REPLACE } J
 /** @brief All that has to be the same in a batch. */
 typedef struct {
     SDL_GPUTexture *texture; ///< what it is painted with
-    bool pixelated; ///< its pixels are seen as squares
     Join join; ///< how it joins what was there
     SDL_Rect clip; ///< what can be seen of it, in pixels
     Look look; ///< its effect
@@ -117,7 +117,7 @@ enum { ON_WINDOW, ON_OWN, ON_LIGHT, ON_COUNT };
 /** To draw on one of those, with the effects of the engine or with those of the game. */
 SDL_GPUGraphicsPipeline *pipeline_for(int on, Join join, bool own_effect);
 SDL_GPUGraphicsPipeline *pipeline_screen(int on, bool add); ///< the same for the effects of the screen
-SDL_GPUSampler *sampler_for(bool pixelated); ///< how a texture is read
+SDL_GPUSampler *sampler_smooth(void); ///< how all the textures are read
 /** Creates a texture that can be drawn on and then read, without anything in it. */
 SDL_GPUTexture *texture_to_draw_on(SDL_GPUTextureFormat format, int width, int height);
 

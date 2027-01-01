@@ -38,7 +38,7 @@ ui_name(B_PLAY, text_get("play"));                // what it says, for whoever d
 - **What is selected is told apart with three things at once**: its place or its size, its colour, and something that goes to it (a cabin, a mark, an arrow).
 - The areas do not turn: when what is drawn is tilted, make them a bit bigger, and with a gap between them.
 - The arrows go to what is nearest that way. In a slope or in a circle, try all four from each one.
-- The first one is what nearly everybody wants: go on, if there is a game to go on with; if not, a new one. What cannot be done is not there.
+- The first one is what nearly everybody wants: go on, if there is a game to go on with; if not, a new one. "Go on" is not there if there is nothing to go on with; anything else that is closed is seen, and says why.
 - Four choices, five at most. The rest goes inside another one.
 - It comes in within half a second, and can already be pressed.
 - "Press any key" is one more screen between them and the game. Leave it out.

@@ -3,6 +3,9 @@
  * @brief Chance that can be repeated: with the same seed, everything comes out the same. No drawing and no sound,
  *   so that the rules of a
  * game can be tested on their own.
+ *
+ * For several things that have nothing to do with one another, such as the map and the prizes, a seed for each: `map = seed + 1; prizes = seed + 2;`. With
+ * the same one, they would go in pairs, and who sees the map would know the prizes.
  */
 #pragma once
 #include <stdbool.h>
@@ -15,7 +18,11 @@
  */
 static inline int chance_index(unsigned *seed, int n) {
     *seed = *seed * 1664525u + 1013904223u;
-    return n > 0 ? (int)((*seed >> 8) % (unsigned)n) : 0; // with nothing to choose from, the first
+    unsigned mixed = *seed; // without this, two seeds that are near, such as 1 and 2, would give nearly the same
+    mixed = (mixed ^ (mixed >> 16)) * 0x85EBCA6Bu;
+    mixed = (mixed ^ (mixed >> 13)) * 0xC2B2AE35u;
+    mixed ^= mixed >> 16;
+    return n > 0 ? (int)(mixed % (unsigned)n) : 0; // with nothing to choose from, the first
 }
 
 /**

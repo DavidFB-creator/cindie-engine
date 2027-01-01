@@ -21,6 +21,8 @@
 
 /** How big a pixel of the drawings is. */
 #define PIXEL 3.f
+/** How quickly the camera goes after the hero. */
+#define QUICK 5.f
 /** How big a tile is. */
 #define TILE (16 * PIXEL)
 /** How fast the hero runs, in units a second. */
@@ -132,6 +134,7 @@ static void begin(void) {
     tiles_next(&map, 'P', &column, &row);
     tiles_set(&map, column, row, ' ');
     hero = body_at(column, row, 27, 39);
+    hero.slips = 16;
     start_at = (Vec2){hero.x, hero.y};
     camera.limits = (Rect){0, 0, (float)map.width * TILE, (float)map.height * TILE};
     camera_jump(&camera, hero.x, hero.y - LOOK_UP);
@@ -374,7 +377,9 @@ static void frame(void) {
     sprite_update(&flag_look, dt);
     particles_update(dt);
     confetti_update(dt);
-    camera_follow(&camera, hero.x + hero.w / 2 + (hero_left ? -90 : 90), hero.y - LOOK_UP, 5, dt);
+    // what it stays behind is added, or looking ahead would be seen only when standing still
+    camera_follow(&camera, hero.x + hero.w / 2 + (hero_left ? -90 : 90) + hero.speed_x / QUICK,
+        hero.y - LOOK_UP + SDL_max(hero.speed_y - 600, 0) / QUICK, QUICK, dt);
     screen_effects.shake = SDL_max(screen_effects.shake - dt * 40, 0);
     draw_far();
     draw_world();

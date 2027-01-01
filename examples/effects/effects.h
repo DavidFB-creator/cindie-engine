@@ -22,8 +22,11 @@ vec4 signal(vec2 at) {
 }
 
 vec4 own_effect(int which, vec2 at) {
+    vec4 c = vec4(0.0, 0.0, 0.0, 0.0);
     if (which == 0) {
-        return water(at);
+        c = water(at);
+    } else {
+        c = signal(at);
     }
-    return signal(at);
+    return c;
 }

@@ -11,9 +11,11 @@ license: MIT
 ## The way
 
 1. Copy `scripts/pixels.py` to `art/` in the game, and write `art/draw.py` beside it. The drawings are made again whenever you want, and changes can be seen in Git.
-2. Decide the size of a pixel once: drawings of 16 x 16 seen three times as big, for tiles of 48. **Never mix two sizes** on the same screen.
+2. Decide the size of a pixel once, and **never mix two sizes** on the same screen:
+   - **4 units** is the sharpest: it falls exactly on the pixels of all the usual screens, 720, 1080, 1440 and 2160 lines. The screen is then 320 x 180, as in *Celeste*. Tiles of 16 are 64 units, and those of 10 are 40, which fit exactly: 32 x 18.
+   - **3 units**, as in `caves`, gives tiles of 48. At 1080 lines each one is 4.5 pixels; the engine shares the one in the middle between both, so that all are equally wide, and it is a bit less sharp.
 3. Draw the shape first, in one colour. If it cannot be told what it is without details, details will not help.
-4. `preview([...]).save("look.png")`, and **look at it** before going on: big over light and dark, and below as it will be seen in the game. Ask yourself what it is, looking only at the small ones. If you doubt, the player will too: change the shape, not the details.
+4. `preview([...]).save("look.png")`, and **look at it** before going on: big over light and dark, and below as it will be seen in the game, turned round, and without its colours. Turned round, bad proportions are seen; without colours, whether light and shadow are understood. Ask yourself what it is, looking only at the small ones. If you doubt, the player will too: change the shape, not the details.
 
 ```python
 from pixels import *
@@ -47,7 +49,10 @@ sheet([[slime(0), slime(1)]], 16).save("assets/art/sheet.png")
 - **It is told by its outline.** What flies has its wings open and the same on both sides; what falls burning is a ball with its tail behind; what is taken is round. Nobody looks at a small drawing for more than a moment.
 - **Big heads, few details.** In 16 pixels, two eyes of 1 x 3 are a face. A mouth of one pixel is already a mood.
 - **What kills is sharp and light; what is good is round and warm.**
-- No pixels on their own, except for sparks. No line that is two pixels thick in one place and one in another.
+- **Nothing that sticks out is one pixel wide.** Arms, legs, tails and branches, two at least, or they look weak and cannot be lit.
+- **Colours of your own:** in each tone, turn the hue a bit, 20 degrees at most, warmer towards the light. The fullest one is in the middle. Two tones that are nearly the same are one.
+- In a curve, the pieces grow or shrink in order: 1, 2, 3, 5, and not 1, 3, 2, 5.
+- No pixels on their own, except for sparks and faces. No line that is two pixels thick in one place and one in another.
 
 ## What is behind
 
@@ -67,7 +72,10 @@ To check it, look at a picture of the game with your eyes half closed, or made t
 | standing | 2, one of them a pixel higher | 2 |
 | running | 4: apart, together, apart the other way, together; when together, the body is a pixel higher | 12 |
 | going up, falling | 1 each | |
+| a blow | 3: prepared, a smear, and the end | 0.05 s, 0.05 s, and the end held for 0.1 to 0.3 s |
 | a coin that turns | 4, with its width 10, 8, 4 and 8 | 9 |
+
+**Feet do not slide if the drawing changes with the distance**, and not with time: `frame = (int)(walked / 27) % 4`, with a drawing for each 20 to 30 units in a hero of 48. Running at 330, that is the 12 a second of the table; at any other speed, it is not. Look at it with `film`: the foot that is down stays where it is. More about this, in `animation`.
 
 All the drawings of a sheet have the same size, and the feet are always in the last row: `sprite_draw()` stands them on the floor.
 

@@ -6,7 +6,7 @@ license: MIT
 
 # Plan it before making it
 
-A plan does not make a game fun. It keeps you from spending all the time on one that is not, and from leaving it half made. In [a test of 2026](https://arxiv.org/abs/2610.26098), agents were asked for 50 games, many times over: nearly all of them opened, and only 16 in 100 could be played to their ending. What helped the most was checking what had been asked for, one thing after another, by playing.
+A plan does not make a game fun. It keeps you from spending all the time on one that is not, and from leaving it half made. In [a test of 2026](https://arxiv.org/abs/2610.26098), agents were asked for 50 games, many times over: nearly all of them opened, only 16 in 100 could be played to their ending, and 4 in 100 had everything right. What helped the most was checking what had been asked for, one thing after another, by playing.
 
 **How much to plan:** for a small game, the page and little more, in ten minutes. For a big one, all of this. Never more than two pages: what is written about a game that nobody has played is nearly always wrong.
 
@@ -23,7 +23,7 @@ The one that you choose needs:
 
 ## 2. The biggest doubt, first
 
-Every idea has a question that can bring it down: is it fun to steer only with the wind? are the hits understood with four people? Write it. Then make **a toy** with squares that only answers that, with `new_game`, `build` and `play`, in less than a tenth of the time that you have.
+Every idea has a question that can bring it down: is it fun to steer only with the wind? are the hits understood with four people? Write it. Then make **a toy** with squares that only answers that, with `new_game`, `build` and `play`, in less than a tenth of the time that you have: a few hours for a person, and one sitting for you. Students who made more than [50 games in a term](https://www.gamedeveloper.com/disciplines/how-to-prototype-a-game-in-under-7-days) found that more time did not give better ones, and that the same toy felt better with one sound and one bounce. Give it those before saying no.
 
 - Decide **before** how you will know: "with the simple bot it lasts from 20 to 60 seconds", "in a minute I have had to choose ten times".
 - It works: go on, and keep the numbers that came out.
@@ -38,8 +38,8 @@ You cannot feel whether it is fun, and it is honest to say so. You can count: ho
 What costs the most to get right:
 - **What there is, with numbers.** "Enemies" is not a plan; "3 enemies: one follows, one shoots, one blocks the way" is. Each one asks the player for something different, or it is left out.
 - **Three lists:** what it must have, what would be nice, and **what it will not have**. The third one is what makes games get finished.
-- **How it grows.** What is new in each part, and what gets harder. If nothing new comes after the second minute, it is a toy and not a game.
-- **What is boring to make:** title, pause, options, losing, starting again, saving. It is a third of the work, and it is always forgotten.
+- **How it grows.** What is new in each part, and what gets harder. If nothing new comes after the second minute, it is a toy and not a game. Write each challenge in one sentence, with what is wanted **and the skill used to get it**: "cross the gap by timing the jump with the platform". Two sentences with the same skill: one is left over.
+- **What is boring to make:** title, pause, options, losing, starting again, saving. It is much more work than it seems, and it is always forgotten.
 - **Done when.** Things that can be seen by playing: "losing with one life left shows how many you had caught", and not "good feedback". For each important thing, also what happens when it goes wrong.
 
 Then:
@@ -66,8 +66,12 @@ Then multiply: if that minute took an hour and the plan has ten, there are ten h
 - If it changes, change the page. A plan that lies is worse than none.
 - When one thing depends on another, try them together: that the key is taken and that the door opens can both work, and the game still not be finished.
 
+Where it fails depends on who makes it: the weakest leave things out, the next ones break the rules, and the best ones fail at what goes around them. So go over it **four times**, each one looking only for one thing: is all of it there?, do the rules hold?, does it survive starting again, pausing and closing?, is what happens seen?
+
+**Long is not slow.** If it lasts less than what was asked for, what is missing is things to do. Do not make the hero slower, nor the way longer: an agent did, and crossing its screen took half a minute.
+
 It is finished when all of **Done when** is marked and somebody has played it from the title to the end and back to the title.
 
-Where this comes from: the [method of Mark Cerny](https://www.slideshare.net/holtt/cerny-method), who asks for a first piece of final quality and a short plan before producing; [Derek Yu](https://makegames.tumblr.com/post/1136623767/finishing-a-game), on how to finish games; and [GMTK](https://gmtk.substack.com/p/how-to-find-amazing-game-ideas), on choosing ideas.
+Where this comes from: the [method of Mark Cerny](https://www.slideshare.net/holtt/cerny-method), who asks for two levels of final quality and a plan of about five pages before producing (one minute and one page are ours, for small games); [Derek Yu](https://makegames.tumblr.com/post/1136623767/finishing-a-game), on how to finish games; and [GMTK](https://gmtk.substack.com/p/how-to-find-amazing-game-ideas), on choosing ideas.
 
 Also: `genres` for the loop and the first numbers, `art-direction` for the look, and `make-game` to make it.

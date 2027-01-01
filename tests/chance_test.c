@@ -5,7 +5,25 @@
 #include "check.h"
 #include "rules/chance.h"
 
+/** @brief Two seeds that are near have nothing to do with each other: the map does not give the prizes away. */
+static void test_near_seeds(void) {
+    enum { SIDES = 10, TRIES = 20000 };
+
+    int pairs[SIDES] = {0}, most = 0, least = TRIES;
+    for (int i = 0; i < TRIES; i++) {
+        unsigned map = (unsigned)i * 7919u, prizes = map + 1;
+        pairs[(chance_index(&prizes, SIDES) - chance_index(&map, SIDES) + SIDES) % SIDES]++;
+    }
+    for (int i = 0; i < SIDES; i++) {
+        most = pairs[i] > most ? pairs[i] : most;
+        least = pairs[i] < least ? pairs[i] : least;
+    }
+    check(most < TRIES / SIDES * 12 / 10 && least > TRIES / SIDES * 8 / 10,
+        "a seed and the next one have nothing to do with each other");
+}
+
 int main(void) {
+    test_near_seeds();
     unsigned a = 7, b = 7, c = 8;
     bool same = true, other = false;
     for (int i = 0; i < 1000; i++) {
