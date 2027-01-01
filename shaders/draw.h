@@ -32,7 +32,20 @@ vec2 squared(vec2 p, vec2 at) {
     return read;
 }
 
-// the same for the effects that look around: the middle of the pixel in which it is
+// The image at a place. The texture of pixel art is read directly, without mixing its pixels, because GLOW and OUTLINE read it 64 times, and
+// without a graphics card that is what takes longest. So here, where two of them can meet, they are mixed by hand.
+vec4 image_mixed(vec2 p) {
+    vec4 c = image_at(p);
+    if (rest.z > 0.5) {
+        vec2 place = p * rest.zw - 0.5, first = floor(place), much = place - first;
+        vec2 from = (first + 0.5) / rest.zw, to = (first + 1.5) / rest.zw;
+        vec4 top = mix(image_near(from), image_near(vec2(to.x, from.y)), much.x), low = mix(image_near(vec2(from.x, to.y)), image_near(to), much.x);
+        c = mix(top, low, much.y);
+    }
+    return c;
+}
+
+// the middle of the pixel in which it is, for what moves the image: then nothing is mixed
 vec2 whole(vec2 p) { return rest.z < 0.5 ? p : (floor(p * rest.zw) + 0.5) / rest.zw; }
 
 bool is(float effect) { return abs(how.x - effect) < 0.5; }
@@ -74,7 +87,7 @@ float edge(vec2 at, vec2 pixel) {
 }
 
 // how much the image covers at a place, and nothing outside of it
-float covers(vec2 at, vec2 pixel) { return image_near(whole(mix(part.xy, part.zw, at))).a * edge(at, pixel); }
+float covers(vec2 at, vec2 pixel) { return image_near(mix(part.xy, part.zw, at)).a * edge(at, pixel); }
 
 // light or a line that follows the shape of the image: it looks around for it, in circles
 vec4 around(vec2 at, vec2 pixel, vec4 image) {
@@ -165,7 +178,7 @@ vec3 painted(vec3 c, vec2 at) {
 // the image at a place, from 0, 0 to 1, 1; out of it there is nothing. Its colours come multiplied by how much they cover
 vec4 picture(vec2 at) {
     vec2 inside = step(vec2(0.0, 0.0), at) * step(at, vec2(1.0, 1.0));
-    return image_near(whole(mix(part.xy, part.zw, clamp(at, 0.0, 1.0)))) * inside.x * inside.y;
+    return image_near(mix(part.xy, part.zw, clamp(at, 0.0, 1.0))) * inside.x * inside.y;
 }
 #include "own_effects.h"
 #endif
@@ -182,7 +195,7 @@ vec4 with_effect(vec2 in_texture, vec2 at, vec2 pixel) {
         at.x += sin(at.y * 5.0 + t * 0.8) * 0.012 * how.y;
         place = whole(mix(part.xy, part.zw, at));
     }
-    vec4 image = image_at(place) * edge(at, pixel);
+    vec4 image = image_mixed(place) * edge(at, pixel);
     vec4 result = image;
     if (is(GLOW) || is(OUTLINE)) {
         result = around(at, pixel, image);

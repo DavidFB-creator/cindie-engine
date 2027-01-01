@@ -338,6 +338,7 @@ static Vertex tilted(Vec2 from_middle, Vec2 middle, const ImageStyle *style, flo
 /** @brief What comes next is painted with an image. Whoever calls it puts the pen back. */
 static void pen_of(Image image, const float part[4], Rect area, const ImageStyle *style) {
     inside.pen.texture = image.texture;
+    inside.pen.direct = image.pixelated;
     inside.pen.join = style->light ? JOIN_ADD : style->multiply ? JOIN_MULTIPLY : JOIN_COVER;
     Look *look = &inside.pen.look;
     memset(look, 0, sizeof *look);

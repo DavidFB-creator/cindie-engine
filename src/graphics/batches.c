@@ -181,8 +181,9 @@ static void run(
         if (!before || before->join != pen->join || own != (before->look.effect >= EFFECT_OWN)) {
             SDL_BindGPUGraphicsPipeline(pass, pipeline_for(on_what, pen->join, own));
         }
-        if (!before || before->texture != pen->texture) {
-            SDL_BindGPUFragmentSamplers(pass, 0, &(SDL_GPUTextureSamplerBinding){pen->texture, sampler_smooth()}, 1);
+        if (!before || before->texture != pen->texture || before->direct != pen->direct) {
+            SDL_BindGPUFragmentSamplers(
+                pass, 0, &(SDL_GPUTextureSamplerBinding){pen->texture, sampler_for(pen->direct)}, 1);
         }
         if (!before || memcmp(&before->look, &pen->look, sizeof(Look)) != 0) {
             SDL_PushGPUFragmentUniformData(commands, 0, &pen->look, sizeof(Look));

@@ -133,8 +133,8 @@ A game is one program of about 5 MB, and `caves` uses 145 MB of memory. Pictures
 
 | | hello | ghost | caves | music | effects | effects, with an old TV and bloom |
 |---|---|---|---|---|---|---|
-| Windows, RTX 4060 Ti, Direct3D 12 | 1,940 fps | 1,920 fps | 1,740 fps | 1,800 fps | 1,830 fps | |
-| Linux, **without a graphics card**: everything on an i7-12700K | 257 fps | 361 fps | 221 fps | 115 fps | 162 fps | 80 fps |
+| Windows, RTX 4060 Ti, Direct3D 12 | 1,940 fps | 1,920 fps | 1,880 fps | 1,970 fps | 1,940 fps | |
+| Linux, **without a graphics card**: everything on an i7-12700K | 254 fps | 353 fps | 215 fps | 199 fps | 218 fps | 90 fps |
 
 The same example can change by a fifth from one time to the next.
 

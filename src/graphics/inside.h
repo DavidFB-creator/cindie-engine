@@ -66,6 +66,8 @@ typedef enum { JOIN_COVER, JOIN_ADD, JOIN_MULTIPLY, JOIN_COUNT, JOIN_REPLACE } J
 /** @brief All that has to be the same in a batch. */
 typedef struct {
     SDL_GPUTexture *texture; ///< what it is painted with
+    bool
+        direct; ///< it is pixel art: its pixels are read without mixing them, and shaders/draw.h does it where it is needed
     Join join; ///< how it joins what was there
     SDL_Rect clip; ///< what can be seen of it, in pixels
     Look look; ///< its effect
@@ -118,7 +120,7 @@ enum { ON_WINDOW, ON_OWN, ON_LIGHT, ON_COUNT };
 /** To draw on one of those, with the effects of the engine or with those of the game. */
 SDL_GPUGraphicsPipeline *pipeline_for(int on, Join join, bool own_effect);
 SDL_GPUGraphicsPipeline *pipeline_screen(int on, bool add); ///< the same for the effects of the screen
-SDL_GPUSampler *sampler_smooth(void); ///< how all the textures are read
+SDL_GPUSampler *sampler_for(bool direct); ///< how a texture is read: see Pen
 /** Creates a texture that can be drawn on and then read, without anything in it. */
 SDL_GPUTexture *texture_to_draw_on(SDL_GPUTextureFormat format, int width, int height);
 
