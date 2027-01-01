@@ -48,7 +48,7 @@
 
 - `Animation.lasts`: each drawing is seen for its own time, so that a blow is quick and its end is held.
 - `layer_keep()`: what does not change is drawn once, and kept. In `siesta`, from 121 to 347 pictures a second.
-- In pixel art, all the pixels are equally wide at any size. Before, at 1080 lines and 3 units, some were 4 wide and others 5.
+- In pixel art, all the pixels are equally wide at any size. Before, at 1080 lines and 3 units, some were 4 wide and others 5. Without a graphics card, those with a glow or an outline are not slower because of it any more.
 - Lights: `draw/lights.h`, with soft shadows of the map and of whatever is said, torches and dust in the air. It goes over what is drawn, without preparing it. What is seen from a place is in `rules/sight.h`. A new example, `museum`.
 - Effects of each game: a file, written once for Direct3D and Vulkan, with `EFFECTS` in `engine_game()`.
 - `ImageStyle.multiply`, to darken as a coloured glass.
