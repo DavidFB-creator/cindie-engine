@@ -19,6 +19,7 @@ Say it in a line before drawing: "you choose by turning the dial of the safe". I
 
 Then:
 - **Not the same one as the example, with another colour.** The dial is there because that game is about safes. What does yours have in its place? A game about moving house: boxes with what is inside written with a marker. One about bread: the shelves of the oven.
+- **The game, darker, behind a title and a button, is not a first screen.** It is what comes out when nobody has decided anything, and agents do it nearly always: enemies and doors are half seen under the letters. Draw it for itself, over nothing else.
 - **The title is part of it.** It is not a text on top: it is on the sign, on the box, on the wall. As big as a third of the screen.
 - **Two or three colours**, those of the game, and one of them only for what is selected.
 - **What is behind moves a little**, and never where it has to be read.

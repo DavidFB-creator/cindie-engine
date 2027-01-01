@@ -324,7 +324,7 @@ static bool obey(const DoorHost *host, char *order) {
         goes_on = steps(host, SDL_clamp(SDL_atoi(rest), 1, MAX_STEPS));
     } else if (!strcmp(order, "act")) { // something that a player does: see input_act()
         const char *name = !strncmp(rest, "control=", 8) ? rest + 8 : !strncmp(rest, "drop=", 5) ? rest + 5 : NULL;
-        if (name && control_find(name, strlen(name)) == CONTROLS_MOST) {
+        if (name && strcmp(rest, "drop=ok") != 0 && control_find(name, strlen(name)) == CONTROLS_MOST) {
             wrong = "the game has no control with that name: they are in look, in controls";
         } else {
             input_act(rest);

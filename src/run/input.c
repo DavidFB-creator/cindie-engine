@@ -329,7 +329,7 @@ void input_act(const char *what) {
 }
 
 /**
- * @brief One thing of a test: ok, let_go, back, pause, left, right, up, down, move=X=Y, click=X=Y, grab=X=Y, stickN=X=Y, type=TEXT, erase, control=NAME, which goes on until drop=NAME.
+ * @brief One thing of a test: ok, let_go, back, pause, left, right, up, down, move=X=Y, click=X=Y, grab=X=Y, stickN=X=Y, type=TEXT, erase, control=NAME, which goes on until drop=NAME; drop=ok lets go only of ok.
  * @param what it, which goes on until a comma
  * @param n how many letters
  */
@@ -365,6 +365,10 @@ static void act(const char *what, size_t n) {
     } else if (n > 5 && !strncmp(what, "drop=", 5)) {
         char name[40];
         SDL_strlcpy(name, what + 5, SDL_min(n - 5 + 1, sizeof name));
+        if (!strcmp(name, "ok")) {
+            controls_ok(false);
+            input.ok_down = false;
+        }
         control_act(name, false);
     } else if (n > 5 && !strncmp(what, "type=", 5)) {
         SDL_strlcpy(input.typed, what + 5, SDL_min(n - 5 + 1, sizeof input.typed));

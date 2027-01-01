@@ -85,6 +85,10 @@ with tempfile.TemporaryDirectory() as t:
     check("pausing at the worst moment" in says and "opening it again" in says and "pausing" not in runs(planner, pages / "example.md")[1], "what goes around the rules is asked for")
     plan.write_text(good.replace("Must have:\n", "Must have:\n- One player: 18 units wide, 40 units/second, 30 units/second while creeping.\n"), encoding="utf-8")
     check("crossing the screen takes 32 s" in runs(planner, t)[1], "a hero that is slow so that the game lasts is told so")
+    plan.write_text((boss := good.replace("Must have:\n", "Must have:\n- 1 boss, with 3 attacks.\n")), encoding="utf-8")
+    told = "where one goes back to" in runs(planner, t)[1]
+    plan.write_text(boss.replace("- [ ] The simple bot", "- [ ] Losing against the boss goes back to its door\n- [ ] The simple bot"), encoding="utf-8")
+    check(told and "where one goes back to" not in runs(planner, t)[1], "and so is a boss that sends one back to the start")
     plan.write_text(good.replace("A crab moves house on a beach", "A keeper gathers the last stars before the shadows"), encoding="utf-8")
     check("the first idea" in runs(planner, t)[1], "an idea that any agent has is told so")
     plan.write_text(re.sub(r"(?s)Will not have:.*?(?=\n## )", "", good).replace("What came out: with", "What came: with"), encoding="utf-8")
@@ -116,6 +120,10 @@ for p in pages:  # each `name` on its own is another page or another skill
     ends = re.search(r"(?m)^Also: (.+)$", p.read_text(encoding="utf-8"))
     lost += [f"{p.stem} sends to {w}" for w in re.findall(r"`([a-z-]+)`", ends[1] if ends else "") if w not in others] + ([] if ends else [f"{p.stem} sends nowhere"])
 check(not lost, "all the kinds of games have the same parts" + "".join(f", but not {w}" for w in lost))
+
+index = (ENGINE / "skills/genres/SKILL.md").read_text(encoding="utf-8").lower()
+lost = [n for n in ("tower defense", "roguelike", "platformer", "tycoon", "visual novel", "idle", "match-3", "shmup", "beat 'em up", "party game", "walking simulator", "rts", "city builder", "survivors-like", "clicker", "endless runner", "point and click") if n not in index]
+check(not lost, "a kind of game is found by the name that people give it" + "".join(f", but not {n}" for n in lost))
 
 sys.path.insert(0, str(ENGINE / "skills/playtest/scripts"))
 from bot import Person  # noqa: E402

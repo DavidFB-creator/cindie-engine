@@ -27,7 +27,7 @@ sound_stay(S_ENGINE, 0, car.x, car.y, .5f, .6f + car.speed / 500); // what lasts
 
 **When there are many at once**, somebody has to be heard over the rest. In *Overwatch*, each enemy is louder or softer by how much of a danger it is: whether it is near, whether it looks at you, whether it shoots at you. For a small game: the three worst ones at their volume, and the others at a third.
 
-**Danger is heard before it is seen.** Each enemy has its own sound before attacking, as long as its warning, and nothing else uses it. With the screen covered, one should know who is about to attack.
+**Danger is heard before it is seen.** Each enemy has its own sound before attacking, as long as its warning, and nothing else uses it: the same file at another pitch is not another sound for somebody who is busy. With the screen covered, one should know who is about to attack.
 
 **A hit is two sounds:** what was hit (flesh, wood, stone, metal), and the voice of whoever it was. With four materials and a voice each, ten enemies are 14 files, and they all sound different.
 

@@ -20,7 +20,7 @@ AROUND = (
 )
 WIDE, SLOW = 1280, 90  # the screen, in units, and a speed in units a second under which a hero only makes one wait
 # what comes out when nobody thinks twice: the three games that a small model made for us without being given an idea were about these
-FIRST = r"\b(stars?|constellations?|moon\w*|lanterns?|lamps?|lighthouse\w*|firefl\w+|shadows?|dark\w*|light|dawn|night|guardians?|keepers?|shepherds?|spirits?|crystals?|last)\b"
+FIRST = r"\b(stars?|constellations?|moon\w*|lanterns?|lamps?|lighthouse\w*|firefl\w+|shadows?|dark\w*|light|dawn|night|guardians?|keepers?|shepherds?|spirits?|crystals?|last|estrellas?|lunas?|nocturn\w+|crep[uú]scul\w+|farol\w*|linternas?|luci[eé]rnagas?|polillas?|moths?|sombras?|noche|guardi[aá]n\w*|estels?|llunes?|llanternes?|ombres?|nit)\b"
 
 
 def parts_of(text):
@@ -92,6 +92,8 @@ def look(text):
         better.append('nothing in "Done when" is about losing, ending or starting again: it is where games are left half made')
     elif asked:
         better += [f'nothing in "Done when" is about {what}' for how, what in AROUND if not any(re.search(how, says, re.I) for _, says in asked)]
+    if re.search(r"\b(boss\w*|jefes?)\b", " ".join(there["must"]), re.I) and not any(re.search(r"\b(boss\w*|jefes?)\b", says, re.I) and re.search(r"\b(back|again|door|returns?|vuel\w+|volv\w+|otra vez|puerta|torn\w+|porta)\b", says, re.I) for _, says in asked):
+        better.append('there is a boss, and nothing in "Done when" says where one goes back to after losing against it: to its door, and not to the start')
     for thing in there["must"]:  # a hero of 40 units a second came out of wanting a game of five minutes
         fast = [float(n) for n in re.findall(r"(\d+(?:\.\d+)?) *(?:units?)? *(?:/|an?|per) *s(?:ec(?:ond)?)?\b", thing, re.I)]
         if fast and re.search(r"\b(player|hero|you|jugador\w*|h[eé]roe)\b", thing, re.I) and max(fast) < SLOW:

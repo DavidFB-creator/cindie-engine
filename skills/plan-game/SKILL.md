@@ -68,7 +68,7 @@ Then multiply: if that minute took an hour and the plan has ten, there are ten h
 
 Where it fails depends on who makes it: the weakest leave things out, the next ones break the rules, and the best ones fail at what goes around them. So go over it **four times**, each one looking only for one thing: is all of it there?, do the rules hold?, does it survive starting again, pausing and closing?, is what happens seen?
 
-**Long is not slow.** If it lasts less than what was asked for, what is missing is things to do. Do not make the hero slower, nor the way longer: an agent did, and crossing its screen took half a minute.
+**Long is not slow.** If it lasts less than what was asked for, what is missing is things to do. Do not make the hero slower, nor the way longer: an agent did, and crossing its screen took half a minute. Nor the same thing again: another one put five waves in a row of the same enemy. Each one asks for something that the one before did not, or it is one too many.
 
 It is finished when all of **Done when** is marked and somebody has played it from the title to the end and back to the title.
 
