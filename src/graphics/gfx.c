@@ -62,6 +62,7 @@ static SDL_GPUSampler
     *smooth; ///< how textures are read. To see their pixels is something that the shader does: see shaders/draw.h
 static bool direct3d; ///< it is Direct3D 12, and not Vulkan
 static int pictures; ///< see gfx_pictures()
+static void (*before_sending)(bool seen); ///< see gfx_before_sending()
 static int lost; ///< pictures in a row that the graphics card has not taken
 
 /** @brief A shader, already compiled. */
@@ -281,10 +282,23 @@ int gfx_vertices(void) {
     return batches_vertices();
 }
 
+/** @brief What a module has to send goes before what is drawn with it. */
+void gfx_before_sending(void (*send)(bool seen)) {
+    before_sending = send;
+}
+
+/** @brief Tells it to the module, if there is one. */
+static void tell_module(bool seen) {
+    if (before_sending) {
+        before_sending(seen);
+    }
+}
+
 /** @brief Gives everything back: closing the graphics card frees all that it had. */
 void gfx_quit(void) {
     borrowed_quit();
     if (inside.device) {
+        tell_module(false);
         SDL_WaitForGPUIdle(inside.device);
         SDL_ReleaseWindowFromGPUDevice(inside.device, window);
         SDL_DestroyGPUDevice(inside.device);
@@ -340,6 +354,7 @@ void gfx_safe(int left, int top, int right, int bottom) {
 /** @brief Draws only the layers of a picture that was not shown. */
 static void draw_kept(void) {
     inside.keeps = false;
+    tell_module(true);
     SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(inside.device);
     if (!commands) {
         return;
@@ -361,6 +376,7 @@ bool gfx_frame_begin(int width, int height) {
             .keeps) { // the last picture was not shown, such as with the window minimized, but something of it is still wanted
         draw_kept();
     }
+    tell_module(false); // what is left is of a picture that nobody has seen
     design_size = can_be_tall && height > width ? (Vec2){720, 1280} : (Vec2){1280, 720};
     pixels_per_unit = SDL_min((float)width / design_size.x, (float)height / design_size.y);
     view_area.w = (float)width / pixels_per_unit;
@@ -431,6 +447,7 @@ void gfx_frame_end(Color back, const char *png) {
         SDL_SubmitGPUCommandBuffer(commands);
         return;
     }
+    tell_module(true);
     SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
     batches_send(copy);
     letters_send(copy);

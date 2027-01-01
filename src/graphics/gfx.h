@@ -245,4 +245,9 @@ bool gfx_frame_begin(int width, int height);
 /** Shows it over this colour or, if png is not NULL, saves it there as a PNG. */
 void gfx_frame_end(Color back, const char *png);
 int gfx_pictures(void); ///< how many have been started: for a module that has to know when there is another one
+/**
+ * For a module that gives the graphics card its own work, such as the one of 3D: it is called just before a picture is sent, with true, so that
+ * the module sends what goes in it; or with false when nobody is going to see that picture, so that it is not drawn at all.
+ */
+void gfx_before_sending(void (*send)(bool seen));
 int gfx_vertices(void); ///< how much the last picture had: three for each triangle

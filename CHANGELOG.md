@@ -87,7 +87,7 @@
 
 - `TileBody.slips`: a head that only hits a corner goes round it.
 - Two seeds that are near, such as 1 and 2, have nothing to do with each other. Before, two lists made with them went in pairs. So the same seed now gives something else than before.
-- 3D: the `space` module, only for the games that ask for it. Shapes, hills and models in `.obj`, a sun with shadows, lamps and fog, in an image over which everything else is drawn as always. A new example, `bay`, and the skill `scenes-3d`.
+- 3D: the `space` module, only for the games that ask for it. Shapes, hills and models in `.obj`, a sun with shadows, lamps and fog, in an image over which everything else is drawn as always. A new example, `bay`, and the skill `scenes-3d`. What nobody is going to see is not drawn: without a graphics card, going on 150 steps in `bay` took 35 seconds, and now a quarter of one.
 - Physics: the `physics` module, with Box2D 3.2, only for the games that ask for it. Things that fall, roll, hang and break, vehicles, and carrying things with the mouse. The same steps end the same in all systems. A new example, `moving`, and a new skill, `physics`.
 - Worlds: maps made of tiles that are written as a text, bodies that do not go through them, a camera, animations and particles.
 
