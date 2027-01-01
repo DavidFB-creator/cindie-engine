@@ -3,7 +3,7 @@
 **The loop:** look at the fight, choose one of few things, win a bit, and decide whether to go on or to go back.
 **What it promises:** what was impossible an hour ago is easy now, because you have grown and because you understand it.
 
-To fight in real time, `above`. Which kind of battle by turns, with its numbers, `turn-battles`. With days, friends and deadlines, `calendar-rpg`.
+To fight in real time, `above`. Which kind of battle by turns, with its numbers, `turn-battles`. The group, growing, errands, towns and endings, `rpg-pieces`. With days, friends and deadlines, `calendar-rpg`.
 
 ## What the best ones do
 
@@ -59,6 +59,6 @@ One hero, four things to do, three enemies, alone and in pairs, and a boss. With
 
 Look at how two weak enemies mix in *Undertale*.
 
-Also: `turn-battles`, `economy`, `story`, `playtest`.
+Also: `turn-battles`, `rpg-pieces`, `economy`, `story`, `playtest`.
 
 From: [the fights of Undertale](https://gamedeveloper.com/design/game-design-deep-dive-i-undertale-i-s-action-based-rpg-battles), by its author; [what makes Chrono Trigger](https://gamedeveloper.com/design/-i-chrono-trigger-i-s-design-secrets); [the sums of the first Dragon Quest](https://pastebin.com/pKkihMcv), read in its code.

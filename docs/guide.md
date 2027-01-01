@@ -285,7 +285,9 @@ points_text = count_to(&shown_points, points, input.dt); // a number that runs
 x = follow(x, goal, 8, input.dt);                       // goes after something, softly
 ```
 
-`Spring` is for what changes its mind while it moves, such as a card under the mouse. With `settings.calm`, all of these stop moving on their own.
+`Spring` is for what changes its mind while it moves, such as a card under the mouse. With `settings.calm`, `come_begin()`, `count_to()` and the transitions stop moving on their own; what you move with `motion()`, `follow()` or a `Spring`, you have to stop.
+
+Transitions take tones of the colour that they are given. For others, or to make them last less, such as in a door that is crossed a hundred times, there is `transition_style`. And if whoever plays is in another place when it opens, `transition_opens_at()`, inside of the function that changes the screen.
 
 ## Input
 

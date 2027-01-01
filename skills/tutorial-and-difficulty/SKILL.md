@@ -67,4 +67,6 @@ With a person: do not ask "did you understand?". Ask "**what does this do?**", a
 
 From: [the study of tutorials](https://grail.cs.washington.edu/projects/game-abtesting/chi2012/chi2012.pdf), [ten tips of the author of Plants vs. Zombies](https://gamedeveloper.com/design/gdc-2012-10-tutorial-tips-from-i-plants-vs-zombies-i-creator-george-fan), [Miyamoto on the first screens of Mario](https://iwataasks.nintendo.com/interviews/wii/nsmb/0/3), [what Portal learnt from its tests](https://theportalwiki.com/wiki/Portal_developer_commentary), [the help of Hades](https://inverse.com/gaming/hades-god-mode-interview), [the one of Celeste](https://www.vice.com/en/article/celeste-assist-mode-change-and-accessibility), [Khazan](https://www.kotaku.com/difficulty-levels-soulslike-boss-fight-khazan-2000614669), and how many finish [Cuphead](https://steamcommunity.com/stats/268910/achievements) and [Celeste](https://steamcommunity.com/stats/504230/achievements), on 1 January 2027.
 
+More ways of teaching without words, what is forgiven in secret with its numbers, and which help to choose: `references/help.md`.
+
 Also: `playtest`, `level-design`, `writing`, `accessibility`.

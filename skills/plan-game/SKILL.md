@@ -15,7 +15,7 @@ A plan does not make a game fun. It keeps you from spending all the time on one 
 
 Write down now the one that is already in your head, and its name too: it goes in **The first idea that came out**, and it is not one of the three. If you have already given the game a name, it is only for now: an idea that comes after its name is only an excuse for it.
 
-The first idea is the one that everybody has, and the one that you already have in your head while you read this too. Write three that are really different, with one line each, and choose with `references/ideas.md`. If the person already has theirs, do not change it: look for three ways of doing it.
+The first idea is the one that everybody has, and the one that you already have in your head while you read this too. Write three that are really different, with one line each, and choose with `references/ideas.md`. If what is missing is how it is played, `references/borrowed.md` has one idea from each of some big games, cut down to a week. If the person already has theirs, do not change it: look for three ways of doing it.
 
 The one that you choose needs:
 - **a line:** who you are, what you do over and over, and what stops you.

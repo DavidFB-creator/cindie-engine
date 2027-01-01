@@ -102,6 +102,9 @@ with tempfile.TemporaryDirectory() as t:
     check("foes.c:28-" in mcp.repeated_in(made) and "// apart:" in mcp.repeated_in(made), "and who writes the same again is told where")
 
 
+check("the other way" in mcp.goes_wrong(1, ("hero", 637), ("hero", 293), 1), "a hero that goes left when right is held is told")
+check("on its own" in mcp.goes_wrong(0, ("hero", 300), ("hero", 40), 2), "and so is one that moves with nothing held")
+check(not mcp.goes_wrong(1, ("hero", 300), ("hero", 500), 1) and not mcp.goes_wrong(1, ("hero", 300), ("hero", 300), 1) and not mcp.goes_wrong(0, ("hero", 300), ("hero", 310), 2), "but not one that goes where it has to, nor one in front of a wall")
 check("COLOR_OF_YOURS_1" in mcp.read_docs("neon")[0] and "0x" not in mcp.read_docs("neon")[0] and "here go yours" in mcp.read_docs("neon")[0], "the code of an example comes without its look")
 check(mcp.read_docs("neon whole")[0] == (ENGINE / "examples/neon/main.c").read_text(encoding="utf-8") and mcp.read_docs("caves")[0], "unless it is asked for, and by any of its names")
 

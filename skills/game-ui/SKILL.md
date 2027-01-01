@@ -60,7 +60,7 @@ For menus that people remember, as those of *Persona*, `references/character.md`
 | something comes in | 0.2 to 0.3 | `EASE_OUT` |
 | something goes out | 0.12 to 0.2, faster than it came in | `EASE_IN` |
 | several things come in | each one some 0.05 after the last: `motion_turn()` | |
-| from one screen to another | 0.4 in all between menus, and 0.65 to go in to play. Nothing can be pressed while it covers: `transition_busy()` | |
+| from one screen to another | 0.65 in all, and 0.4 between menus, with `transition_style`. Which one, and for whole moments such as a battle or dying, `references/transitions.md`. Nothing can be pressed while it covers: `transition_busy()` | |
 | a prize | up to 1, and it can be skipped | `EASE_BACK`, `EASE_SPRING` |
 
 ```c

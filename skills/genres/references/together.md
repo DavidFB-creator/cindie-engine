@@ -62,6 +62,6 @@ Two people, one button each, 20 seconds, squares. **Who asks for another one, th
 
 Look at how many things only one button does in *TowerFall*.
 
-Also: `game-feel`, `game-ui`.
+Also: `fair-play`, `game-feel`, `game-ui`.
 
 From: [the author of TowerFall](https://www.gamedeveloper.com/design/the-magic-of-i-towerfall-i-depth-simplicity-community), [Overcooked](https://mcvuk.com/development-news/the-develop-post-mortem-overcooked/), [Spaceteam](https://episodiccontentmag.com/2016/02/05/everybodyshake3/), [how Jackbox chooses its games](https://www.builtinchicago.org/articles/jackbox-games-design-party-pack).

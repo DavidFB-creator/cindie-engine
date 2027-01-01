@@ -50,7 +50,7 @@ screen_effects.shake = settings.calm ? 0.f : 14.f;                              
 screen_effects.shake = SDL_max(screen_effects.shake - dt * 40, 0);              // in every picture
 ```
 
-**Stop for a moment.** When something hits, freeze whoever hits and whoever is hit: 0.04 s for a light one, 0.08 s for a heavy one, and up to 0.2 s for the biggest of the whole game. With many hits a second, 0.01 to 0.02 s or none: *Nuclear Throne* stops that for a bullet. `if ((stop -= input.dt) > 0) { dt = 0; }`. The sparks go on. It is the cheapest way to make a hit heavy.
+**Stop for a moment.** When something hits, freeze whoever hits and whoever is hit: 0.04 s for a light one, 0.08 s for a heavy one, and up to 0.2 s for the biggest of the whole game, or for all the heavy ones in a fight of one against one. With many hits a second, 0.01 to 0.02 s or none: *Nuclear Throne* stops that for a bullet. `if ((stop -= input.dt) > 0) { dt = 0; }`. The sparks go on. It is the cheapest way to make a hit heavy. *Smash Ultimate* works it out from the damage, `0.65 × damage + 6` pictures of 60 a second, and with four people it is shorter, because somebody takes advantage. Whoever is hit trembles much, and who hits, little: sideways on the floor, up and down in the air, from big to nothing, and the box does not move.
 
 **Push the camera, do not only shake it.** A push says where the blow came from, and a shake does not: some 18 units, away from where one shoots, that come back in 0.1 s. None with `settings.calm`.
 

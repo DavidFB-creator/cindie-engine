@@ -2,7 +2,8 @@
  * @file motion.h
  * @brief How things move: curves, springs, things that come in and go out, and numbers that run. For the screens, transition.h.
  *
- * With settings.calm nothing big moves: what would slide or jump only comes out, so a game does not have to think about it.
+ * With settings.calm, come_begin(), count_to() and the transitions do not move: what would slide or jump only comes out. What a game moves
+ * with motion(), follow() or a Spring goes on moving: there, look at settings.calm.
  */
 #pragma once
 #include "graphics/gfx.h"

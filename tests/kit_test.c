@@ -7,6 +7,7 @@
 #include "check.h"
 #include "draw/motion.h"
 #include "draw/prompts.h"
+#include "draw/sprite.h"
 #include "draw/transition.h"
 #include "draw/widgets.h"
 
@@ -110,6 +111,24 @@ static void test_transition(void) {
     check(changes == 1 && transition_busy(), "if another one is asked for, none of them is lost");
 }
 
+/** @brief A blow whose last drawing is held. */
+static void test_sprite(void) {
+    static const float LASTS[3] = {.1f, .05f, .3f};
+    static const Animation BLOW = {.count = 3, .once = true, .lasts = LASTS}, WALK = {.count = 4, .per_second = 8};
+    Sprite s = {0};
+    sprite_play(&s, &BLOW);
+    bool early = sprite_update(&s, .09f);
+    int first = sprite_drawing(&s);
+    early = sprite_update(&s, .03f) || early;
+    int second = sprite_drawing(&s);
+    early = sprite_update(&s, .2f) || early;
+    check(!early && first == 0 && second == 1 && sprite_drawing(&s) == 2, "each drawing lasts what it has to");
+    check(sprite_update(&s, .2f) && sprite_drawing(&s) == 2, "and it ends when all of them have been seen");
+    sprite_play(&s, &WALK);
+    sprite_update(&s, .55f);
+    check(sprite_drawing(&s) == 0, "the others go round, all equally long");
+}
+
 static int asked; ///< how many times the game has been asked for a button
 
 /** @brief A button of the game: only one of them. */
@@ -190,6 +209,7 @@ int main(int argc, char **argv) {
     test_motion();
     test_colors();
     test_transition();
+    test_sprite();
     test_hidden_button();
     test_blocked();
     test_count();

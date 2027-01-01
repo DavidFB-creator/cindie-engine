@@ -19,6 +19,13 @@ void sprite_play(Sprite *sprite, const Animation *animation) {
 
 /** @brief How long all of its drawings take, in seconds. */
 static float length_of(const Animation *animation) {
+    if (animation->lasts) {
+        float all = 0;
+        for (int i = 0; i < animation->count; i++) {
+            all += animation->lasts[i];
+        }
+        return all;
+    }
     return animation->per_second > 0 ? (float)animation->count / animation->per_second : 0;
 }
 
@@ -42,6 +49,14 @@ bool sprite_update(Sprite *sprite, float dt) {
 int sprite_drawing(const Sprite *sprite) {
     if (!sprite->now || sprite->now->count < 1) {
         return 0;
+    }
+    if (sprite->now->lasts) {
+        int drawing = 0;
+        for (float left = sprite->time; drawing < sprite->now->count - 1 && left >= sprite->now->lasts[drawing];
+            drawing++) {
+            left -= sprite->now->lasts[drawing];
+        }
+        return drawing;
     }
     return SDL_clamp((int)(sprite->time * sprite->now->per_second), 0, sprite->now->count - 1);
 }

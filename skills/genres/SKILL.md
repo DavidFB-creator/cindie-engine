@@ -44,7 +44,7 @@ Find yours, by what it is about or by the name that people give it, which is in 
 
 | The game is about | Page | Code to learn from |
 |---|---|---|
-| a hero who grows, fighting by turns — *RPG, JRPG, turn-based RPG, monster taming* | `references/rpg.md`, and which kind of battle, `references/turn-battles.md` | `examples/interface`, for its bag |
+| a hero who grows, fighting by turns — *RPG, JRPG, turn-based RPG, monster taming* | `references/rpg.md`; which kind of battle, `references/turn-battles.md`; its group, its errands, its world and its endings, `references/rpg-pieces.md` | `examples/interface`, for its bag |
 | friends by day and fights by night, with a calendar — *persona-like, social sim RPG, dating RPG, school RPG, shop and dungeon* | `references/calendar-rpg.md` | |
 | getting things, building, and the night — *survival, crafting, base building* | `references/survival.md` | |
 | a farm, neighbours, being quiet — *farming sim, cosy game, life sim* | `references/farming.md` | |
@@ -62,6 +62,8 @@ Find yours, by what it is about or by the name that people give it, which is in 
 |---|---|---|
 | several people in front of one screen — *party game, local co-op, couch co-op, minigames, local multiplayer* | `references/together.md` | `examples/floe` |
 | lying, drawing, guessing — *social deduction, werewolf, party quiz, drawing game* | `references/social.md` | `examples/floe` |
+
+**When people play against each other,** or on the beat: catching up, jobs, things in a race, how exact one has to be and games of four seconds, `references/fair-play.md`.
 
 **What goes around any of them:** starting again with rooms and prizes, `references/roguelite.md`: *roguelite, roguelike, permadeath, runs*.
 

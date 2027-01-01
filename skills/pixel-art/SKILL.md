@@ -71,7 +71,7 @@ To check it, look at a picture of the game with your eyes half closed, or made t
 | | Drawings | A second |
 |---|---|---|
 | standing | 2, one of them a pixel higher | 2 |
-| running | 4: apart, together, apart the other way, together; when together, the body is a pixel higher | 12 |
+| running | 4: apart, together, apart the other way, together; when together, the body is a pixel higher | 12 if it is small and quick, 6 if it is big |
 | going up, falling | 1 each | |
 | a blow | 3: prepared, a smear, and the end | 0.05 s, 0.05 s, and the end held for 0.1 to 0.3 s |
 | a coin that turns | 4, with its width 10, 8, 4 and 8 | 9 |
