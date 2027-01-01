@@ -59,6 +59,18 @@ If there is no game yet, or it has to be built, `Player(ENGINE)` can do that too
 
 ## How hard it is
 
+A perfect bot only says whether it can be done. Give it the mistakes of a person, and it says how hard it is:
+
+```python
+from bot import Person, Player
+
+somebody = Person()                       # Person(good=False) has just begun
+seen = somebody.sees(now)                 # what was on the screen 0.29 s ago, which is what they know
+game.play(f"step {somebody.presses_in(12)}", "ok")    # they wanted to press in 12 steps
+```
+
+Play each place a hundred times, with another `seed` each time, and write down **how often it gets through each one**, and not only how far it gets. Flat is always the same; going up is a game that grows; one that is far over the others is not fair. In a study with people, what this said was harder also was for them nearly eight times in ten. In `examples/caves`, jumping the first hole at the last moment is always done by a perfect bot, 87 times in 100 by who plays well, and 82 by who has just begun.
+
 As a start: the first time, somebody who does not know the game should last more than 30 seconds, and lose before 3 minutes. If your bot, with a delay of 15 to 25 steps (which is how long people take to react), cannot get through a place in ten tries, most people will not either.
 
 ## What you cannot know
