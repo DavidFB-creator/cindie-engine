@@ -11,7 +11,8 @@
 SDL_Window *main_window;
 TouchPad touch_pad;
 Vec2 test_stick[16];
-bool touch_plays;
+Touch touch_plays;
+static int move_asked = -9; ///< the last picture in which somebody wanted to know where to go
 
 /** @brief Applies the window settings: full screen and sync. */
 void window_apply(void) {
@@ -103,8 +104,14 @@ static Vec2 furthest(Vec2 best, Vec2 (*stick)(int dev)) {
     return far > 1 ? (Vec2){best.x / far, best.y / far} : best; // two arrows at once do not go faster than one
 }
 
+/** @brief Has the game asked where to go? */
+bool input_moves(void) {
+    return gfx_pictures() - move_asked <= 1;
+}
+
 /** @brief Where whoever plays alone wants to go. */
 Vec2 input_move(void) {
+    move_asked = gfx_pictures();
     return furthest(input_stick(0), input_stick);
 }
 
@@ -129,6 +136,7 @@ Vec2 input_look(void) {
 Vec2 input_aim(int dev, float dt) {
     static Vec2 at;
     Vec2 v = input_stick(dev);
+    move_asked = dev ? move_asked : gfx_pictures();
     if (dev || touch_pad.held || game_testing) {
         return v;
     }

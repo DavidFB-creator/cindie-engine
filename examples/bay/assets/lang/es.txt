@@ -1,0 +1,6 @@
+title = Antes de que anochezca
+how = {move}  Enciende las seis boyas
+lit = Encendidas
+all = La bahía está a salvo
+time = segundos
+again = {ok}  Otra vez

@@ -33,10 +33,12 @@
 - The programs of Windows say their name and their version in their properties.
 - Any language: a game has those of its files in `assets/lang`, of 31 that are known. The screens of the engine speak thirteen. Letters that the typefaces of the game do not have come from the computer, and Chinese and Japanese are cut in lines as they have to be. `language_next()`, to go from one to the next.
 - On a Mac, with Metal. Its shaders come from the same files as the others, and all the tests also run there. A game is packaged as an `.app`, for those of Apple and those of Intel.
+- 3D: the `space` module, only for the games that ask for it. Shapes, hills and models in `.obj`, a sun with shadows, lamps and fog, in an image over which everything else is drawn as always. A new example, `bay`, and the skill `space`.
 - Physics: the `physics` module, with Box2D 3.2, only for the games that ask for it. Things that fall, roll, hang and break, vehicles, and carrying things with the mouse. The same steps end the same in all systems. A new example, `moving`, and a new skill, `physics`.
 - With each picture, agents are also told if a text says a key by its name instead of drawing it.
 - `grab=X=Y`, for tests and agents: the mouse is held until `let_go`.
 - On Android: `package.py --android` leaves an `.apk` with the tools of Android Studio, without Gradle, and `--phone` opens it in the one that is plugged in. On a phone the game starts lying down, fills the screen, and draws fingers.
+- Fingers play without asking for it: a stick on the left and a button on the right if the game asks for `input_move()`, and all the screen if there is only one thing to do. `touch_plays` is not yes or no any more: see `Touch`.
 - On iPhone and iPad: `package.py --iphone` leaves an `.ipa` on a Mac with Xcode, for you to sign it with your account of Apple.
 - Phones as gamepads: the `phones` module, only for the games that ask for it. They point their camera at a code, the game itself gives the page, and nothing is installed. A new example, `floe`.
 - With each picture, agents are told which texts are cut, half covered, are one over another or cannot be read: `tools/review.py`.

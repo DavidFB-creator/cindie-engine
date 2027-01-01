@@ -179,8 +179,12 @@ static void on_finger(Uint32 type, const SDL_TouchFingerEvent *f) {
     float x = f->x * view_area.w + view_area.x, y = f->y * view_area.h + view_area.y;
     TouchResult did = {0};
     if (type == SDL_EVENT_FINGER_DOWN) {
-        if (touch_plays && !ui_covered()) {
+        bool free_ = touch_plays != TOUCH_NOTHING && !ui_at(x, y);
+        if (free_ && (touch_plays == TOUCH_PLAYS || input_moves())) {
             did = touch_down(&touch_pad, (long long)f->fingerID, x, y);
+        } else {
+            did.press =
+                free_ && !ui_buttons(&(UiButton){0}, 1); // with only one thing to do, all the screen is the button
         }
     } else if (type == SDL_EVENT_FINGER_MOTION) {
         did = touch_move(&touch_pad, (long long)f->fingerID, x, y);

@@ -1,0 +1,6 @@
+title = Abans que es faci fosc
+how = {move}  Encén les sis boies
+lit = Enceses
+all = La badia està segura
+time = segons
+again = {ok}  Una altra vegada

@@ -166,7 +166,6 @@ static void start(void) {
     char *kept = game_testing ? NULL : player_file_read("name.txt");
     SDL_utf8strlcpy(my_name, kept ? kept : "", sizeof my_name);
     SDL_free(kept);
-    touch_plays = true;
     open_online();
     door_number("x", &at.x);
     door_number("y", &at.y);

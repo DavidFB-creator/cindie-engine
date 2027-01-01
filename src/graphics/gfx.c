@@ -59,6 +59,7 @@ static SDL_GPUGraphicsPipeline
 static SDL_GPUGraphicsPipeline *screen_pipelines[ON_COUNT][2]; ///< for the effects of the screen; the second ones add
 static SDL_GPUSampler *samplers[2]; ///< how a texture is read: smoothly, and with its pixels seen
 static bool direct3d; ///< it is Direct3D 12, and not Vulkan
+static int pictures; ///< see gfx_pictures()
 static int lost; ///< pictures in a row that the graphics card has not taken
 
 /** @brief A shader, already compiled. */
@@ -271,6 +272,11 @@ SDL_GPUDevice *gfx_device(void) {
     return inside.device;
 }
 
+/** @brief How many pictures have been started. */
+int gfx_pictures(void) {
+    return pictures;
+}
+
 /** @brief How many vertices the last picture had. */
 int gfx_vertices(void) {
     return batches_vertices();
@@ -346,6 +352,7 @@ bool gfx_frame_begin(int width, int height) {
     float left = (float)unsafe[0] / pixels_per_unit, top = (float)unsafe[1] / pixels_per_unit;
     safe_area = (Rect){view_area.x + left, view_area.y + top, view_area.w - left - (float)unsafe[2] / pixels_per_unit,
         view_area.h - top - (float)unsafe[3] / pixels_per_unit};
+    pictures++;
     letters_begin();
     layers_begin();
     batches_begin(width, height);

@@ -22,6 +22,8 @@ typedef struct {
 
 static UiButton items[512]; ///< the buttons of this picture
 static int item_count; ///< how many of them there are
+static Rect areas[512]; ///< where something can be pressed, also what the arrows do not stop at
+static int area_count; ///< how many of them there are
 static int focused_id = -1; ///< the one that is selected
 static int held_id = -1; ///< the one that is held down with the mouse, or -1
 static Animation animations[256]; ///< a table: each button is found by its id
@@ -56,7 +58,7 @@ static Animation *animation_of(int id) {
 
 /** @brief Starts declaring the buttons of this frame. */
 void ui_begin(void) {
-    item_count = 0;
+    item_count = area_count = 0;
     buttons_blocked = mouse_only_buttons = input.typing = false; // whoever is written in says so in every picture
     frame_number++;
     if (input.step_x || input.step_y || input.ok) {
@@ -103,18 +105,33 @@ void ui_cover(Rect area) {
     cover_area = area;
 }
 
+/** @brief Is a place inside of an area? */
+static bool is_in(Rect area, float x, float y) {
+    return x >= area.x && x <= area.x + area.w && y >= area.y && y <= area.y + area.h;
+}
+
 /** @brief Whether the mouse is on the button that is over everything. */
 bool ui_covered(void) {
-    return cover_area.w > 0 && input.mouse.x >= cover_area.x && input.mouse.x <= cover_area.x + cover_area.w &&
-           input.mouse.y >= cover_area.y && input.mouse.y <= cover_area.y + cover_area.h;
+    return cover_area.w > 0 && is_in(cover_area, input.mouse.x, input.mouse.y);
+}
+
+/** @brief Is there anything to press at this place? */
+bool ui_at(float x, float y) {
+    bool found = cover_area.w > 0 && is_in(cover_area, x, y);
+    for (int i = 0; i < area_count && !found; i++) {
+        found = is_in(areas[i], x, y);
+    }
+    return found;
 }
 
 /** @brief Declares an area that can be pressed. */
 bool ui_area(int id, Rect area, float *hot, float *press) {
     Animation *moves = animation_of(id);
-    bool over = !buttons_blocked && (mouse_only_buttons || !ui_covered()) && input.mouse.x >= area.x &&
-                input.mouse.x <= area.x + area.w && input.mouse.y >= area.y && input.mouse.y <= area.y + area.h,
+    bool over = !buttons_blocked && (mouse_only_buttons || !ui_covered()) && is_in(area, input.mouse.x, input.mouse.y),
          pressed = false;
+    if (!buttons_blocked && area_count < 512) {
+        areas[area_count++] = area;
+    }
     if (!buttons_blocked && !mouse_only_buttons && item_count < 512) {
         items[item_count++] = (UiButton){.id = id, .area = area};
     }

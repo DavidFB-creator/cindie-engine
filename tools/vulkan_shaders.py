@@ -15,8 +15,14 @@ import sys
 import tempfile
 
 SHADERS = pathlib.Path(__file__).resolve().parent.parent / "shaders"
-MADE = SHADERS / "vulkan"
 WHICH = {"draw_vertex_vulkan": "draw.vert", "draw_pixels_vulkan": "draw.frag", "screen_pixels_vulkan": "screen.frag"}
+SPACE = "../modules/space/shaders/"  # those of a module are next to it, and what they give too
+WHICH |= {"space_vertex_vulkan": SPACE + "space.vert", "space_pixels_vulkan": SPACE + "space.frag", "shade_vertex_vulkan": SPACE + "space.vert", "shade_pixels_vulkan": SPACE + "space.frag"}
+
+
+def place_of(name):
+    """Where the one of this name is left."""
+    return (SHADERS / WHICH[name]).resolve().parent / "vulkan" / f"{name}.h"
 
 
 OWN = pathlib.Path(sys.argv[2]).resolve() if sys.argv[1:2] == ["own"] else None  # the file of effects of a game
@@ -24,7 +30,8 @@ OWN = pathlib.Path(sys.argv[2]).resolve() if sys.argv[1:2] == ["own"] else None 
 
 def mark(source):
     """A number that changes when the source does, or any of the parts that they share."""
-    files = [SHADERS / source, *sorted(SHADERS.glob("*.h")), *([OWN] if OWN else [])]
+    own = [] if "/" not in source else sorted((SHADERS / source).resolve().parent.glob("*.h"))
+    files = [SHADERS / source, *sorted(SHADERS.glob("*.h")), *own, *([OWN] if OWN else [])]
     return hashlib.sha256(b"".join(f.read_bytes().replace(b"\r\n", b"\n") for f in files)).hexdigest()[:16]
 
 
@@ -63,12 +70,12 @@ if OWN:
             sys.exit(f"{OWN.name} has a mistake")
     sys.exit()
 
-old = [n for n, s in WHICH.items() if not (MADE / f"{n}.h").exists() or mark(s) not in (MADE / f"{n}.h").read_text(encoding="utf-8")]
+old = [n for n, s in WHICH.items() if not place_of(n).exists() or mark(s) not in place_of(n).read_text(encoding="utf-8")]
 if sys.argv[1:] == ["check"]:
     print("FAIL run tools/vulkan_shaders.py on Linux: " + ", ".join(old) if old else "ok   the shaders for Vulkan are the latest")
     sys.exit(bool(old))
 if not tool:
     sys.exit("this needs glslang")
-MADE.mkdir(exist_ok=True)
 for name in old:
-    compile(name, WHICH[name], MADE / f"{name}.h", f"shaders/{WHICH[name]}")
+    place_of(name).parent.mkdir(exist_ok=True)
+    compile(name, WHICH[name], place_of(name), f"shaders/{WHICH[name]}".replace("shaders/../", ""), *(["-DSHADE"] if name.startswith("shade") else []))

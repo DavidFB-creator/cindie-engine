@@ -27,7 +27,7 @@ workflow = read(".github/workflows/build.yml")
 sys.path.insert(0, str(ENGINE / "tools"))
 import names  # noqa: E402
 
-headers = sorted(h for h in (p.relative_to(ENGINE / where).as_posix() for where in ("src", "modules") for p in (ENGINE / where).rglob("*.h")) if h not in names.ONLY_ENGINE)
+headers = sorted(h for h in (p.relative_to(ENGINE / where).as_posix() for where in ("src", "modules") for p in (ENGINE / where).rglob("*.h") if "shaders" not in p.parts) if h not in names.ONLY_ENGINE)
 spoken = {"base/random.h", "base/touch_rules.h", "platform/asset.h", "draw/confetti.h", "online/udp.h"}  # helpers that explain themselves
 
 check([e for e in examples if f"examples/{e})" not in readme], "the README shows all the examples")
@@ -50,6 +50,13 @@ for path in documents:
     marks = {re.sub(r"[^\w\- ]", "", h.lower()).strip().replace(" ", "-") for h in re.findall(r"^#+ (.+)$", text, re.M)}
     lost += [f"{path.relative_to(ENGINE).as_posix()} links to its part #{m}" for m in re.findall(r"\]\(#([\w-]+)\)", text) if m not in marks]
 check(lost, "all the links go somewhere")
+
+lost = []
+for path in documents:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    starts = [i for i, l in enumerate(lines) if l.startswith("|") and (not i or not lines[i - 1].startswith("|"))]
+    lost += [f"{path.relative_to(ENGINE).as_posix()}:{i + 1}" for i in starts if i + 1 == len(lines) or not re.fullmatch(r"[|:\- ]+", lines[i + 1])]
+check(lost, "no table is cut in two by an empty line")
 
 known = names.names()[0]
 lost = []

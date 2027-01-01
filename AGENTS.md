@@ -65,6 +65,7 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | change how input arrives | `src/run/input.c`, which fills in `input` |
 | change how packets are sent for sure | `modules/online/link.c`; its test is `tests/link_test.c` |
 | change how what is said online is encrypted | `modules/online/secret.c`, and nothing of your own: only what Monocypher gives. Its test is `tests/secret_test.c` |
+| change how scenes in 3D are drawn | `modules/space/space.c`, and its shaders, `modules/space/shaders`; the shapes in `shapes.c`, and what is read from a file in `model.c`. Its test is `tests/space_test.c` |
 | change the physics | `modules/physics/physics.c`; its test is `tests/physics_test.c`, which also says where everything has to end |
 | change the page of the phones | `modules/phones/page.html`; how they are talked to, `phones.c`, and the server, `web.c`. Their test is `tests/phones_test.py` |
 | change rooms, or how one gets into them | `modules/online/online.c` and, for the server, `meet.h` and `server/meet.c`; `tests/online_test.c` |

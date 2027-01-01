@@ -1,6 +1,7 @@
 /**
  * @file pad_test.c
- * @brief Tests of the gamepads, with one that SDL makes up: that any of them moves whoever plays alone, and that a held button is known.
+ * @brief Tests of the gamepads, with one that SDL makes up: that any of them moves whoever plays alone, and that a held button is known. Also
+ * of the fingers.
  */
 #include "base/window.h"
 #include "check.h"
@@ -77,6 +78,42 @@ static void test_prompts(void) {
     check(prompts_with() == WITH_KEYBOARD, "if it is unplugged, the keys come back");
 }
 
+/** @brief A finger, in design units. */
+static void finger(Uint32 type, float x, float y) {
+    SDL_PushEvent(&(SDL_Event){.tfinger = {.type = type, .touchID = 1, .fingerID = 7, .x = x / 1280, .y = y / 720}});
+    hear();
+}
+
+/** @brief A finger plays without the game having to say anything, and a button is always a button. */
+static void test_fingers(void) {
+    const Rect button = {900, 300, 200, 100};
+    view_area = (Rect){0, 0, 1280, 720};
+    ui_begin();
+    input_move();
+    finger(SDL_EVENT_FINGER_DOWN, 200, 400);
+    finger(SDL_EVENT_FINGER_MOTION, 300, 400);
+    check(input_move().x > .9f && !input.ok, "if the game asks where to go, a finger on the left is a stick");
+    finger(SDL_EVENT_FINGER_UP, 300, 400);
+    check(input_move().x == 0, "until it is lifted");
+    finger(SDL_EVENT_FINGER_DOWN, 1000, 350);
+    bool held = input.ok && input.ok_down;
+    finger(SDL_EVENT_FINGER_UP, 1000, 350);
+    check(held && !input.ok_down, "and on the right, the button");
+    ui_begin();
+    ui_area(1, button, NULL, NULL);
+    finger(SDL_EVENT_FINGER_DOWN, 1000, 350);
+    held = input.ok;
+    finger(SDL_EVENT_FINGER_UP, 1000, 350);
+    finger(SDL_EVENT_FINGER_DOWN, 1200, 600);
+    check(!held && input.ok, "but if it touches one of the screen, only that one is pressed");
+    finger(SDL_EVENT_FINGER_UP, 1200, 600);
+    touch_plays = TOUCH_NOTHING;
+    finger(SDL_EVENT_FINGER_DOWN, 1200, 600);
+    check(!input.ok, "a game that is played by dragging can say that it does not want any of that");
+    finger(SDL_EVENT_FINGER_UP, 1200, 600);
+    touch_plays = TOUCH_AUTO;
+}
+
 /** @brief All the tests of the gamepads. */
 int main(int argc, char **argv) {
     (void)argc, (void)argv;
@@ -89,6 +126,11 @@ int main(int argc, char **argv) {
     }
     SDL_JoystickID id = plug(0, 0);
     check(id != 0, "a gamepad is plugged in");
+    ui_begin();
+    view_area = (Rect){0, 0, 1280, 720};
+    finger(SDL_EVENT_FINGER_DOWN, 200, 400);
+    check(input.ok, "with only one thing to do, all the screen is the button");
+    finger(SDL_EVENT_FINGER_UP, 200, 400);
     SDL_Joystick *pad = SDL_GetJoystickFromID(id);
     check(pad != NULL, "and the engine opens it");
     if (!pad) {
@@ -121,6 +163,7 @@ int main(int argc, char **argv) {
     v = input_move();
     check(!input.ok_down && v.x == 0, "if it is unplugged, nothing stays held");
     test_prompts();
+    test_fingers();
     SDL_Quit();
     return bad != 0;
 }

@@ -243,4 +243,5 @@ void gfx_safe(int left, int top, int right, int bottom);
 bool gfx_frame_begin(int width, int height);
 /** Shows it over this colour or, if png is not NULL, saves it there as a PNG. */
 void gfx_frame_end(Color back, const char *png);
+int gfx_pictures(void); ///< how many have been started: for a module that has to know when there is another one
 int gfx_vertices(void); ///< how much the last picture had: three for each triangle

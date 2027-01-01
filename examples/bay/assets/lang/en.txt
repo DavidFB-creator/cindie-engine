@@ -1,0 +1,6 @@
+title = Before dark
+how = {move}  Light the six buoys
+lit = Lit
+all = The bay is safe
+time = seconds
+again = {ok}  Again

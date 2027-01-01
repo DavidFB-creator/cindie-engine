@@ -139,7 +139,6 @@ static void start(void) {
     ui_style.thick = 2;
     map.kinds['#'] = TILE_SOLID;
     tile_map_load(&map, "maps/arena.txt", TILE);
-    touch_plays = true;
     door_number("ship.x", &ship.x);
     door_number("ship.y", &ship.y);
     door_whole("fallen", &fallen);
