@@ -322,6 +322,104 @@ static void test_same(void) {
     physics_free(p);
 }
 
+/** @brief A pull lasts what it has to, however many pictures there are in a second. */
+static void test_pull(void) {
+    static const int A_SECOND[] = {20, 30, 60, 75, 144, 240, 500};
+    float least = 1e9f, most = 0;
+    for (size_t k = 0; k < SDL_arraysize(A_SECOND); k++) {
+        Physics *p = physics_new((Vec2){0, 0});
+        PhysicsThing box = physics_add(p, &(PhysicsSetup){.size = {64, 64}});
+        for (int i = 0; i < A_SECOND[k]; i++) {
+            physics_pull(p, box, (Vec2){600, 0});
+            physics_update(p, 1.f / (float)A_SECOND[k]);
+        }
+        least = SDL_min(least, physics_speed(p, box).x);
+        most = SDL_max(most, physics_speed(p, box).x);
+        physics_free(p);
+    }
+    check(least > 580 && most < 602, "a second of pulling gives the same speed at 20 pictures a second and at 500");
+}
+
+/** @brief Many at once: more than what fits in a small list. */
+static void test_many(void) {
+    Physics *p = physics_new((Vec2){0, 1200});
+    PhysicsThing under = add_floor(p, 0), box[45];
+    for (int i = 0; i < 45; i++) {
+        box[i] = physics_add(p, &(PhysicsSetup){.at = {-1900 + 80 * (float)i, -32}, .size = {64, 64}});
+    }
+    go(p, 1);
+    int touching = 0;
+    for (int i = 0; i < 45; i++) {
+        touching += physics_touch(p, under, box[i]) && physics_touch(p, box[i], under);
+    }
+    check(touching == 45, "a floor touches all that is on it, and all of it touches the floor");
+    physics_free(p);
+
+    enum { TEETH = 2200 };
+
+    char *text = SDL_malloc(2 * TEETH + 4), *at = text;
+    for (int row = 0; row < 2; row++) {
+        for (int i = 0; i < TEETH; i++) {
+            *at++ = row || i % 2 == 0 ? '#' : ' ';
+        }
+        *at++ = '\n';
+    }
+    *at = 0;
+    TileMap map = {.kinds['#'] = TILE_SOLID};
+    bool read = tiles_read(&map, text, 64);
+    SDL_free(text);
+    p = physics_new((Vec2){0, 1200});
+    PhysicsThing ground = physics_add_map(p, &map, -1), ball[30]; // less than no grip is none
+    for (int i = 0; i < 30; i++) {
+        ball[i] = physics_add(p, &(PhysicsSetup){.at = {64 * 20 * (float)i + 96, 0}, .radius = 15, .layer = 3});
+    }
+    go(p, 1.5f);
+    int there = 0, gone = 0;
+    for (int i = 0; i < 30; i++) {
+        there += physics_at(p, ball[i]).y < 70;
+    }
+    check(read && there == 30, "a map with thousands of corners is solid in all of it, also without grip");
+    physics_ignores(p, ground, 1u << 3);
+    go(p, 1.5f);
+    for (int i = 0; i < 30; i++) {
+        gone += physics_at(p, ball[i]).y > 300;
+    }
+    check(gone == 30, "and if it ignores a layer, all of it does");
+    physics_free(p);
+    tiles_free(&map);
+}
+
+/** @brief Looking, blasts, and what was resting on something that goes. */
+static void test_around(void) {
+    Physics *p = physics_new((Vec2){0, 0});
+    PhysicsThing wall = physics_add(p, &(PhysicsSetup){.kind = PHYSICS_STILL, .at = {900, 0}, .size = {100, 100}});
+    physics_add(p, &(PhysicsSetup){.kind = PHYSICS_STILL, .at = {600, 0}, .size = {100, 100}, .ghost = true});
+    PhysicsThing mine = physics_add(p, &(PhysicsSetup){.at = {300, 0}, .size = {60, 60}});
+    go(p, .1f);
+    PhysicsSeen seen = physics_look(p, (Vec2){400, 0}, (Vec2){1000, 0});
+    check(seen.thing == wall && SDL_fabsf(seen.at.x - 850) < 1, "one sees through a ghost");
+    check(physics_look(p, (Vec2){300, 0}, (Vec2){1000, 0}).thing == wall && mine, "and from inside of oneself");
+    PhysicsThing two[2];
+    for (int i = 0; i < 2; i++) { // the same shape, made from one end and from the other one
+        float y = 1000 * (float)i + 500, x = i ? 400 : 0;
+        two[i] = physics_add(p, &(PhysicsSetup){.at = {x, y}, .size = {64, 64}});
+        physics_add_piece(p, two[i], &(PhysicsSetup){.at = {i ? -400 : 400, 0}, .size = {64, 64}});
+        physics_blast(p, (Vec2){400, y + 60}, 100, 900);
+    }
+    float first = physics_speed(p, two[0]).y, second = physics_speed(p, two[1]).y;
+    check(first < -20 && SDL_fabsf(first - second) < 1, "a blast pushes the nearest piece, whichever was put first");
+    physics_free(p);
+    p = physics_new((Vec2){0, 1200});
+    PhysicsThing shelf = physics_add(p, &(PhysicsSetup){.kind = PHYSICS_STILL, .at = {0, 20}, .size = {400, 40}}),
+                 book = physics_add(p, &(PhysicsSetup){.at = {0, -32}, .size = {64, 64}});
+    go(p, 4);
+    bool rests = physics_resting(p, book);
+    physics_place(p, shelf, (Vec2){0, 900}, 0);
+    go(p, 1);
+    check(rests && physics_at(p, book).y > 300, "what was asleep on something falls when that is put somewhere else");
+    physics_free(p);
+}
+
 /** @brief All the tests of the physics. */
 int main(int argc, char **argv) {
     (void)argc, (void)argv;
@@ -333,5 +431,8 @@ int main(int argc, char **argv) {
     test_vehicle();
     test_hand();
     test_same();
+    test_pull();
+    test_many();
+    test_around();
     return bad != 0;
 }

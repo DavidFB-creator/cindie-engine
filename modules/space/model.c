@@ -9,8 +9,6 @@
 
 /** The most colours in a model. */
 #define MAX_COLORS 256
-/** The most corners in one of its faces. */
-#define MAX_SIDES 64
 /** The longest name in a file. */
 #define NAME 128
 
@@ -64,6 +62,12 @@ static int which(long number, const Numbers *of, int each) {
     return i >= 0 && i < count ? (int)i : -1;
 }
 
+/** @brief A number of a corner, which can be missing: then what comes after the space is another corner, and not it. */
+static long number_after(char *from, char **end) {
+    *end = from;
+    return *from == ' ' || *from == '\t' || *from == '/' ? 0 : SDL_strtol(from, end, 10);
+}
+
 /** @brief Reads a corner of a face, such as 3/1/2 or 3//2. False if it is not good. */
 static bool read_corner(Model *m, char **line, SpaceCorner *out, bool *looks) {
     char *end;
@@ -72,11 +76,9 @@ static bool read_corner(Model *m, char **line, SpaceCorner *out, bool *looks) {
         return false;
     }
     if (*end == '/') {
-        char *from = end + 1;
-        in_image = which(SDL_strtol(from, &end, 10), &m->in_image, 2);
+        in_image = which(number_after(end + 1, &end), &m->in_image, 2);
         if (*end == '/') {
-            from = end + 1;
-            facing = which(SDL_strtol(from, &end, 10), &m->out, 3);
+            facing = which(number_after(end + 1, &end), &m->out, 3);
         }
     }
     *line = end;
@@ -94,7 +96,8 @@ static bool read_corner(Model *m, char **line, SpaceCorner *out, bool *looks) {
     if (facing >= 0) {
         const float *p = &m->out.all[facing * 3];
         out->out = (Vec3){p[0], p[1], p[2]};
-    } else {
+    }
+    if (vec3_length(out->out) < 1e-6f) { // it does not say where it looks, or nowhere
         *looks = false;
     }
     return at >= 0;
@@ -104,11 +107,16 @@ static bool read_corner(Model *m, char **line, SpaceCorner *out, bool *looks) {
 static void read_face(Model *m, char *line) {
     SpaceCorner first = {0}, last = {0}, now;
     bool looks = true;
-    for (int i = 0; i < MAX_SIDES; i++) {
+    const int before = m->corners.count;
+    for (int i = 0;; i++) {
         while (*line == ' ' || *line == '\t') {
             line++;
         }
-        if (!*line || !read_corner(m, &line, &now, &looks)) {
+        if (!*line) {
+            return;
+        }
+        if (!read_corner(m, &line, &now, &looks)) {
+            m->corners.count = before; // with a corner that is not there, all of the face is left out
             return;
         }
         if (i == 0) {
@@ -145,7 +153,10 @@ static void read_colors(Model *m, const char *model, const char *name) {
     char *file = asset_load(path, NULL), *rest = file, *line;
     while (file && (line = SDL_strtok_r(rest, "\r\n", &rest))) {
         char *what;
-        if ((what = after(line, "newmtl")) && m->color_count < MAX_COLORS) {
+        if ((what = after(line, "newmtl")) && m->color_count == MAX_COLORS) {
+            break; // the ones that come are left without their colour, and the ones that there are keep theirs
+        }
+        if (what) {
             Named *c = &m->colors[m->color_count++];
             SDL_strlcpy(c->name, what, sizeof c->name);
             c->color = COLOR_WHITE;

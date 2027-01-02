@@ -135,6 +135,26 @@ static void test_map(void) {
     n = sight_walls(&map, 12, 12, 18, 18, walls, MOST);
     check(n == 2, "and only those that are near are looked at");
     check(sight_walls(&map, 0, 0, 50, 40, walls, 3) == 3, "no more than what fits");
+    tiles_read(&map, "   \n # \n   ", 100);
+    n = sight_walls(&map, 0, 0, 300, 300, walls, MOST);
+    static const SightPoint FACES[] = {{150, 100}, {200, 150}, {150, 200}, {100, 150}};
+    static SightPoint seen[SIGHT_CORNERS];
+    bool half = true;
+    for (int i = 0; i < 4; i++) { // right on each one of the faces of a wall
+        SightFrom from = {.x = FACES[i].x, .y = FACES[i].y, .reach = 80};
+        int count = sight_from(&from, walls, n, seen, SIGHT_CORNERS);
+        float all = 0, across = 0, down = 0;
+        for (int k = 0; k + 1 < count; k++) { // how much is seen, and to which side most of it is
+            float ax = seen[k].x - from.x, ay = seen[k].y - from.y, bx = seen[k + 1].x - from.x,
+                  by = seen[k + 1].y - from.y, one = fabsf(ax * by - ay * bx) / 2;
+            all += one;
+            across += one * (ax + bx);
+            down += one * (ay + by);
+        }
+        float away = i == 0 ? -down : i == 1 ? across : i == 2 ? down : -across;
+        half = half && fabsf(all / (3.14159f * 80 * 80) - .5f) < .02f && away > 0;
+    }
+    check(half, "from right on a wall, what is out of it is seen and what is in it is not, on its four sides");
     tiles_free(&map);
     check(!sight_walls(&map, 0, 0, 50, 40, walls, MOST), "without a map there is none");
 }

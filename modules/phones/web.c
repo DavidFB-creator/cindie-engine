@@ -54,9 +54,14 @@ struct Web {
     int count; ///< how many there are
 };
 
+/** @brief Is there so much waiting for the game that what somebody says would get lost? */
+static bool is_full(const Web *w) {
+    return w->count >= NEWS - 2 * WEB_MOST;
+}
+
 /** @brief Leaves something for the game. When there is too much, what they have just said is lost, but never that they have left. */
 static void happens(Web *w, WebEvent what, int who, const char *text, int size) {
-    if (w->count >= (what == WEB_SAID ? NEWS - 2 * WEB_MOST : NEWS)) {
+    if (what == WEB_SAID ? is_full(w) : w->count >= NEWS) {
         return;
     }
     News *n = &w->news[(w->first + w->count++) % NEWS];
@@ -66,11 +71,20 @@ static void happens(Web *w, WebEvent what, int who, const char *text, int size) 
     n->text[size] = 0;
 }
 
+/** @brief Closes what one of them talks through, once what was said to them has gone. With something unread, Windows would throw it away. */
+static void close_line(int64_t door) {
+    char rest[4096];
+    shutdown(door, 1); // nothing more is going to be said
+    for (int i = 0; i < 16 && recv(door, rest, sizeof rest, 0) > 0; i++) {
+    }
+    closesocket(door);
+}
+
 /** @brief One of them is not there any more. */
 static void let_go(Web *w, int who) {
     Guest *g = &w->guests[who];
     if (g->here) {
-        closesocket(g->door);
+        close_line(g->door);
         g->here = false;
         if (g->talks) {
             happens(w, WEB_LEFT, who, "", 0);
@@ -337,18 +351,21 @@ static int on_message(Web *w, int who) {
 /** @brief Reads what has arrived from one of them. False if they have to go. */
 static bool hear(Web *w, int who) {
     Guest *g = &w->guests[who];
-    int got = (int)recv(g->door, g->in + g->in_long, (size_t)(ASK_LONG - g->in_long), 0);
-    if (got == 0 || (got < 0 && !net_would_wait())) {
+    if (g->talks && is_full(w)) {
+        return true; // the game is late: it waits in its place, and nothing of it is lost
+    }
+    int room = ASK_LONG - g->in_long, got = room ? (int)recv(g->door, g->in + g->in_long, (size_t)room, 0) : -1;
+    if (room && (got == 0 || (got < 0 && !net_would_wait()))) {
         return false;
     }
-    if (got < 0 || g->ends) {
+    if (g->ends || (got < 0 && !g->talks)) {
         return true;
     }
-    g->in_long += got;
+    g->in_long += got > 0 ? got : 0;
     g->in[g->in_long] = 0;
-    if (g->talks) {
-        g->quiet = 0;
-        for (int took; (took = on_message(w, who)) != 0;) {
+    if (g->talks) { // also what arrived before, and had no room then
+        g->quiet = got > 0 ? 0 : g->quiet;
+        for (int took; !is_full(w) && (took = on_message(w, who)) != 0;) {
             if (took < 0) {
                 return false;
             }
@@ -362,7 +379,7 @@ static bool hear(Web *w, int who) {
             g->in_long = 0; // a browser waits for the answer before saying anything else
         }
     }
-    return g->in_long < ASK_LONG;
+    return g->in_long < ASK_LONG || is_full(w);
 }
 
 /** @brief Lets in whoever is at the door, if there is room. */
@@ -486,7 +503,7 @@ void web_free(Web *w) {
         for (int i = 0; i < WEB_MOST; i++) {
             if (w->guests[i].here) {
                 send_waiting(&w->guests[i]);
-                closesocket(w->guests[i].door);
+                close_line(w->guests[i].door);
             }
         }
         closesocket(w->door);

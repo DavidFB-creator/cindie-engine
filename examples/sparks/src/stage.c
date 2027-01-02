@@ -11,6 +11,7 @@
 Stage stage;
 Spring dummy_lean;
 
+/** @brief Everybody in their place. */
 void stage_ready(void) {
     stage = (Stage){.hero_seen = 1, .hero_wide = 1, .dummy_seen = 1};
 }
@@ -20,6 +21,7 @@ static void hill(float x, float top, float radius, Color color) {
     draw_circle(x, top + radius, radius, color);
 }
 
+/** @brief What is behind: in the middle values. */
 void stage_behind(void) {
     Rect v = view_area;
     draw_rect(v.x, v.y, v.w, FLOOR - v.y, 0, color_hex(0x5B7395));
@@ -53,6 +55,7 @@ static void draw_hero(Color flat) {
     }
 }
 
+/** @brief The hero. */
 void stage_hero(float x, float y, float opacity, Color flat) {
     transform_push();
     transform_move(x, y);
@@ -68,6 +71,7 @@ void stage_hero(float x, float y, float opacity, Color flat) {
     transform_pop();
 }
 
+/** @brief The dummy. */
 void stage_dummy(void) {
     Color straw = color_mix(color_hex(0xC9A25A), COLOR_WHITE, stage.dummy_white),
           cloth = color_mix(color_hex(0x8C6B45), COLOR_WHITE, stage.dummy_white), line = color_hex(0x5A4430);

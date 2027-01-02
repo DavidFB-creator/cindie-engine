@@ -385,9 +385,69 @@ static void test_reflection(void) {
     }
     check(open && house && strstr(comes, "COMES") && !strstr(comes, "8.8.8.8") && strstr(comes, mine),
         "the server passes on an address of a house, but not one of somebody else");
+    const char *alone = ask_server(host, "QUICK", "dev.liar\t1\t192.168.1.5:900");
+    check(strstr(alone, "NONE") && !strstr(alone, "HOST"), "and nobody is sent to their own room");
     udp_close(host);
     udp_close(liar);
     udp_stop();
+}
+
+/** @brief What is said just before leaving arrives, and a room of oneself is not one to go to. */
+static void test_last_words(void) {
+    for (int who = 0; who < 2; who++) {
+        for (int i = 0; i < 2; i++) {
+            game(i, i ? "Ben" : "Ana", (OnlineSetup){.most = 3});
+        }
+        online_host(games[0], "", true);
+        online_join(games[1], address(0));
+        WAIT(online_count(games[0]) == 2 && online_count(games[1]) == 2, 10);
+        bool said = online_send(games[who], ONLINE_ALL, "bye", 4, true);
+        online_leave(games[who]); // in the same picture
+        SDL_Delay(20);
+        char word[16] = "";
+        int from, got = 0;
+        for (int i = 0; i < 60; i++) {
+            picture();
+            got += online_receive(games[!who], &from, word, sizeof word) == 4;
+        }
+        check(said && got == 1 && !strcmp(word, "bye"),
+            who ? "the last thing that a guest says arrives" : "and so does that of the host");
+        close_all();
+    }
+}
+
+/** @brief The host tells all of them, and one does not keep up. */
+static void test_all_but_one(void) {
+    for (int i = 0; i < 3; i++) {
+        game(i, (const char *[]){"Ana", "Ben", "Cleo"}[i], (OnlineSetup){.most = 3});
+    }
+    online_host(games[0], "", true);
+    for (int i = 1; i < 3; i++) {
+        online_join(games[i], address(0));
+        WAIT(online_state(games[i]) != ONLINE_JOINING, 12);
+    }
+    WAIT(online_count(games[1]) == 3 && online_count(games[2]) == 3, 5);
+    Online *stuck = games[2];
+    games[2] = NULL;
+    int said = 0, got = 0, from;
+    for (int i = 0; i < 400; i++) {
+        said += online_send(games[0], ONLINE_ALL, &i, sizeof i, true);
+        picture();
+        for (int v; online_receive(games[1], &from, &v, sizeof v) == sizeof v; got++) {
+        }
+    }
+    for (int i = 0; i < 60; i++) {
+        picture();
+        for (int v; online_receive(games[1], &from, &v, sizeof v) == sizeof v; got++) {
+        }
+    }
+    check(said == 400 && got == 400,
+        "what is said to all arrives to those that keep up, and it is not said that it does not");
+    games[2] = stuck;
+    WAIT(online_state(games[2]) == ONLINE_OFF, 15);
+    check(online_why(games[2]) == ONLINE_CUT && online_state(games[0]) == ONLINE_IN,
+        "and the other one is told that they were cut, and not that the room was closed");
+    close_all();
 }
 
 /** @brief With the server, which is another program. */
@@ -471,6 +531,8 @@ int main(int argc, char **argv) {
     test_wrong();
     test_liar();
     test_stuck();
+    test_last_words();
+    test_all_but_one();
     test_spy();
     test_near();
     if (argc > 1) {

@@ -50,8 +50,9 @@ void tile_set_draw(const TileSet *set, const TileMap *map) {
         bottom = SDL_min(tiles_index(map, seen.y + seen.h), map->height - 1);
     for (int row = top; row <= bottom; row++) {
         for (int column = left; column <= right; column++) {
-            const TileLook *look = &set->looks[(unsigned char)tiles_at(map, column, row) & 127];
-            if (!look->seen) {
+            unsigned char letter = (unsigned char)tiles_at(map, column, row);
+            const TileLook *look = &set->looks[letter & 127];
+            if (letter > 127 || !look->seen) {
                 continue;
             }
             // each side goes to a whole pixel, the same one for both neighbours: otherwise, lines would be seen between them

@@ -190,6 +190,25 @@ static void test_corners(void) {
     check(tiles_copy(&copy, &two) && !tiles_copy(&copy, &none) && copy.width == 2 &&
               tiles_kind(&copy, 1, 0) == TILE_SOLID,
         "a map is copied, and one that is empty takes nothing away");
+    TileBody big = {.x = -5e6f, .y = -5e6f, .w = 1e7f, .h = 1e7f}, near_ = {.x = -5, .y = -5, .w = 10, .h = 10};
+    check(!tiles_touch(&none, &near_, '#', &column, &row) && !tiles_touch(&none, &big, '#', NULL, NULL) &&
+              tiles_touch(&two, &big, '#', &column, &row) && column == 1 && row == 0,
+        "nobody gets stuck looking for a tile in a map that is empty, nor if they are enormous");
+    tiles_read(&copy, "   \xC2\xA3 \n#####", 16); // a pound, whose second half is a # with one bit more
+    bool odd = tiles_kind(&copy, 3, 0) == TILE_OPEN && tiles_kind(&copy, 4, 0) == TILE_OPEN;
+    check(odd, "a letter that is not of the usual ones is not taken for one that is");
+    tiles_read(&copy, "#    #\n######", 16);
+    static const int A_SECOND[] = {30, 60, 144, 500};
+    bool leans = true;
+    for (int k = 0; k < 4; k++) {
+        TileBody one = {.x = 84 - 12, .y = 4, .w = 8, .h = 12};
+        for (int i = 0; i < A_SECOND[k]; i++) {
+            one.speed_x += 900 / (float)A_SECOND[k];
+            tiles_move(&copy, &one, 1 / (float)A_SECOND[k]);
+            leans = leans && (i < A_SECOND[k] / 4 || one.on_wall == 1);
+        }
+    }
+    check(leans, "who leans on a wall is on it in every picture, however many there are");
     tiles_free(&copy);
     tiles_free(&two);
 }

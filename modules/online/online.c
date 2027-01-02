@@ -363,6 +363,14 @@ static void send_closed(Online *o, Peer *p, uint8_t what, const uint8_t *plain, 
     send_by(o, p->way, packet, HEAD + size);
 }
 
+/** @brief Sends all that is waiting for one of them. */
+static void send_waiting(Online *o, Peer *p) {
+    uint8_t inside[INSIDE];
+    for (int k = 0, n; p->here && p->known && k < 64 && (n = link_pack(p->link, inside, INSIDE)) > 0; k++) {
+        send_closed(o, p, DATA, inside, n);
+    }
+}
+
 /** @brief Says goodbye, several times because it can get lost. */
 static void say_bye(Online *o, Peer *p, OnlineWhy why) {
     for (int i = 0; i < 3 && p->here; i++) {
@@ -532,7 +540,8 @@ static void on_hello(Online *o, Way way, uint8_t *packet, int size) {
         refuse(o, way, theirs, ONLINE_FULL);
         return;
     }
-    if (o->peers[place].here) {
+    if (o->peers[place].here) { // they are told, or they would wait for ten seconds
+        refuse(o, o->peers[place].way, o->peers[place].theirs, ONLINE_FULL);
         drop(o, place);
     }
     Peer *p = &o->peers[place];
@@ -604,6 +613,8 @@ static void on_name(Online *o, int peer, const uint8_t *text, int size) {
     }
 }
 
+static void read_messages(Online *o);
+
 /** @brief Somebody leaves. */
 static void on_bye(Online *o, const uint8_t *packet, int size) {
     uint8_t why[UDP_MOST];
@@ -611,12 +622,14 @@ static void on_bye(Online *o, const uint8_t *packet, int size) {
     if (i < 0) {
         return;
     }
+    read_messages(o); // what they said just before leaving has also arrived
     if (o->host) {
         drop(o, i);
         tell_who_is_here(o);
         beat(o);
     } else {
-        go_off(o, why[0] == ONLINE_KICKED ? ONLINE_KICKED : ONLINE_HOST_LEFT);
+        bool out = why[0] == ONLINE_KICKED || why[0] == ONLINE_CUT; // the room goes on without them
+        go_off(o, out ? (OnlineWhy)why[0] : ONLINE_HOST_LEFT);
     }
 }
 
@@ -933,10 +946,7 @@ static void keep_links(Online *o, float dt) {
             }
             continue;
         }
-        uint8_t inside[INSIDE];
-        for (int k = 0, n; p->known && k < 64 && (n = link_pack(p->link, inside, INSIDE)) > 0; k++) {
-            send_closed(o, p, DATA, inside, n);
-        }
+        send_waiting(o, p);
     }
 }
 
@@ -1200,6 +1210,7 @@ int online_rooms(const Online *o, const OnlineRoom **rooms) {
 /** @brief Leaves. */
 void online_leave(Online *o) {
     for (int i = 0; i < ONLINE_MOST; i++) {
+        send_waiting(o, &o->peers[i]); // what has been said in this same picture goes before the goodbye
         say_bye(o, &o->peers[i], ONLINE_HOST_LEFT);
     }
     go_off(o, ONLINE_FINE);
@@ -1280,7 +1291,12 @@ bool online_send(Online *o, int to, const void *data, int size, bool sure) {
     bool ok = true;
     for (int i = 1; i < ONLINE_MOST; i++) {
         if (o->players[i].here && (to == ONLINE_ALL || to == i)) {
-            ok = send_to_peer(o, i, 0, data, size, sure) && ok;
+            bool fits = send_to_peer(o, i, 0, data, size, sure);
+            if (to == ONLINE_ALL && sure && !fits) {
+                o->peers[i].gone = true; // the others do get it: who does not keep up is cut, as with what a guest says
+            } else {
+                ok = fits && ok;
+            }
         }
     }
     return ok && (to == ONLINE_ALL || o->players[to].here);

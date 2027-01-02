@@ -69,6 +69,11 @@ void ui_begin(void) {
     }
 }
 
+/** @brief How many there have been. */
+Uint64 ui_pictures(void) {
+    return frame_number;
+}
+
 /** @brief Selects a button, for example when arriving at a screen. */
 void ui_select(int id) {
     focused_id = id;
@@ -168,6 +173,9 @@ bool ui_area(int id, Rect area, float *hot, float *press) {
 
 /** @brief With every button declared, moves the selection with the arrows or the gamepad. */
 void ui_end(void) {
+    if (!input.mouse_down) {
+        held_id = -1; // it was let go, also if that button was not there any more to notice it
+    }
     if (!input.step_x && !input.step_y) {
         return;
     }

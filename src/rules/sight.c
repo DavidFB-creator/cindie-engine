@@ -187,7 +187,10 @@ static int walls_of(
             }
             if (kind && n < most) {
                 float a = (float)began * map->size, b = (float)i * map->size, c = (float)line * map->size;
-                out[n++] = across ? (SightWall){{a, c}, {b, c}, false} : (SightWall){{c, a}, {c, b}, false};
+                // always with what is solid on the same side: from right on the wall, only what is out of it is seen
+                bool turned = across ? kind < 0 : kind > 0;
+                float from_ = turned ? b : a, to_ = turned ? a : b;
+                out[n++] = across ? (SightWall){{from_, c}, {to_, c}, false} : (SightWall){{c, from_}, {c, to_}, false};
             }
             began = i;
             kind = now;

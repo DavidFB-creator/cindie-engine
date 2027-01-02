@@ -181,7 +181,8 @@ void physics_blast(Physics *physics, Vec2 at, float reach,
 bool physics_touch(const Physics *physics, PhysicsThing one, PhysicsThing other); ///< are they touching now?
 bool physics_on_floor(const Physics *physics, PhysicsThing thing); ///< is it on something, against gravity?
 PhysicsThing physics_find(const Physics *physics,
-    Vec2 at); ///< what there is in a place, such as under the mouse; what moves goes before the rest. 0 if nothing
+    Vec2
+        at); ///< what there is in a place, such as under the mouse; what moves goes before the rest. 0 if nothing, and also inside of a map: of it there is only its outline
 PhysicsSeen physics_look(
     const Physics *physics, Vec2 from, Vec2 to); ///< what is found first from one place to another; ghosts do not count
 

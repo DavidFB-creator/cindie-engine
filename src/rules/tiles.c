@@ -93,7 +93,8 @@ void tiles_set(TileMap *map, int column, int row, char letter) {
 
 /** @brief What a tile is for whoever moves. */
 TileKind tiles_kind(const TileMap *map, int column, int row) {
-    return (TileKind)map->kinds[(unsigned char)tiles_at(map, column, row) & 127];
+    unsigned char letter = (unsigned char)tiles_at(map, column, row);
+    return letter < 128 ? (TileKind)map->kinds[letter] : TILE_OPEN; // part of a letter that is not of the usual ones
 }
 
 /** @brief The column of an x, or the row of a y. Very far away, all places are the same one. */
@@ -115,10 +116,17 @@ bool tiles_next(const TileMap *map, char letter, int *column, int *row) {
 
 /** @brief Does a body touch a tile with this letter? */
 bool tiles_touch(const TileMap *map, const TileBody *body, char letter, int *column, int *row) {
-    int last_row = tiles_index(map, body->y + body->h - SKIN), last_column = tiles_index(map, body->x + body->w - SKIN);
-    for (int j = tiles_index(map, body->y + SKIN); j <= last_row; j++) {
-        for (int i = tiles_index(map, body->x + SKIN); i <= last_column; i++) {
-            if (inside_map(map, i, j) && tiles_at(map, i, j) == letter) {
+    if (!map->cells) {
+        return false;
+    }
+    // only what is inside of the map, or something very big would take for ever
+    int first_row = tiles_index(map, body->y + SKIN), last_row = tiles_index(map, body->y + body->h - SKIN),
+        first_column = tiles_index(map, body->x + SKIN), last_column = tiles_index(map, body->x + body->w - SKIN);
+    first_row = first_row < 0 ? 0 : first_row;
+    first_column = first_column < 0 ? 0 : first_column;
+    for (int j = first_row; j <= last_row && j < map->height; j++) {
+        for (int i = first_column; i <= last_column && i < map->width; i++) {
+            if (tiles_at(map, i, j) == letter) {
                 if (column) {
                     *column = i;
                 }
@@ -170,7 +178,8 @@ static void only_inside(int count, int way, int *first, int *last) {
 static void move_across(const TileMap *map, TileBody *body, float far) {
     int way = far > 0 ? 1 : -1;
     float front = far > 0 ? body->x + body->w - SKIN : body->x + SKIN;
-    int first = tiles_index(map, front) + way, last = tiles_index(map, front + far);
+    int first = tiles_index(map, front) + way,
+        last = tiles_index(map, front + far + (float)way * 2 * SKIN); // also who is already leaning on it
     only_inside(map->width, way, &first, &last);
     for (int column = first; (last - column) * way >= 0; column += way) {
         if (column_stops(map, body, column)) {

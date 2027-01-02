@@ -20,14 +20,21 @@
 /** Where things happen when there is nobody in them. */
 #define MIDDLE 630.f
 
-// the colours of something hot, which always get darker, and the ones of each other thing
+/** Just lit. */
 #define HOT color_hex(0xFFF3B0)
+/** A bit later. */
 #define WARM color_hex(0xFFC93C)
+/** Going out. */
 #define EMBER color_hex(0xF07A28)
+/** Nearly out. */
 #define COAL color_hex(0xA83A24)
+/** Water, and what is cold. */
 #define WATER color_hex(0x8FD3F0)
+/** What heals. */
 #define GOOD color_hex(0x7BE08A)
+/** What is not of this world. */
 #define MAGIC color_hex(0xC9A6FF)
+/** What poisons. */
 #define BAD color_hex(0xB04BC9)
 
 static Image soft; ///< a stain of light: smoke and fire
@@ -39,6 +46,7 @@ static float owed; ///< part of a bit that what goes on all the time has still t
 
 // ---------- what they are made of
 
+/** A hit: away from who hits. */
 static const ParticleKind SPARK = {.spread = 1.6f,
     .speed_low = 150,
     .speed_high = 450,
@@ -51,6 +59,7 @@ static const ParticleKind SPARK = {.spread = 1.6f,
     .to = {240, 122, 40, 255},
     .image = &dot,
     .above = true};
+/** A big one: further, and for longer. */
 static const ParticleKind BIG_SPARK = {.spread = 1.9f,
     .speed_low = 200,
     .speed_high = 800,
@@ -63,6 +72,7 @@ static const ParticleKind BIG_SPARK = {.spread = 1.9f,
     .to = {240, 122, 40, 255},
     .image = &dot,
     .above = true};
+/** An explosion: to all sides, and it brakes hard. */
 static const ParticleKind BLAST = {.spread = 2 * PI,
     .speed_low = 250,
     .speed_high = 900,
@@ -75,6 +85,7 @@ static const ParticleKind BLAST = {.spread = 2 * PI,
     .to = {200, 70, 36, 255},
     .image = &dot,
     .above = true};
+/** What an explosion leaves. */
 static const ParticleKind SMOKE = {.angle = -PI / 2,
     .spread = 2 * PI,
     .speed_low = 60,
@@ -88,6 +99,7 @@ static const ParticleKind SMOKE = {.angle = -PI / 2,
     .from = {92, 96, 112, 220},
     .to = {84, 96, 122, 0},
     .image = &soft};
+/** The smoke of a chimney. */
 static const ParticleKind COLUMN = {.angle = -PI / 2,
     .spread = .5f,
     .speed_low = 30,
@@ -100,6 +112,7 @@ static const ParticleKind COLUMN = {.angle = -PI / 2,
     .from = {205, 212, 226, 190},
     .to = {150, 165, 190, 0},
     .image = &soft};
+/** The floor, when somebody jumps or lands. */
 static const ParticleKind DUST = {.angle = -PI / 2,
     .spread = 2.8f,
     .speed_low = 50,
@@ -112,6 +125,7 @@ static const ParticleKind DUST = {.angle = -PI / 2,
     .from = {170, 188, 212, 235},
     .to = {120, 140, 170, 60},
     .image = &dot};
+/** Fire: it goes up quicker and quicker. */
 static const ParticleKind FLAME = {.angle = -PI / 2,
     .spread = .7f,
     .speed_low = 30,
@@ -125,6 +139,7 @@ static const ParticleKind FLAME = {.angle = -PI / 2,
     .to = {190, 50, 30, 60},
     .image = &soft,
     .light = true};
+/** Water, which falls again. */
 static const ParticleKind DROP = {.angle = -PI / 2,
     .spread = 1.3f,
     .speed_low = 190,
@@ -138,6 +153,7 @@ static const ParticleKind DROP = {.angle = -PI / 2,
     .to = {111, 190, 226, 255},
     .image = &dot,
     .above = true};
+/** Something good. */
 static const ParticleKind GLINT = {.spread = 2 * PI,
     .speed_low = 120,
     .speed_high = 340,
@@ -150,6 +166,7 @@ static const ParticleKind GLINT = {.spread = 2 * PI,
     .to = {255, 201, 60, 255},
     .image = &dot,
     .above = true};
+/** What the dummy was made of. */
 static const ParticleKind STRAW = {.angle = -1.1f,
     .spread = 2.6f,
     .speed_low = 140,
@@ -164,6 +181,7 @@ static const ParticleKind STRAW = {.angle = -1.1f,
     .to = {140, 107, 69, 255},
     .image = &dot,
     .above = true};
+/** Bits of magic. */
 static const ParticleKind MOTE = {.angle = -PI / 2,
     .spread = .6f,
     .speed_low = 60,
@@ -269,6 +287,7 @@ static void tremble(float when, float much) {
 
 // ---------- blows
 
+/** @brief A hit: what it throws, and what it does to the yard. */
 static void light_step(float dt) {
     (void)dt;
     stage.hero.x =
@@ -280,12 +299,14 @@ static void light_step(float dt) {
     white_after(.06f);
 }
 
+/** @brief A hit: what is over everybody. */
 static void light_over(void) {
     if (during(.06f, .06f)) {
         star(BLOW_X, BLOW_Y, 34, 4, .5f, HOT);
     }
 }
 
+/** @brief A big hit: what it throws, and what it does to the yard. */
 static void heavy_step(float dt) {
     (void)dt;
     stage.hero.x =
@@ -300,6 +321,7 @@ static void heavy_step(float dt) {
     stage.push.x = settings.calm ? 0.f : 14 * (1 - part(.16f, .14f)) * (now > .16f);
 }
 
+/** @brief A big hit: what is over everybody. */
 static void heavy_over(void) {
     ring(BLOW_X, BLOW_Y, 12, 92, 16, .16f, .16f, HOT);
     if (during(.16f, .07f)) {
@@ -312,6 +334,7 @@ static void heavy_over(void) {
 /** Where it comes out. */
 #define MOUTH_X (HERO_X + 42)
 
+/** @brief A shot: what it throws, and what it does to the yard. */
 static void shot_step(float dt) {
     (void)dt;
     stage.hero.x = -8 * (1 - part(.06f, .15f)) * (now > .06f);
@@ -325,6 +348,7 @@ static void shot_step(float dt) {
     white_after(ARRIVES);
 }
 
+/** @brief A shot: what is over everybody. */
 static void shot_over(void) {
     if (during(.06f, .05f)) {
         star(MOUTH_X + 8, BLOW_Y + 14, 30, 4, 0, HOT);
@@ -340,6 +364,7 @@ static void shot_over(void) {
 /** When the bomb goes off. */
 #define BANG .7f
 
+/** @brief An explosion: what it throws, and what it does to the yard. */
 static void explosion_step(float dt) {
     (void)dt;
     if (passes(BANG)) {
@@ -353,12 +378,14 @@ static void explosion_step(float dt) {
     tremble(BANG, 12);
 }
 
+/** @brief An explosion: what is under everybody. */
 static void explosion_under(void) {
     if (now >= BANG) { // what is left on the floor says where it was
         draw_ellipse(MIDDLE + 90, FLOOR + 10, 74, 9, color_fade(color_hex(0x1D2438), .8f * (1 - part(1.5f, .5f))));
     }
 }
 
+/** @brief An explosion: what is over everybody. */
 static void explosion_over(void) {
     float x = MIDDLE + 90, y = FLOOR - 24;
     if (now < BANG) { // how far it will reach is said before, and it is what hurts
@@ -372,6 +399,7 @@ static void explosion_over(void) {
     ring(x, y, 50, 124, 26, BANG, .2f, WARM);
 }
 
+/** @brief Somebody who falls: what it throws, and what it does to the yard. */
 static void fall_step(float dt) {
     (void)dt;
     if (passes(.35f)) {
@@ -388,10 +416,12 @@ static void fall_step(float dt) {
     stage.dummy_seen = now < .35f ? 1 : part(1.55f, .2f);
 }
 
+/** @brief Somebody who falls: what is over everybody. */
 static void fall_over(void) {
     ring(DUMMY_X, FLOOR - 50, 20, 70, 12, .35f, .14f, HOT);
 }
 
+/** @brief Being hurt: what it throws, and what it does to the yard. */
 static void hurt_step(float dt) {
     (void)dt;
     float back = ease(EASE_OUT, part(.4f, .18f)) * (1 - part(.9f, .3f));
@@ -407,6 +437,7 @@ static void hurt_step(float dt) {
     stage.hero_seen = blinks ? .45f : 1;
 }
 
+/** @brief Being hurt: what is over everybody. */
 static void hurt_over(void) {
     if (now < .4f) {
         float x = DUMMY_X - 90 + (HERO_X + 34 - DUMMY_X + 90) * part(0, .4f), y = FLOOR - 50;
@@ -421,6 +452,7 @@ static void hurt_over(void) {
 
 // ---------- moving
 
+/** @brief A jump: what it throws, and what it does to the yard. */
 static void dust_step(float dt) {
     (void)dt;
     float up = part(.15f, .5f);
@@ -439,6 +471,7 @@ static void dust_step(float dt) {
 /** How far the hero dashes. */
 #define DASH 300.f
 
+/** @brief A dash: what it throws, and what it does to the yard. */
 static void dash_step(float dt) {
     (void)dt;
     stage.hero.x = DASH * part(.15f, .16f) * (1 - ease(EASE_BOTH, part(1, .35f)));
@@ -448,6 +481,7 @@ static void dash_step(float dt) {
     }
 }
 
+/** @brief A dash: what is under everybody. */
 static void dash_under(void) {
     for (int i = 0; i < 4; i++) { // where it has been, in one colour and paler and paler
         float when = .15f + .04f * (float)i, old = part(when, .28f);
@@ -457,6 +491,7 @@ static void dash_under(void) {
     }
 }
 
+/** @brief Going from one place to another: what it throws, and what it does to the yard. */
 static void teleport_step(float dt) {
     (void)dt;
     bool away = now >= .6f && now < 1.5f;
@@ -477,6 +512,7 @@ static void teleport_step(float dt) {
     }
 }
 
+/** @brief Going from one place to another: what is over everybody. */
 static void teleport_over(void) {
     float x = HERO_X + 230;
     if (now < .6f) { // where one comes out is seen before
@@ -495,6 +531,7 @@ static void teleport_over(void) {
 
 // ---------- what is good, and what is bad
 
+/** @brief Something picked up: what it throws, and what it does to the yard. */
 static void coin_step(float dt) {
     (void)dt;
     stage.hero.y = -70 * SDL_sinf(PI * part(.15f, .5f));
@@ -504,6 +541,7 @@ static void coin_step(float dt) {
     }
 }
 
+/** @brief Something picked up: what is over everybody. */
 static void coin_over(void) {
     float y = FLOOR - 190;
     if (now < .38f) {
@@ -520,6 +558,7 @@ static void coin_over(void) {
     }
 }
 
+/** @brief Healing: what it throws, and what it does to the yard. */
 static void heal_step(float dt) {
     (void)dt;
     if (passes(.1f)) {
@@ -527,6 +566,7 @@ static void heal_step(float dt) {
     }
 }
 
+/** @brief Healing: what is over everybody. */
 static void heal_over(void) {
     for (int i = 0; i < 8; i++) { // crosses: they are not taken for a blow, also without colours
         float from = .1f + .06f * (float)i, t = part(from, .8f), side = (float)((i * 5) % 8) - 3.5f;
@@ -542,6 +582,7 @@ static void heal_over(void) {
     ring(HERO_X, FLOOR - 46, 62, 20, 7, .0f, .2f, GOOD);
 }
 
+/** @brief A pool of poison: what it throws, and what it does to the yard. */
 static void poison_step(float dt) {
     (void)dt;
     if (passes(.1f)) {
@@ -549,6 +590,7 @@ static void poison_step(float dt) {
     }
 }
 
+/** @brief A pool of poison: what is over everybody. */
 static void poison_over(void) {
     float x = MIDDLE, wide = 120;
     draw_ellipse(x, FLOOR + 12, wide + 5, 19, color_hex(0xE7A3F5)); // its edge is where it begins to hurt
@@ -568,6 +610,7 @@ static void poison_over(void) {
 
 // ---------- magic
 
+/** @brief Magic that is got ready: what it throws, and what it does to the yard. */
 static void charge_step(float dt) {
     (void)dt;
     if (passes(.05f)) {
@@ -584,6 +627,7 @@ static void charge_step(float dt) {
     white_after(1.25f);
 }
 
+/** @brief Magic that is got ready: what is over everybody. */
 static void charge_over(void) {
     float x = HERO_X + 46, y = FLOOR - 80;
     for (int i = 0; i < 16 && now < .9f; i++) { // towards the inside: something is about to come out
@@ -610,6 +654,7 @@ static void charge_over(void) {
 /** When the beam comes out. */
 #define BEAM .6f
 
+/** @brief A beam: what it throws, and what it does to the yard. */
 static void laser_step(float dt) {
     if (passes(.0f)) {
         sound_play(S_POWER, .3f, 1.6f);
@@ -624,6 +669,7 @@ static void laser_step(float dt) {
     tremble(BEAM, 6);
 }
 
+/** @brief A beam: what is over everybody. */
 static void laser_over(void) {
     float from = HERO_X + 40, to = BLOW_X + 8, y = BLOW_Y;
     if (now < BEAM) { // a thin line where it is going to be
@@ -642,19 +688,23 @@ static void laser_over(void) {
 
 // ---------- what goes on all the time
 
+/** @brief Smoke that goes on: what it throws, and what it does to the yard. */
 static void smoke_step(float dt) {
     pour(&COLUMN, MIDDLE, FLOOR - 62, 6, 11, dt);
 }
 
+/** @brief Smoke that goes on: what is over everybody. */
 static void smoke_over(void) {
     draw_rect(MIDDLE - 20, FLOOR - 58, 40, 60, 5, color_hex(0x7A5648));
     draw_rect(MIDDLE - 26, FLOOR - 66, 52, 13, 4, color_hex(0x94695A));
 }
 
+/** @brief A fire: what it throws, and what it does to the yard. */
 static void fire_step(float dt) {
     pour(&FLAME, MIDDLE, FLOOR - 22, 17, 34, dt);
 }
 
+/** @brief A fire: what is under everybody. */
 static void fire_under(void) {
     image_draw_as(soft, (Rect){MIDDLE - 190, FLOOR - 200, 380, 300},
         (ImageStyle){.light = true,
@@ -666,6 +716,7 @@ static void fire_under(void) {
     draw_ellipse(MIDDLE, FLOOR - 15, 18, 7, WARM);
 }
 
+/** @brief Something that falls in the water: what it throws, and what it does to the yard. */
 static void splash_step(float dt) {
     (void)dt;
     if (passes(.45f)) {
@@ -674,6 +725,7 @@ static void splash_step(float dt) {
     }
 }
 
+/** @brief Something that falls in the water: what is over everybody. */
 static void splash_over(void) {
     draw_ellipse(MIDDLE, FLOOR + 14, 130, 17, color_hex(0x4B8DB8));
     draw_ellipse(MIDDLE, FLOOR + 12, 122, 13, color_hex(0x62A9D2));
@@ -715,11 +767,13 @@ static void sky_falls(int count, float fall, float wind, bool flakes) {
     }
 }
 
+/** @brief Rain: what it throws, and what it does to the yard. */
 static void rain_step(float dt) {
     (void)dt;
     stage.dark = .25f;
 }
 
+/** @brief Rain: what is under everybody. */
 static void rain_under(void) {
     sky_falls(settings.calm ? 50 : 150, 1100, 190, false);
     for (int i = 0; i < 26; i++) { // and it hits the floor
@@ -733,10 +787,12 @@ static void rain_under(void) {
     }
 }
 
+/** @brief Snow: what is under everybody. */
 static void snow_under(void) {
     sky_falls(settings.calm ? 40 : 110, 95, -30, true);
 }
 
+/** @brief Snow: what it throws, and what it does to the yard. */
 static void snow_step(float dt) {
     (void)dt;
     stage.dark = .1f;
@@ -749,6 +805,7 @@ static void snow_step(float dt) {
 /** When it lands. */
 #define LANDS .85f
 
+/** @brief Danger on the floor: what it throws, and what it does to the yard. */
 static void area_step(float dt) {
     (void)dt;
     if (passes(LANDS)) {
@@ -760,6 +817,7 @@ static void area_step(float dt) {
     tremble(LANDS, 10);
 }
 
+/** @brief Danger on the floor: what is under everybody. */
 static void area_under(void) {
     if (now < LANDS) { // what fills up says when, and its edge, where
         float t = part(0, LANDS);
@@ -770,6 +828,7 @@ static void area_under(void) {
     }
 }
 
+/** @brief Danger on the floor: what is over everybody. */
 static void area_over(void) {
     float t = part(LANDS - .22f, .22f), sinks = part(1.5f, .3f), y = FLOOR - 620 + 590 * t * t;
     if (t > 0 && sinks < 1) {

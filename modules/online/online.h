@@ -118,7 +118,8 @@ void online_address(const Online *online, char *out,
  * @param data what it says
  * @param size how long it is, in bytes: up to ONLINE_LONG, or ONLINE_SHORT if it is not sure
  * @param sure true if it has to arrive always and in order; false for what is only good for a moment, such as where somebody is
- * @return false if it could not be sent
+ * @return false if it could not be sent. For all of them and sure, one that does not keep up is cut, and the others get it. What is said and has not
+ *   arrived when the room is left can get lost: to be sure, wait for an answer
  */
 bool online_send(Online *online, int to, const void *data, int size, bool sure);
 /**

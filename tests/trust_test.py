@@ -47,13 +47,13 @@ def copy_of(example, to):
     """A folder that looks like a game of somebody, with an example that is already built as its program."""
     shutil.copytree(ENGINE / "examples" / example, to)
     (to / "CMakeLists.txt").write_text("project(one)\n", encoding="utf-8")
-    shutil.copytree(BUILT / "examples" / example / example, to / "build/game")
-    (to / f"build/game/{example}{END}").rename(to / f"build/game/game{END}")
+    shutil.copytree(BUILT / "examples" / example / example, mcp.build_folder(to, False) / "game")
+    (mcp.build_folder(to, False) / f"game/{example}{END}").rename(program(to))
     return to
 
 
 def program(folder):
-    return folder / f"build/game/game{END}"
+    return mcp.build_folder(folder, False) / f"game/game{END}"
 
 
 def lines_of(folder):
@@ -83,7 +83,7 @@ def which_game(t):
     check("not the code of now" in said and "was there when it was built" in said and lines_of(folder)[-1]["code"] == now, "if the code changes and is not built, what is played is of the code of before, and it is said")
     mcp.write_built(folder, False, now)  # it was built with one code, and there is another one when it ends
     check(mcp.built_from(folder, False, program(folder)) is None, "what changes while it is being built is of nobody knows which code")
-    (folder / f"build/{mcp.BUILT}").unlink()
+    (mcp.build_folder(folder, False) / mcp.BUILT).unlink()
     check(mcp.built_from(folder, False, program(folder)) is None and "nobody knows what" in "\n".join(s for s in mcp.start(str(folder)) if isinstance(s, str)), "a program that comes from elsewhere opens, and it is said that its code is not known")
     mcp.stop()
 
@@ -103,7 +103,7 @@ def which_game(t):
 def release_or_debug(t):
     folder = copy_of("blank", t / "two")
     for other in ("debug/game", "package/game"):
-        shutil.copytree(folder / "build/game", folder / "build" / other)
+        shutil.copytree(program(folder).parent, folder / "build" / other)
         os.utime(folder / "build" / other / f"game{END}", (time.time() + 60, time.time() + 60))
     if os.name == "nt":
         check(mcp.programs_in(folder, False) == [program(folder)], "without asking for it, neither the one for a debugger nor the packaged one is opened", mcp.programs_in(folder, False))
@@ -343,7 +343,23 @@ def measuring(t):
     check("last time" not in other, "and only the same size is compared")
 
 
-PARTS = [which_game, release_or_debug, what_changed, how_it_got_there, waiting, captures, names, seen_and_heard, options, measuring]
+def the_clock(t):
+    def saved():
+        open_one("interface")
+        mcp.play(["wait 1.5", "press Play", "wait 1"], see=False)
+        first = mcp.game.order("look")["buttons"][0]["id"]
+        now = json.loads(mcp.play([f"press {first}", "wait 1", "press Play", "wait 1"], see=False)[0])
+        mcp.stop()
+        return [one["says"] for one in now["texts"]]
+
+    said = saved()
+    check(any(one.startswith("1/1/2027  12:00") for one in said), "in a test, a game is saved on a day that is always the same, and not on the one of the computer", said)
+    check(said == saved(), "so that the same steps say the same, whatever time it is")
+
+
+PARTS = [the_clock, which_game, release_or_debug, what_changed, how_it_got_there, waiting, captures, names, seen_and_heard, options, measuring]
+if lost := set(sys.argv[1:]) - {part.__name__ for part in PARTS}:
+    sys.exit(f"there is no part called {', '.join(sorted(lost))}")
 for part in PARTS:
     if len(sys.argv) < 2 or part.__name__ in sys.argv[1:]:
         print(f"-- {part.__name__}")

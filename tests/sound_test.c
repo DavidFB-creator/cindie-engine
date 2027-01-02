@@ -224,6 +224,33 @@ static void test_stay(void) {
     audio_quit();
 }
 
+/** @brief Everything that the game changes while another thread is mixing, which is how it is really played. With -fsanitize=thread, it says who races. */
+static void test_device(void) {
+    static const AudioSetup SETUP = {.sounds = SOUNDS, .sound_count = 1};
+    SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy"); // one that nobody hears, and that every computer has
+    audio_init(&SETUP, true);
+    Uint64 end = SDL_GetTicks() + 300;
+    int turns = 0;
+    for (; SDL_GetTicks() < end; turns++) {
+        float much = (float)(turns % 11) / 10;
+        audio_volume(much, 1 - much);
+        audio_mono(turns % 2);
+        music_hall(much);
+        music_lower(turns % 3 == 0);
+        sound_ears(much * 100, 0, 500);
+        sound_level(.5f + much / 2);
+        sound_play_at(0, 50, 50, much, 1 + much);
+        sound_stay(0, turns % 4, 10, 10, much, 1);
+        music_speed(.5f + much);
+        music_part(turns % 4, much);
+        SDL_Delay(1);
+    }
+    audio_quit();
+    SDL_QuitSubSystem(SDL_INIT_AUDIO);
+    SDL_ResetHint(SDL_HINT_AUDIO_DRIVER);
+    check(turns > 20, "all of it can be changed while it is being heard");
+}
+
 /** @brief All the tests of the sound. */
 int main(int argc, char **argv) {
     (void)argc, (void)argv;
@@ -238,6 +265,7 @@ int main(int argc, char **argv) {
     test_nonsense();
     test_places();
     test_stay();
+    test_device();
     static const char *const FILES[] = {"/sfx/tone.wav", "/sfx", "/instruments/tone.wav", "/instruments/i.sfz",
         "/instruments", "/music/s.mid", "/music/mono.ogg", "/music", ""};
     for (size_t i = 0; i < SDL_arraysize(FILES); i++) {

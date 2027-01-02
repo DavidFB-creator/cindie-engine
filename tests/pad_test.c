@@ -3,6 +3,7 @@
  * @brief Tests of the gamepads, with one that SDL makes up: that any of them moves whoever plays alone, and that a held button is known. Also
  * of the fingers.
  */
+#include "base/settings.h"
 #include "base/window.h"
 #include "check.h"
 #include "draw/prompts.h"
@@ -151,6 +152,17 @@ int main(int argc, char **argv) {
     v = input_move();
     check(still == 0 && slowly > .02f && slowly < .1f && v.x > .69f && v.x < .72f,
         "one can walk slowly with it, and it goes all the way though it does not reach its edge");
+    push(pad, 1, 0, false);
+    game_testing = true;
+    float alone = input_move().x;
+    input_by_person = true; // an agent has opened a window for somebody
+    float with_hands = input_move().x;
+    test_stick[0] = (Vec2){-1, 0};
+    float by_agent = input_stick(0).x;
+    test_stick[0] = (Vec2){0, 0};
+    game_testing = input_by_person = false;
+    check(alone == 0 && with_hands > .9f && by_agent < -.9f,
+        "in a test its gamepads do not count, unless there is a window for somebody, who can play too");
     SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY, -32767);
     push(pad, 0, 0, false);
     v = input_look();

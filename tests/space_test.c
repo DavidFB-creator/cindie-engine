@@ -21,7 +21,7 @@ static const SpaceView AHEAD = {.from = {0, 2, 10}, .to = {0, 2, 0}, .wide = .8f
 static const SpaceLight NOTHING = {
     .sun_color = {0, 0, 0, 255}, .sky = {0, 0, 0, 255}, .ground = {0, 0, 0, 255}, .fog = {200, 0, 0, 255}};
 
-static Mesh box, ground, letter, gull, broken, mended; ///< the shapes
+static Mesh box, ground, letter, gull, broken, mended, lid, slashes, closed, ring; ///< the shapes
 static Image kept; ///< a scene that is drawn only once, in the first picture, which nobody sees
 
 /** @brief The shapes, and two files: one that asks for what does not exist, and one that is written in other ways. */
@@ -40,6 +40,29 @@ static void start(void) {
     asset_live("space_files");
     broken = mesh_load("broken.obj");
     mended = mesh_load("mended.obj");
+
+    enum { SIDES = 128 };
+
+    char *round = SDL_calloc(SIDES, 80), *end = round;
+    for (int i = 0; i < SIDES; i++) {
+        float a = 2 * PI * (float)i / SIDES;
+        end += SDL_snprintf(end, 40, "v %f 0 %f\n", (double)SDL_cosf(a), (double)SDL_sinf(a));
+    }
+    *end++ = 'f';
+    for (int i = 0; i < SIDES; i++) {
+        end += SDL_snprintf(end, 8, " %d", i + 1);
+    }
+    SDL_SaveFile("space_files/lid.obj", round, SDL_strlen(round));
+    SDL_free(round);
+    lid = mesh_load("lid.obj");
+    const char *odd =
+        "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nvt 0 0\nvn 0 0 0\nf 1/1/ 2/1/ 3/1/ 4/1/\nf 1//1 2//1 3//1\nf 1 2 3 99\n";
+    SDL_SaveFile("space_files/slashes.obj", odd, SDL_strlen(odd));
+    slashes = mesh_load("slashes.obj");
+    static const Vec2 SQUARE[] = {{0, 0}, {4, 0}, {4, 4}, {0, 4}, {0, 0}},
+                      O[] = {{0, 0}, {6, 0}, {6, 6}, {0, 6}, {0, 0}, {2, 2}, {2, 4}, {4, 4}, {4, 2}, {2, 2}};
+    closed = mesh_raised(SQUARE, SDL_arraysize(SQUARE), 1);
+    ring = mesh_raised(O, SDL_arraysize(O), 1);
 }
 
 /** @brief A box of a colour. */
@@ -176,8 +199,15 @@ int main(int argc, char **argv) {
     check(gull.count > 30, "a model is read");
     check(!broken.corners && !broken.count, "one that is broken gives nothing, and does not break the game");
     check(mended.count == 6, "and a face of four corners is two triangles, also if it counts backwards");
+    check(lid.count == (128 - 2) * 3, "a face with a hundred sides is whole");
+    check(slashes.count == (2 + 1) * 3,
+        "a corner can leave out its last number, and a face with one that is not there is left out");
+    check(closed.count == (4 * 2 + 2 * 2) * 3, "a shape can say its first corner again to close");
+    check(ring.count == (10 * 2 + 8 * 2) * 3, "and have a hole, if it is cut up to it");
     measure();
     look();
+    SDL_RemovePath("space_files/lid.obj");
+    SDL_RemovePath("space_files/slashes.obj");
     SDL_RemovePath("space.rgba");
     SDL_RemovePath("space_files/broken.obj");
     SDL_RemovePath("space_files/mended.obj");

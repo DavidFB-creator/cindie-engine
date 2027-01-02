@@ -171,7 +171,10 @@ static void change_now(void) {
 
 /** @brief Starts going to another screen. */
 void transition_start(Transition how, Vec2 from, Color color, void (*change)(void)) {
-    change_now();
+    for (int i = 0; to_change && i < 4;
+        i++) { // what was going to change does, and if that starts another one, that one too
+        change_now();
+    }
     way = settings.calm ? TRANSITION_FADE : how;
     comes_from = from;
     opens_from = way == TRANSITION_STAR ? (Vec2){design_size.x / 2, design_size.y / 2} : from;

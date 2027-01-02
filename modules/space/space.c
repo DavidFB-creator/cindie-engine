@@ -649,7 +649,8 @@ static Canvas *canvas_for(int width, int height) {
         return NULL;
     }
     Canvas *c = &my.canvas[my.used++];
-    if (c->width != width || c->height != height || !c->seen) {
+    if (c->width != width || c->height != height || !c->seen || !c->depth ||
+        (my.many != SDL_GPU_SAMPLECOUNT_1 && !c->corners)) {
         SDL_ReleaseGPUTexture(my.device, c->seen);
         SDL_ReleaseGPUTexture(my.device, c->corners);
         SDL_ReleaseGPUTexture(my.device, c->depth);
