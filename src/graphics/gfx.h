@@ -238,6 +238,8 @@ extern void (*text_drawn)(const DrawnText *text);
 void gfx_moment(float time, bool calm);
 /** Where a point of the window, in pixels, is in design units: also with screen_effects.curve. */
 Vec2 gfx_from_window(float x, float y);
+/** The same, when all that is known is how far across and down it is, from 0 to 1, as with a finger. */
+Vec2 gfx_from_part(float across, float down);
 /** How much of the window cannot be used, in pixels: left, top, right and bottom. */
 void gfx_safe(int left, int top, int right, int bottom);
 /** Starts a picture of this many pixels; false if nothing can be drawn now. */
@@ -246,6 +248,13 @@ bool gfx_frame_begin(int width, int height);
 bool gfx_frame_end(Color back, const char *png);
 /** The same where nobody sees it, and waits for the graphics card: how many milliseconds it has taken, or -1 if it could not. Only for tests. */
 float gfx_frame_measure(Color back);
+/**
+ * @brief The same as gfx_frame_end(), but nobody sees it: for measuring without opening a window. As with one, the graphics card can be one
+ * picture behind.
+ * @param back the colour behind everything
+ * @return false if it could not be drawn
+ */
+bool gfx_frame_unseen(Color back);
 int gfx_pictures(void); ///< how many have been started: for a module that has to know when there is another one
 /**
  * For a module that gives the graphics card its own work, such as the one of 3D: it is called just before a picture is sent, with true, so that

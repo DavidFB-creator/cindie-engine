@@ -199,6 +199,29 @@ static void test_once(void) {
     settings.press_once = 0;
 }
 
+/** @brief What is held while the controls change is not held for ever. */
+static void test_change_held(void) {
+    controls_reset();
+    control_change(RUN, true);
+    button(SDL_GAMEPAD_BUTTON_NORTH, true);
+    button(SDL_GAMEPAD_BUTTON_NORTH, false);
+    button(SDL_GAMEPAD_BUTTON_NORTH, true); // held, and with it "as before" is chosen
+    bool held = control_down(RUN);
+    controls_reset();
+    button(SDL_GAMEPAD_BUTTON_NORTH, false);
+    input_clear();
+    check(held && !control_down(RUN), "a button that is held while all goes back to how it was is let go");
+    control_change(JUMP, false);
+    key(SDL_SCANCODE_J, true);
+    key(SDL_SCANCODE_J, false);
+    key(SDL_SCANCODE_J, true);
+    held = control_down(JUMP);
+    controls_reset();
+    key(SDL_SCANCODE_J, false);
+    input_clear();
+    check(held && !control_down(JUMP), "and a key, too");
+}
+
 /** @brief What is chosen is there the next time, and what is written wrong is not believed. */
 static void test_kept(void) {
     const char *folder = "controls_test_files";
@@ -287,6 +310,7 @@ int main(int argc, char **argv) {
     test_short_back();
     test_pads();
     test_once();
+    test_change_held();
     test_kept();
     test_rumble();
     SDL_Quit();

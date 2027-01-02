@@ -174,6 +174,7 @@ def files(folder):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")  # a game can speak any language
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if len(args) != 1 or not pathlib.Path(args[0], "CMakeLists.txt").exists():
         sys.exit(__doc__)

@@ -151,6 +151,18 @@ static void test_fails(void) {
     player_file_erase("settings.txt");
 }
 
+/** @brief If a game cannot be taken away whole, an older one does not come back. */
+static void test_erase(void) {
+    put(7, 100);
+    player_file_erase("save7.old.txt");
+    SDL_CreateDirectory(FOLDER "/save7.old.txt");
+    player_file_write("save7.old.txt/held", ""); // a folder with something inside cannot be taken away
+    check(!save_erase(7) && get(7) && is(100),
+        "if its copy cannot be taken away, it is said, and the game is still the last one");
+    player_file_erase("save7.old.txt/held");
+    check(save_erase(7) && !save_info(7).here, "and then it can");
+}
+
 /** @brief A folder is asked if it can be written in, and it stays as it was. */
 static void test_folder(void) {
     int before = 0, after = 0;
@@ -210,6 +222,13 @@ static void test_believed(void) {
     save_write(1, "", NUMBER, 1);
     odd = 2;
     check(save_read(1, NUMBER, 1) && odd == 2, "and what is not a number is not believed");
+    static float some[4] = {1, 0, 3, 4};
+    static const SaveField FOUR[] = {SAVE_NUMBERS("some", some, -9, 9)};
+    some[1] = odd - odd + SDL_sqrtf(-1);
+    save_write(1, "", FOUR, 1);
+    some[0] = some[1] = some[2] = some[3] = 7;
+    check(save_read(1, FOUR, 1) && some[0] == 1 && some[1] == 7 && some[2] == 3 && some[3] == 4,
+        "nor does it take away the ones that come after it");
     save_erase(1);
 }
 
@@ -227,6 +246,7 @@ int main(int argc, char **argv) {
     test_believed();
     test_fails();
     test_folder();
+    test_erase();
     test_letters();
     check(SDL_RemovePath(FOLDER), "and nothing is left behind");
     return bad != 0;

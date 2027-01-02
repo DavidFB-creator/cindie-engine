@@ -178,6 +178,7 @@ void controls_reset(void) {
         states[i].key = control_at(i)->key;
         states[i].button = control_at(i)->button;
     }
+    controls_let_go(); // what was held was with another key, whose release nobody would be waiting for
     waits = -1;
     settings_save();
 }
@@ -192,6 +193,7 @@ static void choose(int code) {
         }
     }
     *mine = code;
+    controls_let_go();
     waits = -1;
     settings_save();
 }

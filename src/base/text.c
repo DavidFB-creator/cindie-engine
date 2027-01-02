@@ -125,7 +125,9 @@ void language_load(const char *code) {
     files[next_file] = file;
     file_long[next_file] = size;
     next_file = (next_file + 1) % FILES;
-    for (char *line = SDL_strtok_r(file, "\r\n", &rest); line; line = SDL_strtok_r(NULL, "\r\n", &rest)) {
+    char *first =
+        SDL_strncmp(file, "\xEF\xBB\xBF", 3) ? file : file + 3; // a mark that some editors put at the beginning
+    for (char *line = SDL_strtok_r(first, "\r\n", &rest); line; line = SDL_strtok_r(NULL, "\r\n", &rest)) {
         char *equals = SDL_strstr(line, " = ");
         if (*line == '#' || !equals) {
             continue;

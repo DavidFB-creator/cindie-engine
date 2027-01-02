@@ -4,6 +4,9 @@
 
 ### For AI agents
 
+- An agent only opens a window if you want to play or to watch, and it does not take it away while you are in it. If you close it, it is told. See [with a window, or without one](docs/agents.md#with-a-window-or-without-one).
+- What cannot be done is always said: a value that is not a number, something that nobody can do, more than fits in a single picture. Orders are not lost if many arrive at once, and something drawn in a place that is no number is said, instead of leaving the agent without an answer.
+- What is written in the log while a game opens reaches the agent, such as an image that is missing. With `--live`, that image is seen as soon as it is put right.
 - An MCP server, `tools/mcp.py`, with which an AI agent makes, plays, looks at, listens to and tests games. See `docs/agents.md`.
 - `--live assets`: what is saved is seen with the game open. Drawings, texts, sounds and songs change on their own, and the rest is told in `Game.on_change`.
 - `play` says if somebody goes to the other side from the one that is held, or moves on its own. A game was lost for it for an hour without the agent noticing.
@@ -78,6 +81,14 @@
 - Opening a game on Windows does not take away a file called `can_write.tmp` any more.
 - In the screen of the saved games, changing page, or saving, while it asks if one is to be erased, forgets the question. It could erase another one.
 - What a saved game says of itself is not cut in the middle of a letter.
+- Erasing a saved game with the keys does not choose it as well. And if it cannot be taken away whole, it stays, instead of giving back an older one.
+- A number that is not one, in a list that is saved, does not take away those that come after it.
+- A file of texts with the mark that some editors put at its beginning does not lose its first text.
+- A word of 507 letters, or one bigger than the screen, neither reads what is not its own nor stops the game. A text with more than 1024 letters from right to left is drawn, though not in order.
+- `transform_pop()`, `layer_end()` or `come_end()` that are missing, or too many, are said in the log, and nothing breaks.
+- A screen that is closed while something of it is held, written or changed does not go on with it when it is opened again. In `siesta`, closing the options from the controls opened them there the next time.
+- The button that is selected is read as well as the others: its light took contrast from some colours.
+- Long texts with buttons are drawn whole, and the buttons that only some gamepads have are said by their name.
 - A click on a slider that is over in the same picture also moves it.
 - Saved games: `base/save.h`. A list says what is kept; there are several places, each one with its copy, and a broken file is noticed. `ui_saves()` is the screen to choose one.
 - `ui_field()`, to write in a menu, and `--another yes`, to open the same game twice.
@@ -95,6 +106,10 @@
 - Controls that the player can change: `base/controls.h`. The game says what can be done, and `ui_options()` has the screen to choose the key and the button of each thing, and to press once what others hold. `{jump}` in a text draws the one it has now.
 - `input_rumble()`: gamepads shake, as much as the player wants.
 - Fingers play without asking for it: a stick on the left and a button on the right if the game asks for `input_move()`, and all the screen if there is only one thing to do. `touch_plays` is not yes or no any more: see `Touch`.
+- Two quick taps are two, though the second begins in the same picture in which the first ends; a quick tap on the side of the stick is also the main control; and on a screen with `curve`, a finger touches what is seen under it.
+- Going back to the first controls with a button held does not leave it held for ever.
+- A stick that is held gives as many steps in a menu at any number of pictures a second, and a letter that is taken away at once is the one just written.
+- A phone that comes back holds nothing of before: a button that was pressed when its line was lost stayed so. Only what is on its screen can be touched, whatever a page says; and if the game stops for a moment, nothing of what they say is lost.
 - Phones as gamepads: the `phones` module, only for the games that ask for it. They point their camera at a code, the game itself gives the page, and nothing is installed. A new example, `floe`.
 - `draw/prompts.h`: the buttons, drawn, and not written. Those of the keyboard, Xbox, PlayStation, Nintendo, any other gamepad or a touch screen, by what was used last. The sticks say which one they are, and move as they have to be moved.
 - `input_look()`: the right stick, for aiming.
@@ -102,6 +117,9 @@
 
 ### Sound
 
+- A number that is not one, such as the volume of 0 / 0, is not listened to. Before, a single one left the game without sound until it was closed.
+- In an instrument, `loop_mode` is obeyed wherever it is written; a note that lasts less than nothing ends; and a drum rings to its end though the score begins again.
+- A small recording that says that it has one moment a second is not read: it asked for 2 GB.
 - Sounds have a place: `sound_play_at()` and `sound_ears()`. `sound_stay()` is for those that last, such as an engine, and joins any recording with itself. And there is an option to hear the same with both ears.
 - In a test the music is always a clock: what goes with it is seen the same whether the sound is asked for or not, and also after two minutes. `--sound` with `--at 2` saves two seconds, and not some more.
 - The volumes are changed without the one who mixes finding them half changed.
@@ -111,16 +129,22 @@
 
 - `tiles_sees()`: if one sees the other, the other sees the first one, also through a corner; and a wall is there however far one looks from.
 - `tiles_touch()` gives the column without the row, or the other way round.
+- `tiles_touch()` ends at once in an empty map, and with something enormous: a map that could not be read stopped the game for ever. Who leans on a wall is on it in every picture, also at 500 a second. And a letter that is not of the usual ones is not taken for one that is.
+- From right on any side of a wall, what is out of it is seen: on two of them it was the other way round. Lights with shadows have room for all the walls of any map.
 - `tiles_copy()`, to begin again with a map as it was. And `tile_map_load()` leaves the one that there was if the new one cannot be read: in `caves`, saving the map lost the game for a moment.
 - `TileBody.slips`: a head that only hits a corner goes round it.
 - Two seeds that are near, such as 1 and 2, have nothing to do with each other. Before, two lists made with them went in pairs. So the same seed now gives something else than before.
 - 3D: the `space` module, only for the games that ask for it. Shapes, hills and models in `.obj`, a sun with shadows, lamps and fog, in an image over which everything else is drawn as always. A new example, `bay`, and the skill `scenes-3d`. What nobody is going to see is not drawn: without a graphics card, going on 150 steps in `bay` took 35 seconds, and now a quarter of one.
+- In the physics: `physics_pull()` does the same at any number of pictures a second, and not eight times more at 500 than at 60; one sees through ghosts, as it was said; what rests on something that is moved away falls; a blast pushes the nearest piece; and maps with thousands of corners, things with many pieces and floors with many boxes are whole.
+- In 3D: faces with any number of sides, corners without their last number, and raised shapes that are closed or have a hole.
 - Physics: the `physics` module, with Box2D 3.2, only for the games that ask for it. Things that fall, roll, hang and break, vehicles, and carrying things with the mouse. The same steps end the same in all systems. A new example, `moving`, and a new skill, `physics`.
 - Worlds: maps made of tiles that are written as a text, bodies that do not go through them, a camera, animations and particles.
 
 ### Online
 
 - Playing with others: the `online` module, with a player who is the host; by address, local network, code, list of rooms or quick match. `meet`, a server for whoever wants one: the engine brings none in use. What the players say goes encrypted. A new example, `tag`, and a new skill, `online`.
+- What is said just before leaving a room arrives. Who is cut is told that it was for not keeping up, and who loses their place to somebody quicker, that it is full, and not after ten seconds of silence. What is said to all is not said to have failed because one of them does not keep up.
+- Who is seen moving smoothly does not stay still for ever if the clock of their computer begins again.
 - Somebody who is put out of a room online is told for some seconds: with a bad connection, they could think that it had been cut.
 
 ### Languages
@@ -143,6 +167,8 @@
 
 ### Put right
 
+- `--bench` does not open a window any more: no test puts anything in front of whoever is using the computer. `--shown yes` opens it. What it gives is not to be compared with what it gave before.
+- With the window minimized, or playing with nobody looking, the memory grew for ever in Direct3D: about 1.7 GB an hour.
 - Things that were wrong, each with its test now:
   - an image could not be let go in the middle of a picture without closing the game;
   - small circles far from the corner of a big screen had spikes;

@@ -28,8 +28,8 @@ static void put(const char *name, const void *data, size_t size) {
     SDL_SaveFile(path, data, size);
 }
 
-/** @brief Writes the recording of the instrument, which is a second of the same note. */
-static void put_tone(void) {
+/** @brief Writes the recording of the instrument, which is a second of the same note if it says how many moments it has in each one. */
+static void put_tone(Uint32 rate) {
     static struct {
         char riff[4];
         Uint32 rest;
@@ -44,6 +44,7 @@ static void put_tone(void) {
     } wav = {{'R', 'I', 'F', 'F'}, 36 + 2 * RATE, {'W', 'A', 'V', 'E', 'f', 'm', 't', ' '}, 16, 1, 1, RATE, 2 * RATE, 2,
         16, {'d', 'a', 't', 'a'}, 2 * RATE, {0}};
 
+    wav.rate = rate;
     for (int i = 0; i < RATE; i++) {
         wav.of[i] = (Sint16)(12000 * SDL_sinf(6.2831853f * 261.6f * (float)i / RATE));
     }
@@ -251,6 +252,129 @@ static void test_device(void) {
     check(turns > 20, "all of it can be changed while it is being heard");
 }
 
+/** @brief Numbers that are not one: who asks for them is not heard, but all the others are. */
+static void test_not_numbers(void) {
+    static const AudioSetup SETUP = {
+        .sounds = SOUNDS, .sound_count = 1, .instruments = INSTRUMENTS, .instrument_count = 1};
+    static const char SFZ[] = "<region> sample=tone.wav pitch_keycenter=60 ampeg_release=0.05";
+    const float no = SDL_sqrtf(-1);
+    put("instruments/i.sfz", SFZ, strlen(SFZ));
+    for (int i = 0; i < 9; i++) {
+        audio_init(&SETUP, false);
+        audio_volume(1, 1);
+        switch (i) {
+            case 0:
+                note_play(0, 60, no, .1f);
+                break;
+            case 1:
+                note_play(0, 60, 1, no);
+                break;
+            case 2:
+                sound_stay(0, 1, no, 0, 1, 1);
+                break;
+            case 3:
+                sound_play(0, 1, no);
+                break;
+            case 4:
+                music_hall(no);
+                break;
+            case 5:
+                music_speed(no);
+                break;
+            case 6:
+                audio_volume(no, no);
+                break;
+            case 7:
+                sound_ears(no, 0, 1);
+                break;
+            default:
+                music_part(0, no);
+                break;
+        }
+        bool good = listen(.5f).good;
+        note_play(0, 60, 1, .2f);
+        Heard note = listen(.3f);
+        listen(1);
+        sound_play(0, 1, 1);
+        Heard effect = listen(.3f);
+        audio_quit();
+        audio_init(&SETUP, false);
+        audio_volume(1, 1);
+        note_play(0, 60, 1, .2f);
+        Heard later = listen(.3f);
+        audio_quit();
+        check(good && note.good && note.left > .01f && effect.good && effect.left > .01f && later.good &&
+                  later.left > .01f,
+            "after something that is not a number, all is heard as always");
+    }
+}
+
+/** @brief Notes that have to end, and drums that do not have to be cut. */
+static void test_ends(void) {
+    static const char *const ONCE[] = {
+        "<region> sample=tone.wav pitch_keycenter=60 loop_start=0 loop_end=40000 loop_mode=one_shot",
+        "<region> sample=tone.wav pitch_keycenter=60 loop_mode=one_shot loop_start=0 loop_end=40000",
+        "<region> sample=tone.wav pitch_keycenter=60 loop_mode=no_loop loop_start=0 loop_end=40000",
+        "<group> loop_mode=one_shot <region> sample=tone.wav pitch_keycenter=60 loop_start=0 loop_end=40000",
+        "<region> sample=tone.wav pitch_keycenter=60 loop_start=0 loop_end=40000 ampeg_release=0.05"};
+    static const AudioSetup SETUP = {.instruments = INSTRUMENTS, .instrument_count = 1};
+    for (int i = 0; i < 5; i++) {
+        put("instruments/i.sfz", ONCE[i], strlen(ONCE[i]));
+        audio_init(&SETUP, false);
+        audio_volume(1, 1);
+        music_hall(0);
+        note_play(0, 60, 1, i == 2 ? 5 : i == 4 ? -.01f : .1f);
+        bool heard = listen(.4f).left > .01f;
+        listen(2);
+        check((heard || i == 4) && listen(.5f).left < .001f,
+            i == 4 ? "a note that lasts less than nothing ends"
+                   : "a recording that is heard once ends, wherever that is said");
+        audio_quit();
+    }
+    // a drum at the end of a score of two beats: it goes on ringing when the score begins again
+    static const Uint8 DRUM[] = {'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 0, 0, 1, 0, 96, 'M', 'T', 'r', 'k', 0, 0, 0, 13,
+        0x81, 0x20, 0x99, 40, 100, 12, 0x89, 40, 0, 4, 0xFF, 0x2F, 0};
+    static const InstrumentFile DRUMMER[] = {{"i", DRUMS}};
+    static const SongFile SCORE[] = {{"s", .score = true}};
+    static const AudioSetup BAND = {.songs = SCORE, .song_count = 1, .instruments = DRUMMER, .instrument_count = 1};
+    static const char SFZ[] = "<region> sample=tone.wav pitch_keycenter=40 loop_mode=one_shot";
+    put("instruments/i.sfz", SFZ, strlen(SFZ));
+    put("music/s.mid", DRUM, sizeof DRUM);
+    audio_init(&BAND, false);
+    audio_volume(1, 1);
+    music_hall(0);
+    music_play(0);
+    bool turned = false, rings = true;
+    double before = 0;
+    for (int i = 0; i < 300 && !turned; i++) {
+        listen(.0108f);
+        turned = music_beat() < before;
+        before = music_beat();
+    }
+    for (int i = 0; i < 20; i++) { // a fifth of a second after it begins again
+        rings = rings && listen(.0108f).left > .005f;
+    }
+    check(turned && rings, "a drum rings to its end, though the score begins again");
+    audio_quit();
+}
+
+/** @brief A small file that says that it lasts half a day. */
+static void test_slow_file(void) {
+    static const AudioSetup SETUP = {
+        .sounds = SOUNDS, .sound_count = 1, .instruments = INSTRUMENTS, .instrument_count = 1};
+    put_tone(1);
+    Uint64 from = SDL_GetTicks();
+    audio_init(&SETUP, false);
+    audio_volume(1, 1);
+    sound_play(0, 1, 1);
+    note_play(0, 60, 1, .2f);
+    Heard h = listen(.3f);
+    check(h.good && h.left == 0 && SDL_GetTicks() - from < 1000,
+        "a recording with one moment a second is not read, instead of asking for all the memory");
+    audio_quit();
+    put_tone(RATE);
+}
+
 /** @brief All the tests of the sound. */
 int main(int argc, char **argv) {
     (void)argc, (void)argv;
@@ -258,13 +382,16 @@ int main(int argc, char **argv) {
     SDL_CreateDirectory(FOLDER "/music");
     SDL_CreateDirectory(FOLDER "/sfx");
     asset_live(FOLDER);
-    put_tone();
+    put_tone(RATE);
     test_score();
     test_pause();
     test_one_side();
     test_nonsense();
     test_places();
     test_stay();
+    test_not_numbers();
+    test_ends();
+    test_slow_file();
     test_device();
     static const char *const FILES[] = {"/sfx/tone.wav", "/sfx", "/instruments/tone.wav", "/instruments/i.sfz",
         "/instruments", "/music/s.mid", "/music/mono.ogg", "/music", ""};

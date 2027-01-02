@@ -8,7 +8,7 @@
 #include <SDL3/SDL_stdinc.h>
 #include <stdbool.h>
 
-/** The longest text that is put in order, in letters. A longer one is drawn as it comes. */
+/** The longest text that is put in order, in letters. Of a longer one, only these are drawn, and as they come. */
 #define ORDER_MOST 1024
 
 void order_language(const char *

@@ -7,18 +7,37 @@
 
 static Transform transforms[32]; ///< the ones remembered by transform_push()
 static int transform_depth; ///< which one is in use
+static int beyond; ///< how many there are open that did not fit: they do nothing, and so do their transform_pop()
+
+/** @brief Says something in the log, and not in each picture. */
+static void said_once(const char *what) {
+    static const char *said;
+    if (said != what) {
+        said = what;
+        SDL_Log("%s", what);
+    }
+}
 
 /** @brief Saves the current transform. Always goes with a transform_pop(). */
 void transform_push(void) {
-    SDL_assert(transform_depth < 31);
+    if (transform_depth + 1 >= (int)SDL_arraysize(transforms)) {
+        said_once("there are too many transform_push() one inside another: one of them has no transform_pop()");
+        beyond++;
+        return;
+    }
     transforms[transform_depth + 1] = transforms[transform_depth];
     transform_depth++;
 }
 
 /** @brief Restores the last saved transform. */
 void transform_pop(void) {
-    SDL_assert(transform_depth > 0);
-    transform_depth--;
+    if (beyond) {
+        beyond--;
+    } else if (transform_depth > 0) {
+        transform_depth--;
+    } else {
+        said_once("there is a transform_pop() without its transform_push()");
+    }
 }
 
 /** @brief Moves whatever is drawn next. */
@@ -91,7 +110,7 @@ const Transform *transform_now(void) {
 
 /** @brief Forgets all the transforms, and starts with this one. */
 void transform_restart(Transform first) {
-    transform_depth = 0;
+    transform_depth = beyond = 0;
     transforms[0] = first;
 }
 
@@ -105,10 +124,12 @@ void transform_push_new(Transform next) {
 void clip_begin(float x, float y, float width, float height) {
     Vec2 a = transform_point((Vec2){x, y}), b = transform_point((Vec2){x + width, y + height});
     // in a mirror, or turned over, what was its left is its right
-    int x0 = SDL_clamp((int)(SDL_min(a.x, b.x) + .5f), 0, inside.target_w),
-        y0 = SDL_clamp((int)(SDL_min(a.y, b.y) + .5f), 0, inside.target_h);
-    inside.pen.clip = (SDL_Rect){x0, y0, SDL_max(SDL_min((int)(SDL_max(a.x, b.x) + .5f), inside.target_w) - x0, 0),
-        SDL_max(SDL_min((int)(SDL_max(a.y, b.y) + .5f), inside.target_h) - y0, 0)};
+    const float wide = (float)inside.target_w, high = (float)inside.target_h;
+    int x0 = (int)(SDL_clamp(SDL_min(a.x, b.x), 0, wide) + .5f),
+        x1 = (int)(SDL_clamp(SDL_max(a.x, b.x), 0, wide) + .5f),
+        y0 = (int)(SDL_clamp(SDL_min(a.y, b.y), 0, high) + .5f),
+        y1 = (int)(SDL_clamp(SDL_max(a.y, b.y), 0, high) + .5f);
+    inside.pen.clip = (SDL_Rect){x0, y0, x1 - x0, y1 - y0};
     pen_changed();
 }
 

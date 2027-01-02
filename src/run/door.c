@@ -10,6 +10,7 @@
 #include "run/engine.h"
 #include "run/inside.h"
 #include <SDL3/SDL.h>
+#include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -72,6 +73,7 @@ static float draws_ms[MAX_MEASURED]; ///< and its drawing
 static float both_ms[MAX_MEASURED]; ///< and the two together, which is how long that picture took
 static int measured; ///< how many there are
 static const char *measure_wrong; ///< why it could not be measured, or NULL
+static SDL_Mutex *notes_lock; ///< for the notes: what is said in the log comes from any thread
 static bool running; ///< in a window, time goes by on its own
 
 /** @brief Shows something. One with the same name takes the place of the one before. */
@@ -111,10 +113,12 @@ void door_action(const char *name, void (*action)(void)) {
 
 /** @brief Tells something. When there is too much, the last ones are lost. */
 void door_note(const char *text) {
+    SDL_LockMutex(notes_lock);
     size_t n = strlen(notes);
     if (n + strlen(text) + 2 < sizeof notes) {
         SDL_snprintf(notes + n, sizeof notes - n, "%s\n", text);
     }
+    SDL_UnlockMutex(notes_lock);
 }
 
 // ---------- the answers
@@ -174,6 +178,7 @@ static void say_value(const Shown *s) {
 
 /** @brief Adds the notes, and forgets them. */
 static void say_notes(void) {
+    SDL_LockMutex(notes_lock);
     say(",\"notes\":[");
     char *rest;
     int n = 0;
@@ -183,6 +188,20 @@ static void say_notes(void) {
     }
     say("]");
     notes[0] = 0;
+    SDL_UnlockMutex(notes_lock);
+}
+
+/** @brief An area whose numbers are numbers: if not, it is said, because nothing of it is seen. */
+static Rect real_area(Rect area, const char *says) {
+    if (isfinite(area.x) && isfinite(area.y) && isfinite(area.w) && isfinite(area.h)) {
+        return area;
+    }
+    if (says) {
+        char note[160];
+        SDL_snprintf(note, sizeof note, "\"%.90s\" is drawn in a place that is no number: it is not seen", says);
+        door_note(note);
+    }
+    return (Rect){0};
 }
 
 /** @brief Adds all that can be known without looking at the picture. */
@@ -194,15 +213,16 @@ static void say_all(void) {
         const UiButton *b = &buttons[i];
         say("%s{\"id\":%d,\"says\":", i ? "," : "", b->id);
         say_text(b->says, sizeof b->says);
-        say(",\"x\":%.0f,\"y\":%.0f,\"w\":%.0f,\"h\":%.0f,\"selected\":%s}", (double)b->area.x, (double)b->area.y,
-            (double)b->area.w, (double)b->area.h, b->id == ui_focus() ? "true" : "false");
+        Rect at = real_area(b->area, b->says);
+        say(",\"x\":%.0f,\"y\":%.0f,\"w\":%.0f,\"h\":%.0f,\"selected\":%s}", (double)at.x, (double)at.y, (double)at.w,
+            (double)at.h, b->id == ui_focus() ? "true" : "false");
     }
     say("],\"texts\":[");
     for (int i = 0; i < text_count; i++) {
         say("%s{\"says\":", i ? "," : "");
         say_text(texts[i].says, sizeof texts[i].says);
-        const Rect *at = &texts[i].drawn.area;
-        say(",\"x\":%.0f,\"y\":%.0f}", (double)at->x, (double)(at->y + at->h / 2));
+        Rect at = real_area(texts[i].drawn.area, texts[i].says);
+        say(",\"x\":%.0f,\"y\":%.0f}", (double)at.x, (double)(at.y + at.h / 2));
     }
     say("],\"values\":{");
     int n = 0;
@@ -232,6 +252,7 @@ static void say_all(void) {
 
 /** @brief Adds an area. */
 static void say_area(const char *name, Rect area) {
+    area = real_area(area, NULL);
     say(",\"%s\":[%.1f,%.1f,%.1f,%.1f]", name, (double)area.x, (double)area.y, (double)area.w, (double)area.h);
 }
 
@@ -334,12 +355,19 @@ static const char *change(char *what) {
     if (!s || s->action) {
         return "the game does not show that value";
     }
+    char *end;
+    double number = SDL_strtod(value, &end);
+    bool yes = !strcmp(value, "true"), no = !strcmp(value, "false");
+    if (!yes && !no && (end == value || *end || !isfinite(number) || SDL_fabs(number) > 2e9)) {
+        return "that is not a value: it is a number, true or false";
+    }
+    number = yes ? 1 : no ? 0 : number;
     if (s->number) {
-        *s->number = (float)SDL_atof(value);
+        *s->number = (float)number;
     } else if (s->whole) {
-        *s->whole = !strcmp(value, "true") ? 1 : SDL_atoi(value);
+        *s->whole = (int)number;
     } else {
-        *s->flag = !strcmp(value, "true") || !strcmp(value, "1");
+        *s->flag = number != 0;
     }
     return NULL;
 }
@@ -384,8 +412,7 @@ static const char *press(const char *which) {
     char act[64];
     Rect a = found->area;
     SDL_snprintf(act, sizeof act, "click=%.1f=%.1f", (double)(a.x + a.w / 2), (double)(a.y + a.h / 2));
-    input_act(act);
-    return NULL;
+    return input_act(act);
 }
 
 /** @brief Does what an order says, and writes the answer. False if the game has to close. */
@@ -405,7 +432,7 @@ static bool obey(const DoorHost *host, char *order) {
         if (name && strcmp(rest, "drop=ok") != 0 && control_find(name, strlen(name)) == CONTROLS_MOST) {
             wrong = "the game has no control with that name: they are in look, in controls";
         } else {
-            input_act(rest);
+            wrong = input_act(rest);
         }
     } else if (!strcmp(order, "press")) { // a button, by its number or by what it says
         wrong = press(rest);
@@ -464,7 +491,12 @@ static bool obey(const DoorHost *host, char *order) {
 /** @brief An order has arrived whole. */
 static void keep_order(const char *line) {
     SDL_LockMutex(lock);
-    if (waiting_count < MAX_WAITING && line[0]) {
+    while (waiting_count == MAX_WAITING) { // whoever sends them waits, instead of losing one without a word
+        SDL_UnlockMutex(lock);
+        SDL_Delay(1);
+        SDL_LockMutex(lock);
+    }
+    if (line[0]) {
         SDL_strlcpy(waiting[(waiting_first + waiting_count++) % MAX_WAITING], line, ORDER_LONG);
     }
     SDL_SignalCondition(arrived);
@@ -524,12 +556,17 @@ static void SDLCALL logged(void *unused, int category, SDL_LogPriority priority,
     door_note(message);
 }
 
+/** @brief Also what is said while the game starts, such as a drawing that is missing. */
+void door_hears(void) {
+    notes_lock = SDL_CreateMutex();
+    SDL_SetLogOutputFunction(logged, NULL);
+}
+
 /** @brief Does what it is told. */
 void door_run(const DoorHost *host) {
     char order[ORDER_LONG];
     lock = SDL_CreateMutex();
     arrived = SDL_CreateCondition();
-    SDL_SetLogOutputFunction(logged, NULL);
     text_drawn = text_seen;
     running = host->shown;
     SDL_DetachThread(SDL_CreateThread(listen, "door", NULL));

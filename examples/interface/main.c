@@ -94,6 +94,7 @@ static void keep(void) {
 
 /** @brief Puts the style on. */
 static void dress(void) {
+    look = SDL_clamp(look, 0, STYLES - 1); // through the door, anything can be put
     const Look *l = &LOOKS[look];
     ui_style = ui_style_from(color_hex(l->panel), color_hex(l->letters), color_hex(l->accent), color_hex(l->focus));
     ui_style.radius = l->radius;
@@ -328,10 +329,10 @@ static void draw_options(void) {
 
 /** @brief Every picture. */
 static void frame(void) {
-    const Look *l = &LOOKS[look];
     since_open += input.dt;
     screen_effects.shake = SDL_max(screen_effects.shake - input.dt * 30, 0);
     dress(); // here, because somebody can change it through the door
+    const Look *l = &LOOKS[look];
     for (int i = 0; i < 24; i++) { // what is behind goes softly from one colour to the other
         draw_sharp_rect(view_area.x, view_area.y + view_area.h * (float)i / 24, view_area.w, view_area.h / 24 + 1,
             color_mix(color_hex(l->top), color_hex(l->bottom), (float)i / 23));

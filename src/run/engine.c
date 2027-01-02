@@ -22,7 +22,7 @@
 typedef struct {
     bool another; ///< it opens though there is one already open
     bool door; ///< somebody from outside gives the orders: see door.h
-    bool shown; ///< and with a window
+    bool shown; ///< with a window, when it is opened by the door or to measure
     int unsafe[4]; ///< what cannot be used of the screen: see gfx_safe()
     const char *live; ///< the files are read from this folder, and can change
     const char *shot; ///< saves a picture to this file, without opening a window
@@ -62,6 +62,8 @@ static Options read_options(int argc, char **argv) {
         if (!strcmp(name, "--door")) { // --door hidden, or --door shown
             o.door = true;
             o.shown = !strcmp(value, "shown");
+        } else if (!strcmp(name, "--shown")) {
+            o.shown = !strcmp(value, "yes");
         } else if (!strcmp(name, "--another")) {
             o.another = !strcmp(value, "yes");
         } else if (!strcmp(name, "--live")) {
@@ -152,6 +154,11 @@ static void keep_safe(int w, int h) {
     }
 }
 
+/** @brief Is there a window for somebody to look at? The tests do not put any in front of whoever is using the computer. */
+static bool is_seen(const Options *o) {
+    return !o->shot && !o->sound && (o->shown || (!o->door && o->bench <= 0));
+}
+
 /**
  * @brief One picture: how much time has gone by, what happens, and drawing it.
  * @param o options
@@ -182,7 +189,11 @@ static float run_frame(const Options *o) {
         return dt;
     }
     draw_fps(dt);
-    gfx_frame_end(behind(), NULL);
+    if (is_seen(o)) {
+        gfx_frame_end(behind(), NULL);
+    } else {
+        gfx_frame_unseen(behind());
+    }
     return dt;
 }
 
@@ -276,6 +287,7 @@ static bool save_sound(const char *path, const float *heard, int frames) {
 
 static const Options *options; ///< what the game was opened with
 static int step_count; ///< how many steps there have been
+static bool by_steps = true; ///< the last picture was a step, and not one of a window
 static float *heard; ///< what has been heard in them, round and round, or NULL if nobody wants it
 static int heard_steps; ///< how many there have been since it was asked for the last time
 static int heard_room; ///< how many fit
@@ -291,6 +303,7 @@ static void hear_step(void) {
 
 /** @brief A sixtieth of a second more, without its sound. Time does not depend on the clock, so the same orders always give the same. */
 static bool silent_step(void) {
+    by_steps = true;
     const float dt = 1 / 60.f;
     float t = (float)step_count * dt;
     input_clear();
@@ -362,11 +375,10 @@ static bool door_measure(float *thinks, float *draws) {
 
 /** @brief One picture of the window, at its pace, while the door is open. */
 static bool door_live(void) {
-    static bool started;
-    if (!started) {
+    if (by_steps) { // from where it was left
         frame_last = SDL_GetTicksNS();
         frame_clock = input.time;
-        started = true;
+        by_steps = false;
     }
     gfx_wait();
     input_clear();
@@ -398,7 +410,7 @@ static bool run_shot(const Options *o) {
     heard = o->sound ? SDL_calloc((size_t)heard_room * STEP_SOUND * 2, sizeof *heard) : NULL;
     input.mouse = (Vec2){-999, -999};
     input.using_keys = true;
-    bool ok = true;
+    bool ok = !o->sound || heard;
     for (int k = 0; k <= last && ok; k++) {
         ok = fixed_step();
     }
@@ -440,8 +452,9 @@ static void bench_save(const char *folder) {
     SDL_GetWindowSizeInPixels(main_window, &w, &h);
     SDL_snprintf(path, sizeof path, "%sbench.txt", folder);
     int n = SDL_snprintf(text, sizeof text,
-        "%dx%d: %.0f fps on average, %.0f in the worst 1%%, worst picture %.2f ms, %d vertices, %s\n", w, h,
-        bench_count * 1000 / sum, 1000 / bench_ms[(int)(bench_count * .99)], bench_ms[bench_count - 1], gfx_vertices(),
+        "%dx%d%s: %.0f fps on average, %.0f in the worst 1%%, worst picture %.2f ms, %d vertices, %s\n", w, h,
+        is_seen(options) ? "" : " without a window", bench_count * 1000 / sum,
+        1000 / bench_ms[(int)(bench_count * .99)], bench_ms[bench_count - 1], gfx_vertices(),
         SDL_GetGPUDeviceDriver(gfx_device()));
     SDL_SaveFile(path, text, (size_t)n);
     SDL_Log("%s", text);
@@ -457,8 +470,7 @@ static bool open_all(const Options *o) {
         SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     }
     main_window = SDL_CreateWindow(game->name, o->w, o->h,
-        SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY |
-            (o->shot || o->sound || (o->door && !o->shown) ? SDL_WINDOW_HIDDEN : 0));
+        SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (is_seen(o) ? 0 : SDL_WINDOW_HIDDEN));
     if (!main_window || !gfx_init(main_window, &game->gfx)) {
         const char *why = SDL_GetError();
         warn(SDL_MESSAGEBOX_ERROR, why);
@@ -482,6 +494,9 @@ int engine_run(const Game *g, int argc, char **argv) {
     input_game(g);
     game_testing = o.shot || o.sound || o.bench > 0 || o.door;
     input_by_person = o.door && o.shown;
+    if (o.door) {
+        door_hears();
+    }
     gfx_wait_letters(game_testing);
     SDL_SetAppMetadata(g->name, g->version, g->id);
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
@@ -509,7 +524,7 @@ int engine_run(const Game *g, int argc, char **argv) {
         gfx_set_vsync(false);
         settings.fps_limit = 0;
     } else {
-        bool window = !o.shot && !o.sound && (!o.door || o.shown);
+        bool window = is_seen(&o);
         audio_init(&g->audio, window); // without one it is also worked out: what is seen can go with the music
         settings_apply();
         if (window) {

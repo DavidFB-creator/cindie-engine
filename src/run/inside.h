@@ -19,4 +19,6 @@ typedef struct {
 int floats_by_size(const void *a, const void *b); ///< compares two numbers, for sorting them
 void game_changed(const char *name); ///< tells the game that one of its files has changed
 void door_run(const DoorHost *host); ///< does what it is told until the game closes, or whoever opened it goes away
-void input_act(const char *what); ///< does one thing of a script, such as "ok" or "click=640=360", in the next picture
+const char *input_act(const char *
+        what); ///< does one thing of a script, such as "ok" or "click=640=360", in the next picture; what is wrong with it, or NULL
+void door_hears(void); ///< from now on, what is said in the log is for whoever is at the door

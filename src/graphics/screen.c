@@ -143,12 +143,16 @@ void screen_run(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *target, bool own
 }
 
 /** @brief Where the shader takes each point of the window from: here for the mouse, and in shaders/screen for the picture. */
-Vec2 gfx_from_window(float x, float y) {
-    float across = x / (float)SDL_max(inside.target_w, 1), down = y / (float)SDL_max(inside.target_h, 1);
+Vec2 gfx_from_part(float across, float down) {
     if (screen_effects.curve > 0) {
         float cx = across * 2 - 1, cy = down * 2 - 1, k = screen_effects.curve;
         across = (cx + cx * cy * cy * .035f * k) * .5f + .5f;
         down = (cy + cy * cx * cx * .055f * k) * .5f + .5f;
     }
     return (Vec2){across * view_area.w + view_area.x, down * view_area.h + view_area.y};
+}
+
+/** @brief The same, in pixels. */
+Vec2 gfx_from_window(float x, float y) {
+    return gfx_from_part(x / (float)SDL_max(inside.target_w, 1), y / (float)SDL_max(inside.target_h, 1));
 }

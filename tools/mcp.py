@@ -56,7 +56,9 @@ change, and you will know at once if you have broken something.
 one, which begins by planning it with plan-game, and then genres, art-direction, pixel-art, animation, game-ui, writing, level-design, \
 random-levels, enemies, camera, controls, tutorial-and-difficulty, game-feel, visual-effects, sound, online, physics, scenes-3d, economy, saving, accessibility, playtest, performance, \
 clean-code, finish-game or releasing when you get there. To change a game that already works, change-game.
-8. When you want the opinion of a person, start with shown: true opens a window for them. Tell them what to look at.
+8. You play without a window, and nothing comes out in front of whoever is using the computer. Open one, with start and shown: true, only when a \
+person says that they want to play it or to watch you, or after asking them. If they are going to play, tell them the keys and what to look at, do not press \
+anything meanwhile, and ask them how it was; play with nothing to do says what is on the screen. When they finish, stop, and go on without a window.
 
 The screen is always 1280 x 720, with y downwards. A step is a sixtieth of a second."""
 
@@ -144,6 +146,8 @@ built = {}  # of each game, whether the last time it was built with debug
 
 
 def the_game():
+    if game and game.shown and game.process.poll() is not None:
+        raise Wrong("whoever had the window has closed it: ask them how it was, and use start to go on without one")
     if not game or game.process.poll() is not None:
         raise Wrong("no game is open: use start")
     return game
@@ -401,6 +405,8 @@ def build(folder, debug=False):
 def start(folder, shown=False, debug=None, size="1280x720", which=None):
     global game
     folder = folder_of(folder)
+    if game and game.shown and game.process.poll() is None:
+        raise Wrong("the window that was opened for a person is still there, and perhaps they are playing: ask them, and then use stop")
     if debug is None:  # the last one that was built, whichever it is
         debug = folder in built and built[folder]
     if job and job.name == build_folder(folder, debug):
@@ -864,7 +870,7 @@ SEE = {**YES_NO, "description": "Send also the picture. Usually yes; no when the
 TOOLS = {
     "new_game": (new_game, "Starts a new game in a folder that does not exist or is empty. It is ready to be built with build, and has no style on purpose: decide yours first, with the skill art-direction. letters is smooth or pixel, to go with it.", {"folder": FOLDER, "name": {**TEXT, "description": "What it is called for now. Have the idea first, and not from its name: it can be changed later in main.c and in PLAN.md"}, "letters": {**TEXT, "enum": ["smooth", "pixel"]}}, ["folder", "name", "letters"]),
     "build": (build, "Builds a game, and says what is wrong with its file and its line. The first time it takes a few minutes, because it also builds SDL: if it has not ended, it says how it goes, and you call it again.", {"folder": FOLDER, "debug": {**YES_NO, "description": "With what a debugger needs"}}, ["folder"]),
-    "start": (start, "Opens a game that is built, and answers with what is seen. Without a window, time only goes by with play. With shown, a window opens for a person and time goes by on its own.", {"folder": FOLDER, "shown": YES_NO, "debug": YES_NO, "size": {**TEXT, "description": "1280x720 if it is not said"}, "which": {**TEXT, "description": "Its name, if the folder makes several programs"}}, ["folder"]),
+    "start": (start, "Opens a game that is built, and answers with what is seen. Without a window, which is the usual thing, time only goes by with play. With shown, a window opens in front of the person and time goes by on its own: only if they want to play it or to watch.", {"folder": FOLDER, "shown": YES_NO, "debug": YES_NO, "size": {**TEXT, "description": "1280x720 if it is not said"}, "which": {**TEXT, "description": "Its name, if the folder makes several programs"}}, ["folder"]),
     "play": (play, 'Does things, one after the other, and answers with what is seen after them: the buttons, the texts, the values that the game shows, the picture, and what is wrong in it: texts that are cut, one over another, or that cannot be read. Each one is a text: "wait 1.5" (seconds), "step 1" (a sixtieth of a second), "press Play" (a button, by what it says or by its id), "click 640 360", "move 640 360" (the mouse), "grab 640 360" (presses the mouse there and holds it until "let go", to carry things with move), "tap" (presses ok and lets go, for one blow or one jump), "ok" (goes on held until "let go": for a high jump), "tap run" and "control run" (the same with one of the "controls" of the game; the second one is held until "let go run"), "back", "pause", "left", "right", "up", "down" (one step, for menus), "hold right" or "hold 1 0" (the stick or the arrows, for moving somebody, until "hold nothing"; time goes by with the wait or the step that comes after), "use playstation" (draws the buttons as if that were in the hands: keyboard, xbox, playstation, nintendo, gamepad or fingers), "type Ana" (in the field that is selected; "erase" takes a letter back), "do next_level" (an action of the game), "language es" (one of those of assets/lang), "setting calm 1" (one of the options: calm, press_once, mono, music and fx, from 0 to 10, or one of the game), and "until hero.x > 500 20" (goes on until a value is like that, 20 seconds at most). To see how something moves, film gives some pictures of the way there, in order; the last one is always how it is now.', {"do": {"type": "array", "items": TEXT}, "see": SEE, "film": {"type": "integer", "minimum": 0, "maximum": 8}}, ["do"]),
     "change": (change, "Changes values that the game shows with door_number(), door_whole() or door_flag(): put anybody anywhere, give lives, open doors. play and start say which ones there are.", {"values": {"type": "object", "additionalProperties": {"type": ["number", "boolean"]}}, "see": SEE}, ["values"]),
     "listen": (listen, "What has been heard since the last time, or the last two minutes of it: how high its peaks are, when things start, to a tenth of a second, and the sound of the last 10 seconds. Only without a window.", {}, []),

@@ -150,7 +150,7 @@ bool ui_area(int id, Rect area, float *hot, float *press) {
     }
     if (held_id == id && input.mouse_up) {
         pressed = over;
-        held_id = -1;
+        held_id = input.click && input.mouse_down ? id : -1; // it can be let go and pressed again in the same picture
         moves->press.speed = -7;
     }
     if (!buttons_blocked && !mouse_only_buttons && focused_id == id && input.ok) {

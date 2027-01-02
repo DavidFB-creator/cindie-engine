@@ -297,12 +297,36 @@ static void tell_module(bool seen) {
     }
 }
 
+/** How many pictures of gfx_frame_unseen() the graphics card can have at once, as with a window. */
+#define FLYING 2
+
+static SDL_GPUFence *flying[FLYING]; ///< those that it has now
+static SDL_GPUTexture *unseen; ///< where they are drawn
+static int unseen_w; ///< how wide it is, in pixels
+static int unseen_h; ///< and how high
+
+/** @brief Waits for a picture that was sent by gfx_frame_unseen(). */
+static void wait_for(int which) {
+    if (flying[which]) {
+        SDL_WaitForGPUFences(inside.device, true, &flying[which], 1);
+        SDL_ReleaseGPUFence(inside.device, flying[which]);
+        flying[which] = NULL;
+    }
+}
+
 /** @brief Gives everything back: closing the graphics card frees all that it had. */
 void gfx_quit(void) {
     borrowed_quit();
     if (inside.device) {
         tell_module(false);
         SDL_WaitForGPUIdle(inside.device);
+        for (int i = 0; i < FLYING; i++) {
+            wait_for(i);
+        }
+        if (unseen) {
+            SDL_ReleaseGPUTexture(inside.device, unseen);
+            unseen = NULL;
+        }
         SDL_ReleaseWindowFromGPUDevice(inside.device, window);
         SDL_DestroyGPUDevice(inside.device);
         inside.device = NULL;
@@ -321,12 +345,23 @@ bool gfx_lost(void) {
     return lost > 90;
 }
 
+/** Pictures in a row that are not sent, after which what they have asked for is given back. */
+#define UNSENT_MOST 60
+
+static int unsent; ///< how many there have been
+
 /**
  * @brief Is the graphics card still there? It is asked for something very small before each picture: if it has gone, SDL
  * does not notice until it is in the middle of drawing, and then the whole program closes.
  * @return false if nothing can be drawn now
  */
 static bool answers(void) {
+    // the memory of a picture is given back when something is sent or waited for, and one that nobody sees is not sent:
+    // with the window minimized, in Direct3D, it would grow for ever
+    if (inside.device && ++unsent >= UNSENT_MOST) {
+        unsent = 0;
+        SDL_WaitForGPUIdle(inside.device);
+    }
     SDL_GPUBuffer *b = inside.device ? SDL_CreateGPUBuffer(inside.device,
                                            &(SDL_GPUBufferCreateInfo){.usage = SDL_GPU_BUFFERUSAGE_VERTEX, .size = 64})
                                      : NULL;
@@ -449,6 +484,7 @@ static bool save_png(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *texture, co
 
 /** @brief Draws on a texture all that there is in this picture. own: it is not the window. */
 static void draw_all(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *target, bool own, Color back) {
+    unsent = 0;
     tell_module(true);
     SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
     batches_send(copy);
@@ -491,6 +527,30 @@ bool gfx_frame_end(Color back, const char *png) {
         return saved;
     }
     lost = SDL_SubmitGPUCommandBuffer(commands) ? 0 : lost + 1;
+    return !lost;
+}
+
+/** @brief Draws the picture where nobody sees it, and goes on. */
+bool gfx_frame_unseen(Color back) {
+    static int turn;
+    turn = (turn + 1) % FLYING;
+    wait_for(turn);
+    if (!unseen || unseen_w != inside.target_w || unseen_h != inside.target_h) {
+        if (unseen) {
+            SDL_ReleaseGPUTexture(inside.device, unseen);
+        }
+        unseen = texture_to_draw_on(OWN_FORMAT, inside.target_w, inside.target_h);
+        unseen_w = inside.target_w;
+        unseen_h = inside.target_h;
+    }
+    SDL_GPUCommandBuffer *commands = unseen ? SDL_AcquireGPUCommandBuffer(inside.device) : NULL;
+    if (!commands) {
+        lost++;
+        return false;
+    }
+    draw_all(commands, unseen, true, back);
+    flying[turn] = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
+    lost = flying[turn] ? 0 : lost + 1;
     return !lost;
 }
 

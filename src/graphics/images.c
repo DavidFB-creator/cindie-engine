@@ -42,6 +42,7 @@ typedef struct {
 static LayerTexture kept[MAX_LAYERS]; ///< the textures of the layers
 static OpenLayer open_layers[8]; ///< one inside another
 static int open_count; ///< how many there are
+static int beyond; ///< how many are open that did not fit: they do nothing, and neither do their layer_end()
 
 /** The most images that can change while the game is open. */
 #define MAX_LOADED 512
@@ -79,8 +80,10 @@ static void let_go(SDL_GPUTexture *texture) {
 
 /** @brief All the textures are free again, and those that nobody uses go. */
 void layers_begin(void) {
-    SDL_assert(!open_count); // a layer_begin() without its layer_end()
-    open_count = 0;
+    if (open_count) {
+        SDL_Log("there is a layer_begin() without its layer_end()");
+    }
+    open_count = beyond = 0;
     while (leaving_count) {
         SDL_ReleaseGPUTexture(inside.device, leaving[--leaving_count]);
     }
@@ -125,7 +128,11 @@ static LayerTexture *layer_texture(int width, int height, bool light) {
 
 /** @brief What is drawn from here on goes to an image. */
 static void begin(float width, float height, bool light) {
-    SDL_assert(open_count < (int)SDL_arraysize(open_layers));
+    if (open_count == (int)SDL_arraysize(open_layers)) {
+        SDL_Log("there are too many layers one inside another: one of them has no layer_end()");
+        beyond++;
+        return;
+    }
     float detail = transform_size(), longest = SDL_max(width, height) * detail;
     detail = SDL_max(longest > LAYER_MOST ? detail * LAYER_MOST / longest : detail, .01f);
     int w = SDL_max((int)SDL_ceilf(width * detail - .01f), 1), h = SDL_max((int)SDL_ceilf(height * detail - .01f), 1);
@@ -156,7 +163,10 @@ void layer_begin_light(float width, float height) {
 
 /** @brief The layer is finished. */
 Image layer_end(void) {
-    SDL_assert(open_count > 0);
+    if (beyond || !open_count) { // one that did not fit, or that nobody began
+        beyond -= beyond > 0;
+        return (Image){0};
+    }
     transform_pop();
     pass_end();
     OpenLayer *open = &open_layers[--open_count];
@@ -248,6 +258,10 @@ static Image read_image(const char *name, bool pixelated) {
 /** @brief Reads an image, and remembers it if its file can change. */
 Image image_load(const char *name, bool pixelated) {
     Image made = read_image(name, pixelated);
+    if (asset_is_live() && !made.texture) { // it can come later, while the game is made: until then it is seen
+        const Color pink = COLOR_PINK;
+        made = image_from_pixels((const Uint8[]){pink.r, pink.g, pink.b, 255}, 1, 1, pixelated);
+    }
     if (asset_is_live() && made.texture && loaded_count < MAX_LOADED) {
         Loaded *l = &loaded[loaded_count++];
         SDL_strlcpy(l->name, name, sizeof l->name);

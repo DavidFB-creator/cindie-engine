@@ -48,6 +48,18 @@ with tempfile.TemporaryDirectory() as t:
     t = pathlib.Path(t)
     assets = t / "José Ñ" / "hello"  # Windows gives these letters in another way
     shutil.copytree(ENGINE / "examples/hello/assets", assets)
+    shutil.copy(assets / "art/cloud.png", t / "later.png")
+    (assets / "art/cloud.png").write_bytes(b"\x89PNG half written")
+    game = mcp.Game(mcp.build_folder(ENGINE, False) / f"examples/hello/hello/hello{END}", False, "1280x720", assets)
+    try:
+        said = game.order("step 120")["notes"]
+        check(any("No image art/cloud.png" in note for note in said), "a drawing that cannot be read when a game opens is said")
+        png(assets / "art/cloud.png", 90, 50, (255, 0, 255, 255))
+        settle(game)
+        check(pink_seen(game, t) > 100, "and it is seen as soon as it is put right")
+    finally:
+        game.close()
+    (t / "later.png").replace(assets / "art/cloud.png")
     game = mcp.Game(mcp.build_folder(ENGINE, False) / f"examples/hello/hello/hello{END}", False, "1280x720", assets)
     try:
         game.order("step 120")
@@ -78,7 +90,7 @@ with tempfile.TemporaryDirectory() as t:
             text.write_text(broken, encoding="utf-8")
             settle(game)
             check(any("Hey!" in one["says"] for one in game.order("look")["texts"]), f"a file of texts that has none leaves the ones of before: {broken!r}")
-        (assets / "lang/es.txt").write_text("press = Solo esto\n", encoding="utf-8")
+        (assets / "lang/es.txt").write_text("press = Solo esto\n", encoding="utf-8-sig")  # with the mark that some editors put
         game.order("act language=es"), game.order("step 2")
         settle(game)
         said = [one["says"] for one in game.order("look")["texts"]]

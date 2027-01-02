@@ -93,7 +93,10 @@ static int coming; ///< how many there are open
 
 /** @brief What is drawn from here comes in all together. */
 void come_begin(Come how, Rect area, float shown) {
-    SDL_assert(coming < (int)SDL_arraysize(comings));
+    if (coming >= (int)SDL_arraysize(comings)) { // too many: this one is only drawn
+        coming++;
+        return;
+    }
     Coming *c = &comings[coming++];
     *c = (Coming){.moves = SDL_fabsf(shown - 1) > .001f,
         .nothing = shown <= .001f,
@@ -108,8 +111,11 @@ void come_begin(Come how, Rect area, float shown) {
 
 /** @brief It is drawn, wherever it is now. */
 void come_end(void) {
-    SDL_assert(coming > 0);
-    const Coming *c = &comings[--coming];
+    if (coming <= 0 || --coming >= (int)SDL_arraysize(comings)) {
+        coming = SDL_max(coming, 0);
+        return;
+    }
+    const Coming *c = &comings[coming];
     if (!c->moves) {
         return;
     }

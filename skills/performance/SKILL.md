@@ -106,7 +106,7 @@ Under 100 things, all against all is good, and simpler.
 
 - [ ] `measure` at the worst moment, three times: less than 8 ms here, and the slowest of each hundred, less than 11.
 - [ ] The same after playing for ten minutes: if it grows, something is never taken away. Show how many there are with `door_whole()`.
-- [ ] With the window as whoever plays will have it: `--bench 10` with `--keys`, which opens it, also counts the screen.
+- [ ] Many pictures in a row: `--bench 10` with `--keys`, which opens no window. With `--shown yes` it opens one, and the screen also counts: tell whoever is at the computer before.
 - [ ] The same picture as before, if nothing else had to change.
 
 On a phone, play for a quarter of an hour: if the end is slower than the start, it is too hot. Whether a jerk bothers, a person says.

@@ -40,7 +40,7 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 1. `cmake --build --preset default` (or `linux`), without warnings.
 2. `ctest --preset default`: also the layers, the comments and the shaders.
 3. `doxygen`, without warnings: every function, field and variable is explained.
-4. Look at it, and listen to it: `--shot`, `--sound` and `--keys`, with the examples.
+4. Look at it, and listen to it: `--shot`, `--sound` and `--keys`, with the examples. No test opens a window in front of whoever is using the computer: `nobody_sees()` in `tests/trust_test.py` looks at it.
 5. **The documents are part of the change.** The [README](README.md) first, because it is what a person sees before anything else; then the guide, the skills, the examples and the [changelog](CHANGELOG.md). Look at all of them each time, and not only at the one that is about what has changed: numbers, lists and pictures grow old. `tests/docs_test.py` checks that they speak of all there is, that their links go somewhere, and that they do not name what is gone. What it cannot check is whether they are nice to read: that is for you.
 
 ## Where each thing is

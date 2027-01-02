@@ -35,7 +35,7 @@ Then ask for a game: *"Make a game in ../moon where a ghost jumps between planet
 | `new_game` | makes a game that is ready to be built, without a style yet, and with a `PLAN.md` to fill in |
 | `read_docs` | gives the guide, the rules, any header, or looks for a word in all of them |
 | `build` | builds it, and says what is wrong with its file and its line. The first time takes minutes, so it says how it goes instead of making the agent wait |
-| `start` | opens it: without a window for the agent, or with one for you |
+| `start` | opens it: without a window for the agent, or with one if you want to play or to watch |
 | `play` | presses, moves, waits, goes on until something happens, and says what is on the screen |
 | `change` | puts anybody anywhere: changes any value that the game shows |
 | `listen` | says what has been heard, and gives the sound |
@@ -71,6 +71,17 @@ What that proves, and what it does not:
 ```json
 { "do": ["press Play", "hold 1 0", "until hero.x > 900 10", "hold 0 0", "ok", "wait 0.5"], "film": 4 }
 ```
+
+## With a window, or without one
+
+The agent plays without opening anything, so you can go on using your computer. So do the tests, `measure`, and measuring with `--bench`. A window only comes out if you ask for it, in your own words:
+
+| If you say… | The agent… |
+|---|---|
+| nothing | plays on its own, and shows you pictures |
+| *"I want to try it"* | opens a window, tells you the keys, and lets you play. It can see what is on the screen, and it does not take the game away from you: to open another one, it has to ask you first |
+| *"Let me watch you play"* | opens a window and plays in it, at its real speed |
+| *"Close it"*, *"without windows"* | closes it and goes on without one. You can also close the window yourself: the agent is told |
 
 ## Skills
 
@@ -139,7 +150,7 @@ look
 {"ok":true,"open":true,"time":1.000,"buttons":[...],"texts":[...],"values":{...}}
 ```
 
-The orders are `step N`, `act WHAT` (as in `--keys`), `press BUTTON`, `set NAME VALUE`, `do ACTION`, `look`, `shot FILE.png`, `sound FILE.wav`, `run`, `pause` and `quit`.
+The orders are `step N`, `act WHAT` (as in `--keys`), `press BUTTON`, `set NAME VALUE`, `do ACTION`, `look`, `shot FILE.png`, `sound FILE.wav`, `run`, `pause` and `quit`. If one of them cannot be done, the answer has `"ok":false` and `wrong`, which says why.
 
 ## What it can and cannot reach
 

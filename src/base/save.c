@@ -232,13 +232,16 @@ bool save_write(int slot, const char *says, const SaveField *fields, int count) 
     return ok;
 }
 
-/** @brief A number of a line. False if there are no more. */
+/** @brief A number of a line, or NAN if what there is is not one. False if there are no more. */
 static bool next_number(char **at, double *out) {
+    *at += strspn(*at, " ");
+    size_t n = strcspn(*at, " ");
     char *end;
     *out = SDL_strtod(*at, &end);
-    bool ok = end != *at && isfinite(*out);
-    *at = end;
-    return ok;
+    *out =
+        end == *at + n ? *out : (double)NAN; // what is not a number is skipped, and the ones that come after are read
+    *at += n;
+    return n > 0;
 }
 
 /** @brief Reads a line into where it goes. */
@@ -249,6 +252,9 @@ static void read_field(const SaveField *f, char *value) {
     }
     double n;
     for (int i = 0; i < f->count && next_number(&value, &n); i++) {
+        if (!isfinite(n)) {
+            continue;
+        }
         n = SDL_clamp(n, f->low, f->high);
         if (f->kind == SAVES_NUMBER) {
             ((float *)f->at)[i] = (float)n;
@@ -305,7 +311,8 @@ SaveInfo save_info(int slot) {
 /** @brief A saved game goes. */
 bool save_erase(int slot) {
     bool ok = slot >= 0 && slot < SAVE_SLOTS;
-    for (int copy = 0; ok && copy < 2; copy++) {
+    for (int copy = 1; ok && copy >= 0;
+        copy--) { // first its copy: if something fails, an older game does not come back
         char name[32];
         name_of(slot, copy, name, sizeof name);
         SDL_free(in_test[slot][copy]);

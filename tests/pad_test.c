@@ -8,7 +8,10 @@
 #include "check.h"
 #include "draw/prompts.h"
 #include "draw/ui.h"
+#include "base/controls.h"
+#include "graphics/screen.h"
 #include "run/input.h"
+#include <string.h>
 
 /** @brief Gives the engine what has happened, as in each picture. */
 static void hear(void) {
@@ -115,6 +118,113 @@ static void test_fingers(void) {
     touch_plays = TOUCH_AUTO;
 }
 
+/** @brief A finger as the mouse that SDL also makes of it, without waiting for a picture. */
+static void tap(bool down) {
+    if (down) {
+        input_event(
+            &(SDL_Event){.motion = {.type = SDL_EVENT_MOUSE_MOTION, .which = SDL_TOUCH_MOUSEID, .x = 100, .y = 50}});
+    }
+    input_event(&(SDL_Event){.button = {.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP,
+                                 .which = SDL_TOUCH_MOUSEID,
+                                 .button = SDL_BUTTON_LEFT,
+                                 .down = down}});
+}
+
+/** @brief Fingers that are quicker than the pictures, and a screen that is curved. */
+static void test_quick_fingers(void) {
+    static const Control JUMPS[] = {{"jump", SDL_SCANCODE_SPACE, SDL_GAMEPAD_BUTTON_SOUTH, false}};
+    const Rect all = {view_area.x - 1000, view_area.y - 1000, 4000, 4000};
+    for (int apart = 0; apart < 2; apart++) { // the second one starts when the first one ends, or a picture later
+        int hits = 0;
+        ui_begin();
+        ui_area(1, all, NULL, NULL);
+        ui_end();
+        for (int i = 0; i < 8; i++) {
+            input_before();
+            input_clear();
+            if (i == 0) {
+                tap(true);
+            }
+            if (i == 2) {
+                tap(false);
+            }
+            if (i == 2 + apart) {
+                tap(true);
+            }
+            if (i == 5) {
+                tap(false);
+            }
+            ui_begin();
+            hits += ui_area(1, all, NULL, NULL);
+            ui_end();
+        }
+        check(hits == 2,
+            apart ? "two taps are two presses" : "also if the second starts in the picture where the first ends");
+    }
+    controls_setup(JUMPS, 1);
+    ui_begin();
+    ui_end();
+    ui_begin();
+    input_move();
+    input_clear();
+    const SDL_TouchFingerEvent at = {.touchID = 1, .fingerID = 9, .x = .2f, .y = .5f};
+    SDL_Event e = {.tfinger = at};
+    e.type = SDL_EVENT_FINGER_DOWN;
+    input_event(&e);
+    e.type = SDL_EVENT_FINGER_UP;
+    input_event(&e);
+    check(
+        input.ok && control_pressed(0) && !control_down(0), "a quick tap on the side of the stick is the main control");
+    input_clear();
+    check(!control_pressed(0) && !control_down(0), "only once");
+    controls_setup(NULL, 0);
+    screen_effects.curve = 1;
+    touch_plays = TOUCH_PLAYS;
+    Vec2 seen = gfx_from_part(.985f, .975f);
+    ui_begin();
+    ui_area(1, (Rect){seen.x - 10, seen.y - 10, 11, 11}, NULL, NULL);
+    finger(SDL_EVENT_FINGER_DOWN, .985f * 1280, .975f * 720);
+    bool outside = input.ok;
+    finger(SDL_EVENT_FINGER_UP, .985f * 1280, .975f * 720);
+    screen_effects.curve = 0;
+    touch_plays = TOUCH_AUTO;
+    check(!outside, "on a curved screen, a finger touches what is seen under it");
+}
+
+/** @brief How many steps a stick gives in five seconds. */
+static int steps_at(int pictures) {
+    SDL_Event e = {.gaxis = {.type = SDL_EVENT_GAMEPAD_AXIS_MOTION, .which = 50, .axis = SDL_GAMEPAD_AXIS_LEFTY}};
+    e.gaxis.value = 32000;
+    input_clear();
+    input_event(&e);
+    int steps = input.step_y != 0;
+    for (int i = 0; i < pictures * 5; i++) {
+        input_clear();
+        input_repeat(1.f / (float)pictures);
+        steps += input.step_y != 0;
+    }
+    e.gaxis.value = 0;
+    input_event(&e);
+    input_clear();
+    return steps;
+}
+
+/** @brief What is written and taken away in the same picture. */
+static void test_erase(void) {
+    const SDL_Event back = {
+        .key = {.type = SDL_EVENT_KEY_DOWN, .key = SDLK_BACKSPACE, .scancode = SDL_SCANCODE_BACKSPACE, .down = true}};
+    input_clear();
+    input.typing = true;
+    input_event(&(SDL_Event){.text = {.type = SDL_EVENT_TEXT_INPUT, .text = "a\xC3\xB1"}});
+    input_event(&back);
+    check(!strcmp(input.typed, "a") && !input.erased, "a letter that is taken away at once is the one just written");
+    input_event(&back);
+    input_event(&back);
+    check(!input.typed[0] && input.erased == 1, "and then, the ones of before");
+    input.typing = false;
+    input_clear();
+}
+
 /** @brief All the tests of the gamepads. */
 int main(int argc, char **argv) {
     (void)argc, (void)argv;
@@ -184,6 +294,11 @@ int main(int argc, char **argv) {
     check(!input.ok_down && v.x == 0, "if it is unplugged, nothing stays held");
     test_prompts();
     test_fingers();
+    test_quick_fingers();
+    test_erase();
+    int slow = steps_at(10), fast = steps_at(120);
+    check(slow > 30 && SDL_abs(slow - fast) <= 1,
+        "a stick that is held gives as many steps with any number of pictures a second");
     SDL_Quit();
     return bad != 0;
 }

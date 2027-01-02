@@ -17,7 +17,7 @@ You can build it, play it, look at it and listen to it yourself. So the person d
 4. **The toy first,** which is the one of the plan. Only the thing that is done over and over, with squares for drawings. Play it. If moving a square is not nice yet, drawings will not save it.
 5. **Then a game around it:** how it starts, how it gets harder, how it is won or lost, and how to play again without waiting.
 6. **Then how it looks, sounds and feels.** Not before, and with a style of its own: `art-direction`.
-7. **Show it**, if there is somebody at the computer who wants to see it, with `start` and `shown: true`. If not, leave a picture and how to open it. Say in one line what you want to know: "is the jump too high?" is better than "do you like it?".
+7. **Show it**, if there is somebody at the computer who wants to see it, with `start` and `shown: true`; do not open a window without asking, and `stop` it when they finish. If not, leave a picture and how to open it. Say in one line what you want to know: "is the jump too high?" is better than "do you like it?".
 
 Do 4 to 6 in small steps, and after each one: `build`, `play`, look at the picture. Never write for an hour and then build.
 

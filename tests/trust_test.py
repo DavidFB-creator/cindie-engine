@@ -4,6 +4,7 @@ import array
 import json
 import os
 import pathlib
+import re
 import shutil
 import struct
 import subprocess
@@ -225,6 +226,97 @@ def captures(t):
     check(f"#define LEAST_SIDE {sizes[0]}" in engine and f"LEAST_SIDE, {sizes[1]})" in engine and f"#define MAX_STEPS {mcp.MOST_IN_ONE}" in door, "the limits are the same in the server and in the engine")
 
 
+def memory(process):
+    """How much memory a program has asked for, in MB."""
+    if sys.platform != "win32":
+        return int(pathlib.Path(f"/proc/{process.pid}/statm").read_text().split()[1]) * 4096 / 1e6
+    import ctypes
+    from ctypes import wintypes
+
+    class Memory(ctypes.Structure):
+        _fields_ = [("size", wintypes.DWORD), ("faults", wintypes.DWORD), *((f"n{i}", ctypes.c_size_t) for i in range(8))]
+
+    now = Memory(size=ctypes.sizeof(Memory))
+    ask = ctypes.windll.psapi.GetProcessMemoryInfo
+    ask.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]
+    ask(int(process._handle), ctypes.byref(now), now.size)
+    return now.n6 / 1e6  # what it has asked for, and not only what is in the memory now
+
+
+def orders(t):
+    """What the door says that it has done is done, and it does not lose any order."""
+    open_one()
+    door = mcp.game
+    door.order("step 2")
+    for asked in ("set presses abc", "set presses ", "set x nan", "set x 1e999", "act jmp", "act", "act type=" + "a" * 80):
+        check(wrong(door.order, asked), f'what cannot be done is said: "{asked[:24]}"')
+    check(door.order("look")["values"]["presses"] == 0, "and it changes nothing")
+    door.order("set presses 7"), door.order("act stick0=nan=0"), door.order("step 3")
+    now = door.order("look")["values"]
+    check(now["presses"] == 7 and now["x"] == 640, "what is a number is put, and a stick without one does not move anybody", now)
+    for _ in range(16):
+        door.order("act ok")
+    check("too many" in wrong(door.order, "act ok"), "more things than those that fit in a picture are said")
+    door.order("step 1")
+    door.process.stdin.write("look\n" * 300)
+    door.process.stdin.flush()
+    check(all(door.answer(20).get("ok") for _ in range(300)), "three hundred orders at once have three hundred answers")
+    door.order("step 9300")  # what is asked for once: in Linux, without a graphics card, it takes that long
+    before = memory(door.process)
+    door.order("step 6000")
+    grown = memory(door.process) - before
+    check(grown < 15, "pictures that nobody looks at do not keep any memory", f"{grown:.0f} MB")
+    mcp.stop()
+    test = mcp.Game(BUILT / f"picture_test/picture_test{END}", False, "1280x720")
+    try:
+        test.order("step 1"), test.order("set where 0"), test.order("step 1")
+        said = test.order("look")
+        check(any("no number" in note for note in said["notes"]), "what is drawn nowhere is said, and the answer can still be read", said["notes"])
+    finally:
+        test.close()
+
+
+def windows_of(process):
+    """How many windows of a program can be seen, on Windows."""
+    import ctypes
+    from ctypes import wintypes
+    user, found = ctypes.windll.user32, []
+
+    def each(window, _):
+        whose = wintypes.DWORD()
+        user.GetWindowThreadProcessId(wintypes.HWND(window), ctypes.byref(whose))
+        found.append(whose.value == process.pid and bool(user.IsWindowVisible(wintypes.HWND(window))))
+        return True
+
+    user.EnumWindows(ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)(each), 0)
+    return sum(found)
+
+
+def nobody_sees(t):
+    """No test puts a window in front of whoever is using the computer, and a person who wants one is not interrupted."""
+    blank = BUILT / f"examples/blank/blank/blank{END}"
+    there = (blank.parent / "bench.txt").exists()
+    for args in (["--bench", "0.3"], ["--shot", str(t / "a.png"), "--at", "60"], ["--sound", str(t / "a.wav"), "--at", "60"]):
+        process, most = subprocess.Popen([str(blank), *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace"), 0
+        while process.poll() is None:
+            most = max(most, windows_of(process) if sys.platform == "win32" else 0)
+            time.sleep(0.01)
+        said = process.stdout.read()
+        check(process.returncode == 0 and not most, f"{args[0]} opens no window", (process.returncode, most, said))
+        if args[0] == "--bench":
+            check("without a window" in said and int(re.search(r"(\d+) fps", said)[1]) > 5, "and it measures the same", said)
+    if not there:
+        (blank.parent / "bench.txt").unlink(missing_ok=True)
+    open_one()
+    check(not mcp.game.shown and (sys.platform != "win32" or not windows_of(mcp.game.process)), "nor does an agent, if nobody asks for it")
+    mcp.game.shown = True  # as if it had been opened for a person, without putting it in front of anybody
+    check("ask them" in wrong(open_one), "a game that a person has in front is not taken away")
+    mcp.game.process.kill()
+    mcp.game.process.wait(10)
+    check("closed it" in wrong(mcp.the_game), "and if they close it, the agent is told")
+    mcp.game = None
+
+
 def names(t):
     """Two texts that say the same, and texts that do not fit, in a copy of hello with other words."""
     assets = t / "assets"
@@ -357,7 +449,7 @@ def the_clock(t):
     check(said == saved(), "so that the same steps say the same, whatever time it is")
 
 
-PARTS = [the_clock, which_game, release_or_debug, what_changed, how_it_got_there, waiting, captures, names, seen_and_heard, options, measuring]
+PARTS = [the_clock, which_game, release_or_debug, what_changed, how_it_got_there, waiting, captures, names, orders, nobody_sees, seen_and_heard, options, measuring]
 if lost := set(sys.argv[1:]) - {part.__name__ for part in PARTS}:
     sys.exit(f"there is no part called {', '.join(sorted(lost))}")
 for part in PARTS:

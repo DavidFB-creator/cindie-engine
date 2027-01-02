@@ -106,6 +106,9 @@ static const Glyph *drawing_at(int typeface, Font font, int pixels, int drawing)
     stbtt_GetGlyphBitmapBox(from, drawing, scale, scale, &x0, &y0, &x1, &y1);
     int thicker = borrowed_bold(typeface, font, pixels), w = x1 - x0 + thicker, h = y1 - y0;
     w = x1 > x0 ? w : 0;
+    if (w + 2 > ATLAS_W || h + 2 > ATLAS_H) { // bigger than all the room that there is: it is not drawn
+        w = h = 0;
+    }
     if (free_x + w + 2 > ATLAS_W) {
         free_x = 0;
         free_y += row_height + 2;
@@ -404,7 +407,8 @@ static size_t line_fits(Font font, float size, float width, const char *text) {
     char line[LINE_LONG];
     size_t good = 0;
     Uint32 before = 0;
-    for (const char *at = text; (size_t)(at - text) < LINE_LONG - 5;) {
+    const char *at = text;
+    while ((size_t)(at - text) < LINE_LONG - 5) {
         size_t n = (size_t)(at - text);
         bool ends = !*at || *at == '\n';
         const char *next = at;
@@ -423,7 +427,7 @@ static size_t line_fits(Font font, float size, float width, const char *text) {
         before = letter;
         at = next;
     }
-    return good ? good : LINE_LONG - 4;
+    return good ? good : (size_t)(at - text); // without a place to cut it, where it gets to
 }
 
 /** @brief Writes a text in as many lines as it needs. */

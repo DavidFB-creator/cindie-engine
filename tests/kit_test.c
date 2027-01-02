@@ -374,6 +374,23 @@ static void test_closed(void) {
     controls_setup(NULL, 0);
 }
 
+/** @brief A text without a single place to cut it, just as long as what is looked at. */
+static void test_long_word(void) {
+    int wrong = 0;
+    for (int n = 500; n < 515; n++) {
+        static char text[1200];
+        float high[2];
+        for (int after = 0; after < 2; after++) { // what is behind its end is not looked at
+            SDL_memset(text, after ? 'b' : 0, sizeof text - 1);
+            SDL_memset(text, 'a', (size_t)n);
+            text[n] = 0;
+            high[after] = text_block(FONT_REGULAR, 20, 0, 0, 300, ALIGN_LEFT, COLOR_INK, text, 0);
+        }
+        wrong += high[0] != high[1];
+    }
+    check(!wrong, "a word of any length ends where it ends");
+}
+
 /** @brief All the tests of the kit. */
 int main(int argc, char **argv) {
     (void)argc, (void)argv;
@@ -386,6 +403,7 @@ int main(int argc, char **argv) {
     test_saves();
     test_slider();
     test_closed();
+    test_long_word();
     test_blocked();
     test_count();
     test_own_prompts();

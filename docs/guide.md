@@ -584,7 +584,8 @@ Any game understands these, and does not open a window for the first four:
 | `--live assets` | reads its files from that folder, and changes them while it is open |
 | `--another yes` | opens the game though it is already open, to play online with yourself |
 | `--door hidden` | another program gives the orders: see [agents](agents.md) |
-| `--bench 5` | opens the window, measures the pictures per second and writes `bench.txt` |
+| `--bench 5` | measures the pictures per second and writes `bench.txt`, without opening a window |
+| `--shown yes` | with `--bench`, opens it, to count the screen too |
 
 What a game shows with [`run/door.h`](../src/run/door.h) can be read and changed from outside while it is tested: where the hero is, how many lives there are, or an action such as going to another level.
 

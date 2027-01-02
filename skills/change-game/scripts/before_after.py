@@ -132,6 +132,7 @@ def after(folder, to):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")  # a game can speak any language
     if len(sys.argv) < 3 or sys.argv[2] not in ("before", "after") or (sys.argv[2] == "before") != (len(sys.argv) == 4):
         sys.exit(__doc__)
     folder = pathlib.Path(sys.argv[1]).resolve()
