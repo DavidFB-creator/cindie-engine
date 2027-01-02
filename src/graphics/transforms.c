@@ -104,9 +104,11 @@ void transform_push_new(Transform next) {
 /** @brief From now on, whatever goes out of a rectangle is not seen. It cannot be used with anything turned. */
 void clip_begin(float x, float y, float width, float height) {
     Vec2 a = transform_point((Vec2){x, y}), b = transform_point((Vec2){x + width, y + height});
-    int x0 = SDL_clamp((int)(a.x + .5f), 0, inside.target_w), y0 = SDL_clamp((int)(a.y + .5f), 0, inside.target_h);
-    inside.pen.clip = (SDL_Rect){x0, y0, SDL_max(SDL_min((int)(b.x + .5f), inside.target_w) - x0, 0),
-        SDL_max(SDL_min((int)(b.y + .5f), inside.target_h) - y0, 0)};
+    // in a mirror, or turned over, what was its left is its right
+    int x0 = SDL_clamp((int)(SDL_min(a.x, b.x) + .5f), 0, inside.target_w),
+        y0 = SDL_clamp((int)(SDL_min(a.y, b.y) + .5f), 0, inside.target_h);
+    inside.pen.clip = (SDL_Rect){x0, y0, SDL_max(SDL_min((int)(SDL_max(a.x, b.x) + .5f), inside.target_w) - x0, 0),
+        SDL_max(SDL_min((int)(SDL_max(a.y, b.y) + .5f), inside.target_h) - y0, 0)};
     pen_changed();
 }
 

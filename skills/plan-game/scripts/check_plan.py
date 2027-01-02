@@ -16,6 +16,7 @@ NOT_YET = r"\b(not (yet|played|tried|done)|yet to|todo|to do|tbd|to be (filled|d
 LONGEST = 150  # lines
 PLAYED = "tests/played.jsonl"  # what has been played through the MCP server: a line for each time, with its number
 RECEIPT = r"\br(\d+)\b"
+SAID = r"([A-Za-z_][\w.]*) *(<=|>=|==|!=|=|<|>) *(-?\d+(?:\.\d+)?|true|false)\b"  # lives = 0, which can be looked for in what was written down
 # the last things that fail, also to the best agents: what goes around the rules. Each one, with what would show that it is there
 AROUND = (
     (r"\bpaus\w*", "pausing at the worst moment"),
@@ -52,16 +53,39 @@ def played_in(folder):
     return [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def receipt(says, played, code):
-    """Is what is said backed by something that has been played? What is missing, if it is not; and whether the code has changed since."""
+def is_so(value, how, asked):
+    """Is a value what somebody says that it is?"""
+    asked = {"true": 1.0, "false": 0.0}.get(asked) if asked in ("true", "false") else float(asked)
+    return {"<": value < asked, ">": value > asked, "<=": value <= asked, ">=": value >= asked, "!=": value != asked}.get(how, abs(value - asked) < 0.005)
+
+
+def receipt(says, played):
+    """Is what is said backed by something that has been played? What is missing, or None. That a play has that number does not prove the sentence: only
+    what is written as `lives = 0` is looked for in what there was then."""
     numbers = [f"r{n}" for n in re.findall(RECEIPT, says)]
-    there = {one["play"]: one["code"] for one in played}
+    there = {one["play"]: one for one in played}
     if not numbers:
-        return "without the number of the play where it was seen, such as r17: play gives one each time", False
+        return "without the number of the play where it was seen, such as r17: play gives one each time"
     unknown = [n for n in numbers if n not in there]
     if unknown:
-        return f"with {unknown[0]}, which has never been played", False
-    return None, bool(code) and all(there[n] != code for n in numbers)
+        return f"with {unknown[0]}, which has never been played"
+    for name, how, asked in re.findall(SAID, says):
+        values = [(n, there[n]["values"][name]) for n in numbers if there[n].get("values", {}).get(name) is not None]
+        if values and not any(is_so(float(v), how, asked) for _, v in values):
+            return f"with {name} {how} {asked}, but in {values[0][0]} it was {values[0][1]}"
+    return None
+
+
+def of_before(text, played, changed):
+    """What is marked, but was only seen in a game that is not the one of now, and what has changed since. changed says it of a line of what was played."""
+    old = []
+    for mark, says in re.findall(r"(?m)^[-*] \[( |x|X|\?)\] +(.+)$", parts_of(text).get("done when", "")):
+        promise, _, seen = says.partition("->")
+        lines = [one for one in played or [] if one["play"] in {f"r{n}" for n in re.findall(RECEIPT, seen)}]
+        why = [changed(one) for one in lines] if mark in "xX" and changed else []
+        if why and all(why):
+            old.append((promise.strip(), why[-1]))
+    return old
 
 
 def came_out(text):
@@ -75,9 +99,9 @@ def not_seen(text):
     return re.findall(r"(?m)^[-*] \[ \] +(.+)$", parts_of(text).get("done when", ""))
 
 
-def look(text, played=None, code=None):
+def look(text, played=None, changed=None):
     """What is wrong with a plan, what could be better, and how much of it is done. With what has been played, what it says is checked."""
-    wrong, better, parts, old = [], [], parts_of(text), []
+    wrong, better, parts = [], [], parts_of(text)
     for title in PARTS:
         body = parts.get(title.lower())
         if not body:
@@ -98,7 +122,7 @@ def look(text, played=None, code=None):
     doubt = parts.get("the biggest doubt", "")
     if doubt and not came_out(text):
         wrong.append('"The biggest doubt" does not say what came out: make the toy, and play it')
-    elif doubt and played is not None and (missing := receipt(came_out(text), played, None)[0]):
+    elif doubt and played is not None and (missing := receipt(came_out(text), played)):
         wrong.append(f'"The biggest doubt" says what came out {missing}')
     there = lists_of(parts.get("what there is", ""))
     if parts.get("what there is"):
@@ -119,13 +143,10 @@ def look(text, played=None, code=None):
         if mark != " " and not seen.strip():
             wrong.append(f'marked without saying what has been seen, after "->": "{promise.strip()}"')
         elif mark in "xX" and played is not None:
-            missing, changed = receipt(seen, played, code)
-            if missing:
+            if missing := receipt(seen, played):
                 wrong.append(f'marked {missing}: "{promise.strip()}"')
-            elif changed:
-                old.append(promise.strip())
-    if old:
-        better.append(f'{len(old)} things were seen before the code changed for the last time: look at them again at the end. The first one: "{old[0]}"')
+    if old := of_before(text, played, changed):
+        better.append(f'{len(old)} things were seen in the game of before, with {old[0][1]}: look at them again at the end. The first one: "{old[0][0]}"')
     if asked and not any(re.search(ENDING, says, re.I) for _, says in asked):
         better.append('nothing in "Done when" is about losing, ending or starting again: it is where games are left half made')
     elif asked:

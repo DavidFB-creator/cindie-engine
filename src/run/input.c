@@ -263,7 +263,8 @@ bool input_event(const SDL_Event *e) {
             break;
         case SDL_EVENT_TEXT_INPUT:
             if (input.typing) {
-                SDL_strlcat(input.typed, e->text.text, sizeof input.typed);
+                size_t there = strlen(input.typed); // what does not fit is cut between two letters
+                SDL_utf8strlcpy(input.typed + there, e->text.text, sizeof input.typed - there);
             }
             break;
         case SDL_EVENT_KEY_UP:
@@ -371,7 +372,9 @@ static void act(const char *what, size_t n) {
         }
         control_act(name, false);
     } else if (n > 5 && !strncmp(what, "type=", 5)) {
-        SDL_strlcpy(input.typed, what + 5, SDL_min(n - 5 + 1, sizeof input.typed));
+        char text[sizeof input.typed];
+        SDL_strlcpy(text, what + 5, SDL_min(n - 5 + 1, sizeof text));
+        SDL_utf8strlcpy(input.typed, text, sizeof input.typed);
     } else if (n == 5 && !strncmp(what, "erase", 5)) {
         input.erased++;
     } else if (n > 5 && !strncmp(what, "with=", 5)) {
@@ -397,6 +400,11 @@ static void act(const char *what, size_t n) {
         SDL_strlcpy(name, what + 8, SDL_min((value ? (size_t)(value - what) : n) - 8 + 1, sizeof name));
         if (!value || !settings_change(name, SDL_atoi(value + 1))) {
             SDL_Log("there is no setting called %s, or its value is missing", name);
+        } else {
+            settings_apply();
+            if (input_by_person) {
+                window_apply();
+            }
         }
     } else if (at && !strncmp(what, "stick", 5)) {
         test_stick[SDL_atoi(what + 5) & 15] = (Vec2){x, y};

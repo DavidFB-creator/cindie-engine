@@ -22,6 +22,9 @@
 /** The longest thing that a saved game can say of itself, with its end. */
 #define SAVE_SAYS 80
 
+/** In a test the clock is not that of the computer: it starts here, in seconds, on 1 January 2027 at 12:00, and goes on with the pictures. */
+#define SAVE_TEST_DAY 1798804800ll
+
 /** @brief What a thing that is kept is. */
 typedef enum { SAVES_WHOLE, SAVES_NUMBER, SAVES_FLAG, SAVES_TEXT } SaveKind;
 
@@ -55,7 +58,7 @@ typedef struct {
     bool here; ///< there is one, and it can be read
     bool broken; ///< there is one, but neither it nor its copy can be read
     char says[SAVE_SAYS]; ///< what the game wrote about it
-    SDL_Time when; ///< when it was saved
+    SDL_Time when; ///< when it was saved; in a test, see SAVE_TEST_DAY
 } SaveInfo;
 
 /**
@@ -70,4 +73,6 @@ bool save_write(int slot, const char *says, const SaveField *fields, int count);
 /** Reads it, or its copy if it is broken. False if there is none, and then nothing changes. */
 bool save_read(int slot, const SaveField *fields, int count);
 SaveInfo save_info(int slot); ///< what there is in a place
+int save_changes(
+    void); ///< how many times something has been saved or erased: for a screen that shows them, to know when to look again
 bool save_erase(int slot); ///< it goes, and its copy too: ask before

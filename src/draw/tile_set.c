@@ -8,9 +8,11 @@
 /** @brief Reads a map from a text file. */
 bool tile_map_load(TileMap *map, const char *name, float size) {
     char *text = asset_load(name, NULL);
-    bool ok = tiles_read(map, text ? text : "", size);
+    TileMap fresh = {0};
+    bool ok = tiles_read(&fresh, text ? text : "", size) && tiles_copy(map, &fresh);
+    tiles_free(&fresh);
     if (!ok) {
-        SDL_Log("The map %s cannot be read", name);
+        SDL_Log("The map %s cannot be read%s", name, map->cells ? ": the one that there was stays" : "");
     }
     SDL_free(text);
     return ok;

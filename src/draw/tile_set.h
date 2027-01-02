@@ -30,7 +30,7 @@ typedef struct {
  * @param map output; the kinds that it had stay
  * @param name its folder and name inside assets, such as "maps/cave.txt"
  * @param size how big a tile is, in design units
- * @return false, and an empty map, if it cannot be read
+ * @return false if it cannot be read, or is empty: then the map stays as it was
  */
 bool tile_map_load(TileMap *map, const char *name, float size);
 void tile_set_draw(const TileSet *set,

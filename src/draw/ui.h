@@ -11,7 +11,8 @@
 /** @brief A button that is on the screen. */
 typedef struct {
     int id; ///< its number
-    char says[48]; ///< its text, or nothing if it is a drawing
+    char says[96]; ///< its text, or nothing if it is a drawing
+    bool cut; ///< there was more text than what fits in says
     Rect area; ///< where it is
 } UiButton;
 

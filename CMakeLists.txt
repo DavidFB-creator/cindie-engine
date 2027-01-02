@@ -189,14 +189,20 @@ END
     COMMAND ${CMAKE_COMMAND} -E make_directory ${OUT}/assets
     COMMAND pack ${OUT}/assets/data.pak ${FROM} ${FILES}
     DEPENDS pack ${WHOLE} VERBATIM)
-  set(COPIES "")
+  # open/ is made again whole when one of its files changes, comes or goes: one that has been taken out must not be given to anybody
+  set(COPY "")
+  set(FROM_OPEN "")
   foreach(F ${OPEN})
-    add_custom_command(OUTPUT ${OUT}/assets/${F}
-      COMMAND ${CMAKE_COMMAND} -E copy ${FROM}/${F} ${OUT}/assets/${F}
-      DEPENDS ${FROM}/${F} VERBATIM)
-    list(APPEND COPIES ${OUT}/assets/${F})
+    get_filename_component(WHERE ${F} DIRECTORY)
+    list(APPEND COPY COMMAND ${CMAKE_COMMAND} -E make_directory ${OUT}/assets/${WHERE} COMMAND ${CMAKE_COMMAND} -E copy ${FROM}/${F} ${OUT}/assets/${F})
+    list(APPEND FROM_OPEN ${FROM}/${F})
   endforeach()
-  add_custom_target(${NAME}_assets ALL DEPENDS ${OUT}/assets/data.pak ${COPIES})
+  add_custom_command(OUTPUT ${OUT}/open.stamp
+    COMMAND ${CMAKE_COMMAND} -E rm -rf ${OUT}/assets/open
+    ${COPY}
+    COMMAND ${CMAKE_COMMAND} -E touch ${OUT}/open.stamp
+    DEPENDS ${FROM_OPEN} VERBATIM)
+  add_custom_target(${NAME}_assets ALL DEPENDS ${OUT}/assets/data.pak ${OUT}/open.stamp)
   add_dependencies(${NAME} ${NAME}_assets)
 endfunction()
 
@@ -298,6 +304,7 @@ if(PROJECT_IS_TOP_LEVEL) # when a game uses the engine, neither the example nor 
     add_test(NAME languages COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/languages_test.py)
     add_test(NAME package COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/package_test.py)
     add_test(NAME live COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/live_test.py)
-    set_tests_properties(mcp tag review phones live languages package PROPERTIES ENVIRONMENT CINDIE_BUILD=${CMAKE_CURRENT_BINARY_DIR})
+    add_test(NAME trust COMMAND ${Python3_EXECUTABLE} ${ENGINE_DIR}/tests/trust_test.py)
+    set_tests_properties(mcp tag review phones live languages package trust PROPERTIES ENVIRONMENT CINDIE_BUILD=${CMAKE_CURRENT_BINARY_DIR})
   endif()
 endif()

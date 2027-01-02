@@ -172,7 +172,7 @@ bool ui_slider(int id, Rect area, const char *label, int *value, int least, int 
         input.mouse.y >= hand.y && input.mouse.y <= hand.y + hand.h) {
         dragged = id;
     }
-    if (dragged == id && input.mouse_down) {
+    if (dragged == id && !ui_blocked() && (input.mouse_down || input.click)) { // it can be let go in the same picture
         *value = least + (int)SDL_roundf((input.mouse.x - track.x) / track.w * (float)(most - least));
     } else if (dragged == id) {
         dragged = 0;
@@ -301,10 +301,12 @@ static void write_date(SDL_Time when, char *to, size_t room) {
     SDL_DateFormat order = SDL_DATE_FORMAT_DDMMYYYY;
     SDL_TimeFormat hours = SDL_TIME_FORMAT_24HR;
     to[0] = 0;
-    if (!when || !SDL_TimeToDateTime(when, &d, true)) {
+    if (!when || !SDL_TimeToDateTime(when, &d, !game_testing)) {
         return;
     }
-    SDL_GetDateTimeLocalePreferences(&order, &hours);
+    if (!game_testing) { // a test says the same in any country
+        SDL_GetDateTimeLocalePreferences(&order, &hours);
+    }
     const int first = order == SDL_DATE_FORMAT_MMDDYYYY ? d.month : d.day,
               second = order == SDL_DATE_FORMAT_MMDDYYYY ? d.day : d.month;
     if (order == SDL_DATE_FORMAT_YYYYMMDD) {
@@ -344,13 +346,19 @@ static bool save_row(int id, Rect row, int number, const SaveInfo *info, const c
 int ui_saves(int first_id, Rect area, int from, int count, bool with_empty) {
     static SaveInfo infos[SAVE_SLOTS];
     static float last_seen = -9; // they are files: they are only read when this comes out, and when one changes
-    static int asks = -1; // the one that is going to be erased, if it is said again
+    static int asks = -1; // the place that is going to be erased, if it is said again
+    static int shown_from = -1, shown_count, changes; // which ones are in infos
     from = SDL_clamp(from, 0, SAVE_SLOTS - 1);
     count = SDL_clamp(count, 1, SAVE_SLOTS - from);
-    bool again = SDL_fabsf(input.time - last_seen) > .3f;
-    for (int i = 0; again && i < count; i++) {
-        infos[i] = save_info(from + i);
+    if (SDL_fabsf(input.time - last_seen) > .3f || shown_from != from || shown_count != count ||
+        changes != save_changes()) { // another page, or another screen: what was asked about is not there any more
+        for (int i = 0; i < count; i++) {
+            infos[i] = save_info(from + i);
+        }
         asks = -1;
+        shown_from = from;
+        shown_count = count;
+        changes = save_changes();
     }
     last_seen = input.time;
     int chosen = SAVES_NONE;
@@ -365,21 +373,23 @@ int ui_saves(int first_id, Rect area, int from, int count, bool with_empty) {
         if (info->here || info->broken) {
             Rect erase = rect_right(&row, 130);
             rect_right(&row, 10);
-            if (ui_press(first_id + 2 * i + 1, erase, text_own(asks == i ? OWN_SURE : OWN_ERASE), asks == i)) {
-                if (asks == i && save_erase(from + i)) {
+            if (ui_press(
+                    first_id + 2 * i + 1, erase, text_own(asks == from + i ? OWN_SURE : OWN_ERASE), asks == from + i)) {
+                if (asks == from + i && save_erase(from + i)) {
                     *info = save_info(from + i);
+                    changes = save_changes();
                     ui_select(first_id + 2 * i);
                 }
-                asks = asks == i ? -1 : i;
+                asks = asks == from + i ? -1 : from + i;
             }
         }
-        if (save_row(first_id + 2 * i, row, i + 1, info, text_own(info->broken ? OWN_BROKEN : OWN_EMPTY),
-                info->here || with_empty)) {
+        if (save_row(first_id + 2 * i, row, from ? from + i : i + 1, info,
+                text_own(info->broken ? OWN_BROKEN : OWN_EMPTY), info->here || with_empty)) {
             chosen = from + i;
             last_seen = -9; // it may be going to be written
         }
     }
-    if (asks >= 0 && ui_focus() != first_id + 2 * asks + 1) {
+    if (asks >= 0 && ui_focus() != first_id + 2 * (asks - from) + 1) {
         asks = -1; // they have gone to something else
     }
     if (ui_press(first_id + 38, rect_right(&low, 160), text_own(OWN_BACK), false) || input.back) {
@@ -520,8 +530,7 @@ bool ui_options(int first_id, Rect area) {
         window_apply();
     }
     if (changed || screen) {
-        audio_volume((float)settings.effects_volume / 10, (float)settings.music_volume / 10);
-        audio_mono(settings.mono);
+        settings_apply();
         settings_save();
     }
     if (controls_count() &&

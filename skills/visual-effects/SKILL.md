@@ -1,6 +1,6 @@
 ---
 name: visual-effects
-description: Hits, explosions, smoke, fire, water, rain, magic, trails and danger marks that are understood and do not hide the game - their three parts, numbers and recipes. Use it when something happens and is not noticed, or when the screen is a mess of sparks. Not for hit pauses (game-feel).
+description: Hits, explosions, smoke, fire, water, rain, magic, trails and danger marks that are understood and hide nothing. Use it when something happens and is not noticed, or when the screen is a mess of sparks. Not for hit pauses (game-feel).
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 An effect answers a question: what has happened, where does it hurt, or how is somebody? **Write its sentence first:** "inside this ring, it will hurt in half a second". If there is none, it is an ornament, and there are enough.
 
-A small game needs six: dust, a hit, an enemy that falls, being hurt, something picked up, and danger that is announced. `examples/sparks` has twenty on the same yard, one by one, slowly if you want, and with how long each part lasts. They are in `src/recipes.c`.
+A small game needs six: dust, a hit, an enemy that falls, being hurt, something picked up, and danger that is announced. `examples/sparks` has twenty on the same yard, one by one, slowly if you want, and with how long each part lasts. They are in `examples/sparks/src/recipes.c`, which is also `read_docs` `sparks`.
 
 ## The order
 
@@ -33,10 +33,10 @@ Half of the 266 effects of *Mindustry* last half a second or less. If two are se
 From behind to in front: stains on the floor, smoke and dust, what can be picked up, enemies, the hero, what the hero throws, **what enemies throw and the danger**, and the numbers.
 
 ```c
-draw_marks();            // rings and edges on the floor
+marks_on_the_floor();    // edges and stains
 particles_draw();        // smoke, dust: behind everybody
-draw_everybody();
-draw_danger();           // rings, beams, shots: by hand, on top
+everybody();
+what_hurts();            // rings, beams, shots: by hand, on top
 particles_draw_above();  // the sparks of a blow, which are .above
 ```
 

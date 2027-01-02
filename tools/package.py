@@ -8,9 +8,10 @@ one is built on its own system.
                   tagged, and leaves them in its page of releases
   --android       for phones and tablets with Android: an .apk, made here with the tools of Android Studio. With --phone, it also installs it and
                   opens it in the one that is plugged in. It goes signed with a key that is only for trying: --key says another one, with its
-                  password in ANDROID_KEY_PASSWORD
+                  password in ANDROID_KEY_PASSWORD. Android tells versions apart by a number that only goes up: it comes from that of the game, such as
+                  10203 for 1.2.3, and --code says another one
   --iphone        for iPhone and iPad, only on a Mac: an .ipa that has to be signed with an account of Apple to be installed
-  --built FOLDER  with one that is already built, such as build/examples/caves/caves; then --name and --version say what it is called
+  --built FOLDER  with one that is already built, such as build/examples/caves/caves; then --name and --version say what it is called, and without it, something else than what its code says
 """
 import argparse
 import os
@@ -38,17 +39,72 @@ def stop(why):
     sys.exit(f"It has not been packaged: {why}")
 
 
+def without_comments(code):
+    """C without its comments, and with its texts as they are: a // inside of a text is not one."""
+    return re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*.*?\*/', lambda m: m[0] if m[0][0] in "\"'" else " ", code, flags=re.S)
+
+
+def fields_of(body):
+    """What is said of each field of a struct, and not of those that are inside of another one: {"name": '"Ana"', "gfx": "{...}"}."""
+    parts, depth = [""], 0
+    for piece in re.findall(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|.', body, re.S):
+        if piece == "," and not depth:
+            parts.append("")
+            continue
+        depth += (piece in ("{", "(", "[")) - (piece in ("}", ")", "]"))
+        parts[-1] += piece
+    said = [re.match(r"\s*\.([\w.]+)\s*=\s*(.*)", part, re.S) for part in parts]
+    return {one[1]: one[2].strip() for one in said if one}
+
+
+def text_of(says):
+    """A text of C, or None if it is something else, such as the name of a macro. Two in a row are one."""
+    if not says or not re.fullmatch(r'(?:"(?:\\.|[^"\\])*"\s*)+', says):
+        return None
+    return "".join(re.findall(r'"((?:\\.|[^"\\])*)"', says)).replace('\\"', '"').replace("\\\\", "\\")
+
+
+def game_of(folder):
+    """What the code says of its game: its name, its id, its icon and whether it is also played standing up. Of several Game, the one that is opened."""
+    code = without_comments("\n".join(p.read_text(encoding="utf-8", errors="replace") for p in [*sorted(folder.glob("*.c")), *sorted(folder.glob("src/**/*.c"))]))
+    games = {}
+    for m in re.finditer(r"\bGame\s+(\w+)\s*=\s*\{", code):
+        end, depth = m.end(), 1
+        for one in re.finditer(r'"(?:\\.|[^"\\])*"|[{}]', code[m.end() :]):
+            depth += (one[0] == "{") - (one[0] == "}")
+            if not depth:
+                end += one.start()
+                break
+        games[m[1]] = fields_of(code[m.end() : end])
+    opened = [w for w in re.findall(r"\bengine_run\(\s*&\s*(\w+)", code) if w in games]
+    if len(set(opened)) > 1 or not opened and len(games) > 1:
+        print(f"note: there are several games in the code, {', '.join(games)}: say how this one is called with --name")
+        return {}
+    fields = games.get(opened[0] if opened else next(iter(games), ""), {})
+    return {**{k: text_of(fields.get(k)) for k in ("name", "id", "icon")}, "tall": (fields.get("gfx.tall") or fields_of(fields.get("gfx", "").strip("{} \n")).get("tall")) in ("true", "1")}
+
+
+def made_with(folder):
+    """What its CMakeLists.txt says: its project, its version or None, its target and its folder of assets. None if it is not a game."""
+    file = folder / "CMakeLists.txt"
+    text = re.sub(r"(?m)#.*$", "", file.read_text(encoding="utf-8")) if file.exists() else ""
+    project = re.search(r'\bproject\(\s*"?([^\s")]+)"?([^)]*)\)', text, re.I)
+    target = re.search(r"\bengine_game\(\s*([^\s)]+)([^)]*)\)", text)
+    if not project or not target:
+        return None
+    version, assets = re.search(r'\bVERSION\s+"?([\w.-]+)', project[2]), re.search(r'\bASSETS\s+"?([^\s")]+)', target[2])
+    return {"project": project[1], "version": version and version[1], "target": target[1], "assets": assets and assets[1]}
+
+
 def what_it_is(folder):
     """How it is called and which version it is: from its CMakeLists.txt and its code."""
-    text = (folder / "CMakeLists.txt").read_text(encoding="utf-8") if (folder / "CMakeLists.txt").exists() else ""
-    project = re.search(r"project\(\s*(\S+)(?:[^)]*?VERSION\s+([\d.]+))?", text)
-    if not project or "engine_game(" not in text:
-        stop(f"in {folder} there is no game: it needs a CMakeLists.txt with engine_game()")
-    code = "".join(p.read_text(encoding="utf-8", errors="replace") for p in [*folder.glob("*.c"), *folder.glob("src/**/*.c")])
-    name = re.search(r'\.name\s*=\s*"([^"]+)"[^}]*?\.id\s*=\s*"([^"]+)"', code, re.S)
-    if name and name[2].startswith("dev.example."):
-        print(f'note: .id is still "{name[2]}". Change it before the first version: on Linux the saved games go in a folder with that name')
-    return (name[1] if name else project[1]), project[2] or "0.1.0", project[1]
+    made = made_with(folder)
+    if not made:
+        stop(f"in {folder} there is no game: it needs a CMakeLists.txt with project() and engine_game()")
+    game = game_of(folder)
+    if (game.get("id") or "").startswith("dev.example."):
+        print(f'note: .id is still "{game["id"]}". Change it before the first version: on Linux the saved games go in a folder with that name')
+    return game.get("name") or made["project"], made["version"] or "0.1.0", made["project"]
 
 
 def build(folder):
@@ -212,12 +268,23 @@ def github(folder, project):
     where = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?$", remote)
     which = subprocess.run(["git", "-C", str(ENGINE), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     known = subprocess.run(["git", "-C", str(ENGINE), "branch", "-r", "--contains", which], capture_output=True, text=True).stdout.strip()
+    mine = subprocess.run(["git", "-C", str(ENGINE), "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True).stdout.splitlines()
     if not where or not known:
         stop("GitHub has to get the engine from somewhere, and this copy of it has something that has not been uploaded")
+    if mine:
+        stop(f"GitHub would build it with the engine as it was uploaded, {which[:10]}, and in this copy {len(mine)} files have been changed since, such as {mine[0][3:]}. Upload them, or take them out, and then the game will be the same one that you have tried")
     text = (ENGINE / "tools/release.yml").read_text(encoding="utf-8").replace("@ENGINE@", where[1]).replace("@WHICH@", which)
     to = folder / ".github/workflows/release.yml"
+    which_one = re.compile(r'repository: "[^"]*", ref: "[^"]*"')
+    there = to.read_text(encoding="utf-8") if to.exists() else None
+    if there is not None and which_one.sub("", there) != which_one.sub("", text):  # somebody has changed it, or it is another one
+        aside = folder / "build/release.yml"
+        aside.parent.mkdir(parents=True, exist_ok=True)
+        aside.write_text(text, encoding="utf-8", newline="\n")
+        stop(f"there is already a {to} that is not the one of here, and it has not been touched. The one of now is in {aside}: compare them, and take what you need")
     to.parent.mkdir(parents=True, exist_ok=True)
     to.write_text(text, encoding="utf-8", newline="\n")
+    print(f"It uses the engine of {where[1]} as it was in {which[:10]}, and the game as it is in GitHub when you tag it: what you have not uploaded does not go in it.")
     print(f"It is in {to}. Upload it, and from then on: git tag v0.1.0, and git push --tags. In some minutes, {project} for Windows, Linux and Mac is in the page of releases, as a draft: look at it before publishing it.")
 
 
@@ -232,14 +299,10 @@ def for_phone(folder, program, name, version, short, project, asked, iphone):
     import android
     import ios
 
-    code = "".join(p.read_text(encoding="utf-8", errors="replace") for p in [*folder.glob("*.c"), *folder.glob("src/**/*.c")])
-    found = {k: re.search(rf'\.{k}\s*=\s*"([^"]+)"', code) for k in ("id", "icon")}
-    listed = (folder / "CMakeLists.txt").read_text(encoding="utf-8")
-    assets = re.search(r"ASSETS\s+(\S+)", listed)
-    icon = folder / assets[1] / found["icon"][1] if assets and found["icon"] else pathlib.Path()
+    game, made = game_of(folder), made_with(folder)
+    icon = folder / made["assets"] / game["icon"] if made["assets"] and game.get("icon") else pathlib.Path()
     icon = icon if icon.is_file() else ENGINE / "examples/blank/assets/art/icon.png"
-    target = re.search(r"engine_game\(\s*(\S+)", listed)[1]
-    game_id, tall = found["id"][1] if found["id"] else f"dev.example.{project}", bool(re.search(r"\.tall\s*=\s*true", code))
+    target, game_id, tall = made["target"], game.get("id") or f"dev.example.{project}", game.get("tall", False)
     more = [f"-DENGINE={pathlib.Path(os.environ['ENGINE']).as_posix()}"] if os.environ.get("ENGINE") else []
     place = (asked.to or folder / "dist").resolve()
     try:
@@ -250,7 +313,7 @@ def for_phone(folder, program, name, version, short, project, asked, iphone):
             return
         to = place / f"{short}-{version}-android.apk"
         key = (asked.key.resolve(), os.environ.get("ANDROID_KEY_PASSWORD", "")) if asked.key else None
-        who = android.make(folder, target, program.parent / "assets", folder / "build/android", to, name, game_id, version, tall, icon, licences(program), ["arm64-v8a", "x86_64"], more, key)
+        who = android.make(folder, target, program.parent / "assets", folder / "build/android", to, name, game_id, version, tall, icon, licences(program), ["arm64-v8a", "x86_64"], more, key, asked.code)
         print(f"{to}\n{to.stat().st_size / 1e6:.1f} MB\nok   it is for Android {android.OLDEST} or later, with its key in place" + ("" if key else ", which is only for trying"))
         if asked.phone:
             print("ok   " + android.open_in_phone(to, who))
@@ -266,6 +329,7 @@ def main():
     ask.add_argument("--android", action="store_true")
     ask.add_argument("--phone", action="store_true")
     ask.add_argument("--key", type=pathlib.Path)
+    ask.add_argument("--code", type=int)
     ask.add_argument("--iphone", action="store_true")
     ask.add_argument("--simulator", action="store_true", help=argparse.SUPPRESS)
     ask.add_argument("--built", type=pathlib.Path)
@@ -281,6 +345,7 @@ def main():
             stop(f"in {asked.built} there is no game that is built")
     else:
         name, version, project = what_it_is(folder)
+        name, version = asked.name or name, asked.version or version
         if asked.github:
             github(folder, name)
             return

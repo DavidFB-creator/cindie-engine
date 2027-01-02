@@ -1,6 +1,6 @@
 ---
 name: performance
-description: Finds why a game is slow or stutters, and what to do, by measuring each picture. Use it when it goes in jerks, before adding hundreds of things, lights or glows, and for old computers and phones. Not for a game that feels slow to play (game-feel).
+description: Finds why a game is slow or stutters by measuring each picture, and what to do. Use it when it goes in jerks, before adding hundreds of things or lights, and for old computers and phones. Not for a game that feels slow (game-feel).
 license: MIT
 ---
 
@@ -60,7 +60,7 @@ To be sure, `start` with `size: "640x360"` and with `"1920x1080"`, and `measure`
 | finding the way, for each enemy | `paths_measure()` once from the hero, and all of them read it with `paths_next()` |
 | memory that is asked for in each picture | fixed arrays |
 
-**It goes well, and now and then it jerks.** It is another illness, and `measure` shows it in "the worst ones":
+**It goes well, and now and then it jerks.** It is another illness, and `measure` shows it in "the slowest of each hundred":
 
 - something is loaded in the middle: `image_load()` and the like go in `start()`, or behind a transition;
 - a hundred things are born in the same step: in several;
@@ -104,7 +104,7 @@ Under 100 things, all against all is good, and simpler.
 
 ## Check it
 
-- [ ] `measure` at the worst moment, three times: less than 8 ms here, and the worst ones, less than 11.
+- [ ] `measure` at the worst moment, three times: less than 8 ms here, and the slowest of each hundred, less than 11.
 - [ ] The same after playing for ten minutes: if it grows, something is never taken away. Show how many there are with `door_whole()`.
 - [ ] With the window as whoever plays will have it: `--bench 10` with `--keys`, which opens it, also counts the screen.
 - [ ] The same picture as before, if nothing else had to change.

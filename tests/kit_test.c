@@ -3,6 +3,7 @@
  * @brief Tests of what every interface is made with: where things go, how they move, and whether they can be read.
  */
 #include "base/layout.h"
+#include "base/save.h"
 #include "base/settings.h"
 #include "check.h"
 #include "draw/motion.h"
@@ -202,6 +203,72 @@ static void test_blocked(void) {
     check(still && value == 6, "a row that is blocked does not move, and the others do");
 }
 
+/** @brief One picture of the screen of the saved games, in which the button to erase the first row is pressed or not. */
+static void saves_page(int from, bool press) {
+    input.time += .016f;
+    ui_begin();
+    ui_select(51);
+    input.ok = press;
+    ui_saves(50, (Rect){0, 0, 640, 500}, from, 3, true);
+    input.ok = false;
+    ui_end();
+}
+
+/** @brief Nobody erases a saved game that they have not been asked about. */
+static void test_saves(void) {
+    static int coins = 5;
+    static const SaveField KEPT[] = {SAVE_WHOLE("coins", &coins, 0, 9)};
+    game_testing = true;
+    for (int slot = 1; slot < 7; slot++) {
+        save_write(slot, "here", KEPT, 1);
+    }
+    saves_page(1, false);
+    saves_page(1, true); // are you sure, of the first one?
+    saves_page(4, true); // and the page changes before the second press
+    check(save_info(1).here && save_info(4).here, "what is asked of one page is not done in another one");
+    saves_page(4, true);
+    check(!save_info(4).here && save_info(1).here, "asked and answered in the same one, it is erased");
+    saves_page(1, false);
+    saves_page(1, true);
+    save_write(1, "another one", KEPT, 1); // the game saves on its own just then
+    saves_page(1, true);
+    check(save_info(1).here, "nor is it erased if it is not the one that was being looked at");
+    for (int slot = 1; slot < 7; slot++) {
+        save_erase(slot);
+    }
+    game_testing = false;
+}
+
+/** @brief One picture of a slider from 0 to 10, with the mouse in a place of its track. */
+static int slid(int value, float x, bool click, bool down, bool blocked) {
+    input.mouse = (Vec2){x, 25};
+    input.mouse_moved = true;
+    input.click = click;
+    input.mouse_down = down;
+    input.mouse_up = click && !down;
+    ui_begin();
+    ui_slider(3, (Rect){0, 0, 400, 50}, "Music", &value, 0, 10); // the mouse gets to it in one picture
+    ui_end();
+    ui_begin();
+    ui_block(blocked);
+    ui_slider(3, (Rect){0, 0, 400, 50}, "Music", &value, 0, 10);
+    ui_block(false);
+    ui_end();
+    input.click = input.mouse_down = input.mouse_up = input.mouse_moved = false;
+    return value;
+}
+
+/** @brief A number that is dragged. Its track goes from 200 to 324. */
+static void test_slider(void) {
+    check(slid(8, 200, true, false, false) == 0 && slid(8, 324, true, false, false) == 10,
+        "a click that is over in the same picture also moves it");
+    check(slid(8, 262, true, true, false) == 5 && slid(5, 300, false, true, false) == 8,
+        "and it goes after the mouse while it is held");
+    slid(8, 300, false, false, false);
+    check(slid(8, 200, false, true, false) == 8, "but not if it was not taken from it");
+    input.mouse = (Vec2){-999, -999};
+}
+
 /** @brief All the tests of the kit. */
 int main(int argc, char **argv) {
     (void)argc, (void)argv;
@@ -211,6 +278,8 @@ int main(int argc, char **argv) {
     test_transition();
     test_sprite();
     test_hidden_button();
+    test_saves();
+    test_slider();
     test_blocked();
     test_count();
     test_own_prompts();

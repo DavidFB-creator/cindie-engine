@@ -242,9 +242,9 @@ Vec2 gfx_from_window(float x, float y);
 void gfx_safe(int left, int top, int right, int bottom);
 /** Starts a picture of this many pixels; false if nothing can be drawn now. */
 bool gfx_frame_begin(int width, int height);
-/** Shows it over this colour or, if png is not NULL, saves it there as a PNG. */
-void gfx_frame_end(Color back, const char *png);
-/** The same where nobody sees it, and waits for the graphics card: how many milliseconds it has taken. Only for tests. */
+/** Shows it over this colour or, if png is not NULL, saves it there as a PNG. False if it could not be shown, or is not in that file. */
+bool gfx_frame_end(Color back, const char *png);
+/** The same where nobody sees it, and waits for the graphics card: how many milliseconds it has taken, or -1 if it could not. Only for tests. */
 float gfx_frame_measure(Color back);
 int gfx_pictures(void); ///< how many have been started: for a module that has to know when there is another one
 /**

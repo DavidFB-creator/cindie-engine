@@ -193,6 +193,22 @@ with tempfile.TemporaryDirectory() as t:
     check("nothing to spend on" in priced("income a 50\nbuy b 50\n")[1], "and when there is nothing left to want")
     check(all("is not understood" in priced(bad)[1] and "Traceback" not in priced(bad)[1] for bad in ("income a", "buy x nan", "income a 1 every 0", "gives a 3")), "a line that is wrong is said, with its number")
 
+sys.path[:0] = [str(ENGINE / "skills/change-game/scripts"), str(ENGINE / "skills/finish-game/scripts")]
+import before_after  # noqa: E402
+import last_look  # noqa: E402
+
+plain, other = [bytearray(b"\x40" * 30) for _ in range(10)], [bytearray(b"\x40" * 30) for _ in range(10)]
+other[2][6:9] = b"\xff\xff\xff"
+other[3][0] += 4  # nobody would see it
+much, marked = before_after.compare(plain, other)
+check(before_after.compare(plain, plain)[0] == 0 and abs(much - 1) < 0.01 and marked[2][6:9] == b"\xff\x30\x30", "what has changed in a picture is found, and only that")
+was, now = {"texts": ["a"], "buttons": [], "values": {"lives": 3, "x": 1}}, {"texts": ["a"], "buttons": [], "values": {"lives": 2, "x": 1, "new": 0}}
+check(before_after.told(was, was) == [] and before_after.told(was, now) == ["lives: 3 -> 2", "new: None -> 0"], "and in the values")
+check(before_after.moments_of("# mine\ntitle: wait 2\nhole: press Play; hold right\n") == [("title", ["wait 2"]), ("hole", ["press Play", "hold right"])], "the moments are read as they are written in the skill")
+somebody = last_look.random.Random(1)
+done = {last_look.anything(somebody, {"buttons": [{"says": "Play", "id": 4}, {"says": "", "id": 9}], "controls": ["run"]})[0] for _ in range(400)}
+check({"press Play", "press 9", "tap run", "back", "pause", "hold right"} <= done, "who presses anything presses all that there is")
+
 checker, cave = ENGINE / "skills/level-design/scripts/check_map.py", ENGINE / "examples/caves/assets/maps/cave.txt"
 check(runs(checker, cave)[0] == 0, "the map of the caves can be finished")
 with tempfile.TemporaryDirectory() as t:

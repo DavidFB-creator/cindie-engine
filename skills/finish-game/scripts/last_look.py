@@ -158,7 +158,7 @@ def breaks(folder, seeds, seconds):
         return
     heard = json.loads(mcp.listen()[0])
     told(QUIET < heard["loudest"] < LOUD, "it is heard, and it is not too loud", "" if QUIET < heard["loudest"] < LOUD else f"the loudest is {heard['loudest']}")
-    ms = [float(n) for n in re.findall(r"takes ([\d.]+) ms|worst ones, ([\d.]+)\.", mcp.measure(1)[0]) for n in n if n]
+    ms = [float(n) for n in re.findall(r"takes ([\d.]+) ms|each hundred, ([\d.]+)\.", mcp.measure(1)[0]) for n in n if n]
     told(ms[0] < ENOUGH_MS, f"each picture takes {ms[0]:.1f} ms here", "" if ms[0] < ENOUGH_MS else "read_docs with performance")
 
 

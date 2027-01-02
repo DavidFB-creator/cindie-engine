@@ -64,6 +64,19 @@ static void frame(void) {
     draw_sharp_rect(0, 0, 60, 60, color_hex(0x202020));
     image_draw(layer_end(), (Rect){520, 20, 60, 60});
     image_draw(kept, (Rect){440, 20, 60, 60});
+    transform_push();
+    transform_mirror(700);
+    clip_begin(640, 20, 20, 60); // in the mirror, from 740 to 760
+    draw_sharp_rect(600, 20, 100, 60, COLOR_WHITE);
+    clip_end();
+    transform_pop();
+    transform_push();
+    transform_move(0, 200);
+    transform_scale(1, -1);
+    clip_begin(800, 120, 20, 20); // turned over, from 60 to 80 downwards
+    draw_sharp_rect(780, 100, 60, 80, COLOR_WHITE);
+    clip_end();
+    transform_pop();
     image_free(&image);
     Image dark = plain(64, 40);
     void *more[64];
@@ -133,6 +146,14 @@ static void look(void) {
     check(light_at(light, width, (470 - view_area.x) * unit, 50 * unit) > 200 &&
               light_at(light, width, (550 - view_area.x) * unit, 50 * unit) < 60,
         "a layer that is kept is still there, though it was drawn in a picture that nobody saw");
+    bool mirrored = true;
+    static const float SEEN[][3] = {
+        {750, 50, 1}, {730, 50, 0}, {770, 50, 0}, {810, 70, 1}, {810, 50, 0}, {810, 90, 0}, {790, 70, 0}};
+    for (size_t i = 0; i < SDL_arraysize(SEEN); i++) {
+        int there = light_at(light, width, (SEEN[i][0] - view_area.x) * unit, SEEN[i][1] * unit);
+        mirrored = mirrored && (SEEN[i][2] > 0 ? there > 200 : there < 20);
+    }
+    check(mirrored, "what is cut out in a mirror, or upside down, is seen there, and nothing else");
     check(!lost, "each small circle is in its place");
     check(!outside, "and none of them grows spikes, though it is far from the corner");
     check(light_at(light, width, (70 - view_area.x) * unit, 70 * unit) > 200 &&

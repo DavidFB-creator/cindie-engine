@@ -3,6 +3,7 @@
  * @brief The settings, kept in a file next to the program, and the language of the game.
  */
 #include "base/settings.h"
+#include "audio/audio.h"
 #include "base/text.h"
 #include "graphics/gfx.h"
 #include "platform/asset.h"
@@ -51,36 +52,69 @@ void settings_add(const char *name, int *value, int low, int high) {
     }
 }
 
+PlayerFileStep player_file_breaks;
+
+/** @brief Does this step go well? In a test, one can be asked to fail. */
+static bool goes_well(PlayerFileStep step, bool ok) {
+    return ok && player_file_breaks != step;
+}
+
 /** @brief Writes a file, and waits until it is on the disk, and not only on its way there. */
 static bool write_for_sure(const char *path, const char *text) {
     SDL_IOStream *file = SDL_IOFromFile(path, "wb");
     size_t size = strlen(text);
-    bool ok = file && SDL_WriteIO(file, text, size) == size && SDL_FlushIO(file);
-    return file && SDL_CloseIO(file) && ok;
+    bool ok = file && goes_well(PLAYER_FILE_WRITE, SDL_WriteIO(file, text, size) == size) &&
+              goes_well(PLAYER_FILE_FLUSH, SDL_FlushIO(file));
+    return goes_well(PLAYER_FILE_CLOSE, file && SDL_CloseIO(file)) && ok;
 }
 
-/** @brief Writes a file next to the program in one go: if the power goes off halfway, the old one is still there. */
+/** @brief A file takes the place of another one. On Windows somebody can have it open for a moment, such as an antivirus: it is asked for again. */
+static bool take_place(const char *path, const char *new_path) {
+    for (int i = 0; i < 4; i++) {
+        if (i) {
+            SDL_Delay(2);
+        }
+        if (goes_well(PLAYER_FILE_REPLACE, true) && SDL_RenamePath(path, new_path)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * @brief Writes a file next to the program in one go: if the power goes off halfway, or anything fails, the old one is still there. It is never
+ * opened to write over it, because that empties it first.
+ */
 bool player_file_write(const char *name, const char *text) {
     char path[1200], new_path[1210];
     SDL_snprintf(path, sizeof path, "%s%s", program_folder, name);
     SDL_snprintf(new_path, sizeof new_path, "%s.tmp", path);
-    if (!write_for_sure(new_path, text)) {
+    bool ok = write_for_sure(new_path, text) && take_place(new_path, path);
+    if (!ok) {
         SDL_RemovePath(new_path);
-        return false;
     }
-    if (SDL_RenamePath(new_path, path)) {
-        return true;
-    }
-    bool ok = write_for_sure(path, text); // somebody else has it open
-    SDL_RemovePath(new_path);
     return ok;
+}
+
+bool player_folder_writes(const char *folder) {
+    char path[1200];
+    for (int i = 0; i < 8; i++) { // only a file that was not there is made, and only that one is taken away
+        SDL_snprintf(
+            path, sizeof path, "%s.%08x%08x.tmp", folder, (unsigned)SDL_GetTicksNS(), (unsigned)SDL_rand_bits());
+        if (SDL_GetPathInfo(path, NULL)) {
+            continue;
+        }
+        SDL_IOStream *file = SDL_IOFromFile(path, "wbx");
+        return file && SDL_CloseIO(file) && SDL_RemovePath(path);
+    }
+    return false;
 }
 
 bool player_file_rename(const char *name, const char *to) {
     char path[1200], new_path[1200];
     SDL_snprintf(path, sizeof path, "%s%s", program_folder, name);
     SDL_snprintf(new_path, sizeof new_path, "%s%s", program_folder, to);
-    return SDL_RenamePath(path, new_path);
+    return goes_well(PLAYER_FILE_ROTATE, true) && take_place(path, new_path);
 }
 
 char *player_file_read(const char *name) {
@@ -133,6 +167,11 @@ bool settings_change(const char *name, int value) {
         }
     }
     return false;
+}
+
+void settings_apply(void) {
+    audio_volume((float)settings.effects_volume / 10, (float)settings.music_volume / 10);
+    audio_mono(settings.mono);
 }
 
 /** @brief One line of the file: it is only believed within what is possible. */

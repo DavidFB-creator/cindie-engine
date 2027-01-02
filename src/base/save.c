@@ -7,6 +7,7 @@
  */
 #include "base/save.h"
 #include "base/settings.h"
+#include "graphics/gfx.h"
 #include <math.h>
 #include <string.h>
 
@@ -15,6 +16,7 @@
 /** How long the first line is, with its end: FIRST, eight letters and the end. */
 #define FIRST_LONG (sizeof FIRST - 1 + 8 + 1)
 
+static int changes; ///< see save_changes()
 static char *in_test[SAVE_SLOTS][2]; ///< in a test nothing is written: they are here, with their copies
 
 /** @brief A text that grows. */
@@ -41,9 +43,27 @@ static void add(Page *page, const char *what) {
     }
 }
 
+/**
+ * @brief How many bytes of a text fit without cutting a letter in two: in UTF-8, one can take up to four.
+ * @param text the text
+ * @param most the bytes that there are for it, without counting its end
+ */
+static size_t whole_letters(const char *text, size_t most) {
+    size_t n = SDL_strnlen(text, most + 1);
+    if (n <= most) {
+        return n;
+    }
+    n = most;
+    while (n && ((unsigned char)text[n] & 0xC0) == 0x80) { // what follows is the middle of a letter
+        n--;
+    }
+    return n;
+}
+
 /** @brief A text in a single line: its ends of line and its bars are written as two letters. */
 static void add_text(Page *page, const char *text, size_t room) {
-    for (size_t i = 0; i < room && text[i]; i++) {
+    size_t n = whole_letters(text, room);
+    for (size_t i = 0; i < n; i++) {
         char one[3] = {text[i]};
         if (text[i] == '\n' || text[i] == '\r' || text[i] == '\\') {
             one[0] = '\\';
@@ -56,13 +76,19 @@ static void add_text(Page *page, const char *text, size_t room) {
 /** @brief The other way round. */
 static void read_text(char *to, int room, const char *from) {
     int n = 0;
-    for (; *from && n + 1 < room; from++) {
+    for (; *from && n < room; from++) { // one more than what fits, to know if the last letter is whole
         char c = *from;
         if (c == '\\' && from[1]) {
             from++;
             c = *from == 'n' ? '\n' : *from == 'r' ? '\r' : *from;
         }
         to[n++] = c;
+    }
+    if (n < room) {
+        to[n] = 0;
+        return;
+    }
+    while (--n > 0 && ((unsigned char)to[n] & 0xC0) == 0x80) {
     }
     to[n] = 0;
 }
@@ -155,6 +181,22 @@ static void add_field(Page *page, const SaveField *f) {
     add(page, "\n");
 }
 
+/**
+ * @brief What time it is. In a test, one that only depends on what has been played, so that playing the same again gives the same: a second for each
+ * sixty pictures, from the noon of a day that is always the same.
+ */
+static void now_is(SDL_Time *now) {
+    if (game_testing) {
+        *now = SDL_SECONDS_TO_NS(SAVE_TEST_DAY + gfx_pictures() / 60);
+    } else {
+        SDL_GetCurrentTime(now);
+    }
+}
+
+int save_changes(void) {
+    return changes;
+}
+
 /** @brief Saves the game. */
 bool save_write(int slot, const char *says, const SaveField *fields, int count) {
     if (slot < 0 || slot >= SAVE_SLOTS) {
@@ -162,7 +204,7 @@ bool save_write(int slot, const char *says, const SaveField *fields, int count) 
     }
     char line[64];
     SDL_Time now = 0;
-    SDL_GetCurrentTime(&now);
+    now_is(&now);
     Page page = {.text = SDL_malloc(1024), .room = 1024};
     SDL_snprintf(line, sizeof line, FIRST "00000000\n@when %" SDL_PRIs64 "\n@says ", now);
     add(&page, line);
@@ -179,10 +221,12 @@ bool save_write(int slot, const char *says, const SaveField *fields, int count) 
     bool there = false;
     char *before =
         read_one(slot, false, &there); // only if it is whole: a broken one does not take the place of its copy
-    bool moved = before && move_one(slot, true), ok = write_one(slot, page.text);
+    bool moved = before && move_one(slot, true);
+    bool ok = (moved || !before) && write_one(slot, page.text); // if there can be no copy, the good one is not touched
     if (moved && !ok) {
-        move_one(slot, false); // such as with a full disk: the one that there was is still the good one
+        move_one(slot, false); // such as with a full disk. If not even this can be done, it is read from its copy
     }
+    changes += ok;
     SDL_free(before);
     SDL_free(page.text);
     return ok;
@@ -268,5 +312,6 @@ bool save_erase(int slot) {
         in_test[slot][copy] = NULL;
         ok = game_testing || player_file_erase(name);
     }
+    changes += ok;
     return ok;
 }

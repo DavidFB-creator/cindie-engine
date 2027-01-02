@@ -1,6 +1,6 @@
 ---
 name: finish-game
-description: Gets a game to its end and proves it - what to cut, the order of the last days, and a script that does the last look. Use it when a game is nearly done, when it never ends, and before saying "done". Not for the shop (releasing).
+description: Gets a game to its end and proves it - what to cut, and a script for the last look. Use it when a game is nearly done or never ends, and before saying "done". Not for the shop (releasing).
 license: MIT
 compatibility: Its scripts need Python 3.10 or later, and nothing else
 ---

@@ -127,9 +127,66 @@ static void test_back(void) {
     controls_reset();
 }
 
+/** @brief A press that is over before the picture, and the key for going back. */
+static void test_short_back(void) {
+    control_change(JUMP, true);
+    button(SDL_GAMEPAD_BUTTON_EAST, true);
+    button(SDL_GAMEPAD_BUTTON_EAST, false);
+    button(SDL_GAMEPAD_BUTTON_EAST, true);
+    input_event(&(SDL_Event){.gbutton = {.type = SDL_EVENT_GAMEPAD_BUTTON_UP, .button = SDL_GAMEPAD_BUTTON_EAST}});
+    check(control_pressed(JUMP) && !input.back, "pressed and let go at once, it jumps, and does not go back either");
+    button(SDL_GAMEPAD_BUTTON_EAST, true);
+    input_event(&(SDL_Event){
+        .key = {.type = SDL_EVENT_KEY_DOWN, .scancode = SDL_SCANCODE_ESCAPE, .key = SDLK_ESCAPE, .down = true}});
+    check(control_pressed(JUMP) && input.back, "but the key for going back does, whatever the gamepad is doing");
+    button(SDL_GAMEPAD_BUTTON_EAST, false);
+    controls_reset();
+}
+
+/** @brief A trigger of one of the gamepads. */
+static void pull(SDL_JoystickID which, Sint16 far) {
+    input_event(&(SDL_Event){.gaxis = {.type = SDL_EVENT_GAMEPAD_AXIS_MOTION,
+                                 .which = which,
+                                 .axis = SDL_GAMEPAD_AXIS_RIGHT_TRIGGER,
+                                 .value = far}});
+}
+
+/** @brief Several gamepads, and those that come and go. */
+static void test_pads(void) {
+    input_clear();
+    pull(1, 20000);
+    input_event(&(SDL_Event){.gdevice = {.type = SDL_EVENT_GAMEPAD_REMOVED, .which = 1}});
+    check(!control_down(RUN), "if it is unplugged, its trigger is not held any more");
+    input_clear();
+    pull(2, 20000);
+    check(control_pressed(RUN) && control_down(RUN), "and the one of another gamepad works from the first time");
+    input_clear();
+    pull(3, 20000);
+    check(control_pressed(RUN), "two of them at once are two presses");
+    pull(2, 0);
+    check(control_down(RUN), "and if one lets go, the other one still holds it");
+    input_event(&(SDL_Event){.gdevice = {.type = SDL_EVENT_GAMEPAD_REMOVED, .which = 2}});
+    check(control_down(RUN), "also if that one goes away");
+    input_event(&(SDL_Event){.type = SDL_EVENT_WINDOW_FOCUS_LOST});
+    input_clear();
+    pull(3, 21000);
+    check(!control_down(RUN) && !control_pressed(RUN), "coming back to the window with it pulled is not pulling it");
+    pull(3, 0);
+    pull(3, 20000);
+    check(control_pressed(RUN) && control_down(RUN), "until it is let go and pulled again");
+    pull(3, 0);
+    key(SDL_SCANCODE_SPACE, true);
+    input_event(&(SDL_Event){.gdevice = {.type = SDL_EVENT_GAMEPAD_REMOVED, .which = 3}});
+    check(control_down(JUMP), "and what is held with the keys does not depend on any gamepad");
+    key(SDL_SCANCODE_SPACE, false);
+}
+
 /** @brief Who cannot hold a button. */
 static void test_once(void) {
+    key(SDL_SCANCODE_LSHIFT, true); // once, before choosing it
+    key(SDL_SCANCODE_LSHIFT, false);
     settings.press_once = 1;
+    check(!control_down(RUN), "choosing it does not start anything by itself");
     key(SDL_SCANCODE_LSHIFT, true);
     key(SDL_SCANCODE_LSHIFT, false);
     check(control_down(RUN), "what holds goes on after it is let go");
@@ -227,6 +284,8 @@ int main(int argc, char **argv) {
     test_use();
     test_change();
     test_back();
+    test_short_back();
+    test_pads();
     test_once();
     test_kept();
     test_rumble();

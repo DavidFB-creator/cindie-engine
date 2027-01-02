@@ -343,18 +343,24 @@ void audio_quit(void) {
 
 /** @brief Changes the volumes. */
 void audio_volume(float effects, float music) {
+    audio_hold();
     effects_volume = effects;
     music_volume = music * 1.1f;
+    audio_release();
 }
 
 /** @brief Turns the music down. */
 void music_lower(bool on) {
+    audio_hold();
     music_lowered = on ? .3f : 1;
+    audio_release();
 }
 
 /** @brief How big the place sounds. */
 void music_hall(float amount) {
+    audio_hold();
     hall = SDL_clamp(amount, 0, 1);
+    audio_release();
 }
 
 /** @brief How loud the effects that come next are. */
@@ -364,7 +370,9 @@ void sound_level(float level) {
 
 /** @brief The same in both ears. */
 void audio_mono(bool on) {
+    audio_hold();
     mono = on;
+    audio_release();
 }
 
 /** @brief From where it is heard. */

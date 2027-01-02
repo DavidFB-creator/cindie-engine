@@ -60,13 +60,15 @@ static bool get(int slot) {
 static void test_good(const char *where) {
     printf("     %s\n", where);
     check(!save_info(3).here && !save_info(3).broken && !get(3) && is(1), "where there is nothing, nothing changes");
-    SDL_Time now;
-    SDL_GetCurrentTime(&now);
+    SDL_Time now = SDL_SECONDS_TO_NS(SAVE_TEST_DAY);
+    if (!game_testing) {
+        SDL_GetCurrentTime(&now);
+    }
     check(put(3, 213) && get(3) && is(213), "what is read is what was written, with all its letters and decimals");
     SaveInfo info = save_info(3);
     check(info.here && !strcmp(info.says, "Cave 3 \xC2\xB7 24") &&
               SDL_abs((int)((info.when - now) / SDL_NS_PER_SECOND)) < 3,
-        "and it is known which one it is, and of when");
+        "and it is known which one it is, and of when: in a test, always the same day");
     check(put(4, 77) && get(3) && is(213) && get(4) && is(77), "each one has its place");
     check(save_erase(3) && !save_info(3).here && !get(3) && get(4), "one goes, and not the others");
     check(!put(-1, 5) && !put(SAVE_SLOTS, 5) && !get(SAVE_SLOTS) && !save_erase(-1),
@@ -116,6 +118,83 @@ static void test_broken(void) {
     save_erase(2);
 }
 
+/** @brief Each step of saving fails, one after the other: what there was is never lost. */
+static void test_fails(void) {
+    static const char *const STEPS[] = {"", "with the disk full", "if it does not get to the disk",
+        "if it cannot be closed", "if somebody has it open", "if there can be no copy"};
+    for (PlayerFileStep step = PLAYER_FILE_WRITE; step <= PLAYER_FILE_ROTATE; step++) {
+        put(5, 100);
+        put(5, 200);
+        player_file_breaks = step;
+        bool said = !put(5, 300);
+        player_file_breaks = PLAYER_FILE_FINE;
+        char what[120], *tmp = player_file_read("save5.txt.tmp"), *copy = player_file_read("save5.old.txt"),
+                        *main_one = player_file_read("save5.txt");
+        SDL_snprintf(what, sizeof what, "%s, it is said, and the last good one is still there", STEPS[step]);
+        check(said && !tmp && (copy || main_one) && get(5) && is(200), what);
+        SDL_free(tmp);
+        SDL_free(copy);
+        SDL_free(main_one);
+        check(put(5, 400) && get(5) && is(400), "and then it can be saved again");
+        save_erase(5);
+    }
+    settings.music_volume = 3;
+    settings_save();
+    for (PlayerFileStep step = PLAYER_FILE_WRITE; step <= PLAYER_FILE_REPLACE; step++) {
+        player_file_breaks = step;
+        settings.music_volume = 9;
+        settings_save();
+        player_file_breaks = PLAYER_FILE_FINE;
+        settings_load(FOLDER "/");
+        check(settings.music_volume == 3, "the options of before are also still there");
+    }
+    player_file_erase("settings.txt");
+}
+
+/** @brief A folder is asked if it can be written in, and it stays as it was. */
+static void test_folder(void) {
+    int before = 0, after = 0;
+    player_file_write("can_write.tmp", "mine");
+    SDL_free(SDL_GlobDirectory(FOLDER, NULL, 0, &before));
+    bool can = player_folder_writes(FOLDER "/"), cannot = player_folder_writes(FOLDER "/not/there/");
+    SDL_free(SDL_GlobDirectory(FOLDER, NULL, 0, &after));
+    char *mine = player_file_read("can_write.tmp");
+    check(can && !cannot && before == after && mine && !strcmp(mine, "mine"),
+        "asking a folder if it can be written in changes nothing of what is there");
+    SDL_free(mine);
+    player_file_erase("can_write.tmp");
+}
+
+/** @brief Texts that do not fit are cut between two letters, and not in the middle of one. */
+static void test_letters(void) {
+    static const char *const LETTERS[] = {"\xC3\xA9", "\xE6\x97\xA5", "\xF0\x9F\x90\xA6"}; // of 2, 3 and 4 bytes
+    int wrong = 0;
+    for (int l = 0; l < 3; l++) {
+        for (int room = 70; room < SAVE_SAYS + 2; room++) { // from where it fits to where it does not
+            char says[120], *at = says;
+            SDL_memset(says, 'a', (size_t)room);
+            SDL_strlcpy(at + room, LETTERS[l], sizeof says - (size_t)room);
+            save_write(6, says, KEPT, 1);
+            SaveInfo info = save_info(6);
+            size_t whole = strlen(says), fits = whole < SAVE_SAYS ? whole : (size_t)SDL_min(room, SAVE_SAYS - 1);
+            wrong += strlen(info.says) != fits || strncmp(info.says, says, fits) != 0;
+        }
+        static char longer[40], shorter[10];
+        static const SaveField LONGER[] = {SAVE_TEXT("nick", longer)}, SHORTER[] = {SAVE_TEXT("nick", shorter)};
+        for (int room = 4; room < 12; room++) { // another version of the game gives it less room
+            SDL_memset(longer, 0, sizeof longer);
+            SDL_memset(longer, '\\', (size_t)room); // each one is two in the file
+            SDL_strlcat(longer, LETTERS[l], sizeof longer);
+            save_write(6, "", LONGER, 1);
+            save_read(6, SHORTER, 1);
+            size_t whole = strlen(longer), fits = whole < sizeof shorter ? whole : (size_t)SDL_min(room, 9);
+            wrong += strlen(shorter) != fits || strncmp(shorter, longer, fits) != 0;
+        }
+    }
+    check(!wrong, "no letter is cut in two, of any size, in what it says nor in a text with less room");
+    save_erase(6);
+}
+
 /** @brief A file of another version, or that somebody has written by hand. */
 static void test_believed(void) {
     static int more = 5;
@@ -139,12 +218,16 @@ int main(int argc, char **argv) {
     (void)argc, (void)argv;
     game_testing = true;
     test_good("in a test, without files");
+    test_letters();
     SDL_CreateDirectory(FOLDER);
     settings_load(FOLDER "/");
     game_testing = false;
     test_good("with files");
     test_broken();
     test_believed();
+    test_fails();
+    test_folder();
+    test_letters();
     check(SDL_RemovePath(FOLDER), "and nothing is left behind");
     return bad != 0;
 }

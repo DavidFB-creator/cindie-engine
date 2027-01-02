@@ -1,6 +1,6 @@
 ---
 name: change-game
-description: Changes a game that already works without breaking it - find the cause, the smallest change, and a script that compares before and after. Use it when asked to fix, improve, rebalance or add to an existing game, yours or not. Not for tidying its code (clean-code).
+description: Changes a game that works without breaking it - the cause, the smallest change, and a script that compares before and after. Use it to fix, improve, rebalance or add to an existing game. Not for tidying code (clean-code).
 license: MIT
 compatibility: Its scripts need Python 3.10 or later, and nothing else
 ---

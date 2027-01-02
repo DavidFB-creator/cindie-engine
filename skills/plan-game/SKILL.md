@@ -64,7 +64,7 @@ Then multiply: if that minute took an hour and the plan has ten, there are ten h
 ## 5. While it is made
 
 - Always in this order: what can be lost and won from the start to the end, then what is new, then how it looks. That way there is a whole game at every moment, though it is small.
-- After each step, play it and mark what is true in **Done when**, with the number that `play` gave you and what was seen: `- [x] ... -> r17: lives 0 at 41 s`. The number is looked for: what has not been played cannot be marked. If it cannot be seen from here, such as a real gamepad or whether it is fun, it is `- [?] ... -> why`, and that is an honest answer. `check_plan.py` counts them.
+- After each step, play it and mark what is true in **Done when**, with the number that `play` gave you and what was seen: `- [x] ... -> r17: lives 0 at 41 s`. The number is looked for: what has not been played cannot be marked. If you write what was seen as a value, `r17: lives = 0`, that is looked for too; the rest is your word. When the game changes, `build` says what was only seen in the one of before. If it cannot be seen from here, such as a real gamepad or whether it is fun, it is `- [?] ... -> why`, and that is an honest answer. `check_plan.py` counts them.
 - A better idea for this game goes in **Would be nice**. One for another game goes in another file, and stays there.
 - If it changes, change the page. A plan that lies is worse than none.
 - When one thing depends on another, try them together: that the key is taken and that the door opens can both work, and the game still not be finished.

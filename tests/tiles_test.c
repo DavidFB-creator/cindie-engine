@@ -142,6 +142,58 @@ static void test_move(void) {
     tiles_free(&map);
 }
 
+/** @brief Does the same happen from both sides? */
+static bool both_see(const TileMap *map, float x0, float y0, float x1, float y1, bool sees) {
+    return tiles_sees(map, x0, y0, x1, y1) == sees && tiles_sees(map, x1, y1, x0, y0) == sees;
+}
+
+/** @brief Lines through the corner of a wall, and very long ones. */
+static void test_corners(void) {
+    static const char *const ONE[] = {
+        ".#\n..", "#.\n..", "..\n.#", "..\n#."}; // the same wall, in each of its four turns
+    int wrong = 0;
+    for (int i = 0; i < 4; i++) {
+        TileMap map = {.kinds['#'] = TILE_SOLID};
+        tiles_read(&map, ONE[i], 16);
+        bool main_way = i == 1 || i == 2; // the wall is on this diagonal, and not beside it
+        wrong += !both_see(&map, 8, 8, 24, 24, !main_way);
+        wrong += !both_see(&map, 24, 8, 8, 24, main_way);
+        tiles_free(&map);
+    }
+    check(!wrong, "through the corner of a wall one sees, in all its turns and from both sides");
+    TileMap two = {.kinds['#'] = TILE_SOLID};
+    tiles_read(&two, ".#\n#.", 16);
+    check(both_see(&two, 8, 8, 24, 24, false) && both_see(&two, 2, 2, 30, 30, false),
+        "but not between two walls that touch by their corners");
+    tiles_read(&two, ".#\n..", 16);
+    check(both_see(&two, -160000, 8, 24, 8, false) && both_see(&two, -160000, 8, 160000, 8, false) &&
+              both_see(&two, 24, -1e7f, 24, 1e7f, false) && both_see(&two, -160000, 24, 160000, 24, true) &&
+              both_see(&two, -50, -50, -10, 90, true) && both_see(&two, 300, 8, 900, 8, true),
+        "a wall is there however far one looks from, and out of the map there is none");
+    unsigned seed = 7;
+    for (int i = 0; i < 40000; i++) { // by chance, from anywhere: both always say the same
+        float at[4];
+        for (int k = 0; k < 4; k++) {
+            seed = seed * 1103515245u + 12345u;
+            at[k] = (float)((int)(seed >> 16 & 1023) - 300) * .25f;
+        }
+        wrong += tiles_sees(&two, at[0], at[1], at[2], at[3]) != tiles_sees(&two, at[2], at[3], at[0], at[1]);
+    }
+    check(!wrong, "and if one sees the other, the other sees the first one");
+    TileBody body = {.x = 17, .y = 1, .w = 4, .h = 4};
+    int column = -1, row = -1, only_column = -1, only_row = -1;
+    check(tiles_touch(&two, &body, '#', &column, &row) && tiles_touch(&two, &body, '#', &only_column, NULL) &&
+              tiles_touch(&two, &body, '#', NULL, &only_row) && tiles_touch(&two, &body, '#', NULL, NULL) &&
+              column == 1 && row == 0 && only_column == 1 && only_row == 0,
+        "of a tile that is touched, its column and its row can be asked for apart");
+    TileMap copy = {.kinds['#'] = TILE_SOLID}, none = {0};
+    check(tiles_copy(&copy, &two) && !tiles_copy(&copy, &none) && copy.width == 2 &&
+              tiles_kind(&copy, 1, 0) == TILE_SOLID,
+        "a map is copied, and one that is empty takes nothing away");
+    tiles_free(&copy);
+    tiles_free(&two);
+}
+
 /** @brief The way to a place, and what is seen from it. */
 static void test_paths(void) {
     TileMap map = {.kinds['#'] = TILE_SOLID};
@@ -184,6 +236,7 @@ static void test_paths(void) {
         "a wall hides what is behind");
     check(tiles_sees(&view, 85, 35, 15, 15) && tiles_sees(&view, 15, 15, 15, 15) && !tiles_sees(&view, 95, 45, 15, 45),
         "and from the other side, the same");
+    test_corners();
     paths_free(&paths);
     tiles_free(&map);
     tiles_free(&corner);

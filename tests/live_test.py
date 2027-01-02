@@ -73,6 +73,21 @@ with tempfile.TemporaryDirectory() as t:
         settle(game)
         check(any("Hey!" in one["says"] for one in game.order("look")["texts"] + game.order("look")["buttons"]), "a text changes")
 
+        good = text.read_text(encoding="utf-8")
+        for broken in ("", "# nothing yet\n", "press Hey\n"):
+            text.write_text(broken, encoding="utf-8")
+            settle(game)
+            check(any("Hey!" in one["says"] for one in game.order("look")["texts"]), f"a file of texts that has none leaves the ones of before: {broken!r}")
+        (assets / "lang/es.txt").write_text("press = Solo esto\n", encoding="utf-8")
+        game.order("act language=es"), game.order("step 2")
+        settle(game)
+        said = [one["says"] for one in game.order("look")["texts"]]
+        check("Solo esto" in said and "Hello!" in said, "and what a language does not have comes from the last good English")
+        game.order("act language=en"), game.order("step 2")
+        text.write_text(good.replace("Hey!", "Ho!"), encoding="utf-8")
+        settle(game)
+        check(any("Ho!" in one["says"] for one in game.order("look")["texts"]), "and a good one is put as soon as there is one")
+
         def loudest():
             game.order(f"sound {t}/before.wav")
             game.order("act move=332=376")
@@ -105,6 +120,23 @@ with tempfile.TemporaryDirectory() as t:
         cave.write_text(cave.read_text(encoding="utf-8").replace("s", " ").replace("S", " "), encoding="utf-8")
         settle(game)
         now = game.order("look")["values"]
+        good = cave.read_text(encoding="utf-8")
+        game.order("act stick0=1=0"), game.order("step 90"), game.order("act stick0=0=0"), game.order("step 120")
+
+        def state():
+            now = game.order("look")
+            return now["values"]["coins"], now["values"]["lives"], round(now["values"]["hero.x"]), [one["says"] for one in now["texts"]]
+
+        before = state()
+        for broken in ("", "\n\n\n"):
+            cave.write_text(broken, encoding="utf-8")
+            settle(game)
+            check(state() == before, f"a map that is empty while it is being saved changes nothing of the game: {broken!r}" + ("" if state() == before else f", {before} {state()}"))
+        game.order("do begin"), game.order("step 30")
+        check(any("0/24" in one or "24" in one for one in state()[3]) and game.order("look")["values"]["hero.on_floor"], "and one can begin again with the last one that was good")
+        cave.write_text(good.replace("o", " ", 3), encoding="utf-8")
+        settle(game)
+        check(any("21" in one for one in state()[3]), "until there is a good one again")
         check(was > 0 and now["slimes"] == 0, "of a map the game is told, and it puts the new one")
         for _ in range(30):  # many times in a row, as somebody who saves without stopping
             png(assets / "art/tiles.png", 64, 64, (1, 2, 3, 255))

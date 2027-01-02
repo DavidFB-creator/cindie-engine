@@ -51,6 +51,13 @@ typedef struct {
  * @return false, and an empty map, if there is nothing in the text, it is too big or there is no memory
  */
 bool tiles_read(TileMap *map, const char *text, float size);
+/**
+ * @brief Copies the tiles of a map to another one, such as to begin again with the one that was read, before anybody took its coins.
+ * @param to output; the kinds that it had stay
+ * @param from which one
+ * @return false, and nothing changes, if there is nothing in it or there is no memory
+ */
+bool tiles_copy(TileMap *to, const TileMap *from);
 void tiles_free(TileMap *map); ///< gives its memory back; its kinds stay
 char tiles_at(const TileMap *map, int column, int row); ///< the letter of a tile; outside of the map, a space
 void tiles_set(TileMap *map, int column, int row, char letter); ///< changes a tile; outside of the map, nothing happens
@@ -72,14 +79,17 @@ bool tiles_next(const TileMap *map, char letter, int *column, int *row);
  * @param map the map
  * @param body who
  * @param letter which one
- * @param column output: which tile, or NULL
- * @param row output: the same
+ * @param column output: in which column, or NULL
+ * @param row output: in which row, or NULL; one can be asked for without the other
  * @return whether it does
  */
 bool tiles_touch(const TileMap *map, const TileBody *body, char letter, int *column, int *row);
 
-bool tiles_sees(
-    const TileMap *map, float x0, float y0, float x1, float y1); ///< is there nothing solid between two places?
+/**
+ * Is there nothing solid between two places? If one sees the other, the other sees the first one. Right through the corner of a wall one can see,
+ * but not between two walls that touch each other by their corners.
+ */
+bool tiles_sees(const TileMap *map, float x0, float y0, float x1, float y1);
 
 /**
  * @brief Moves a body with its speed, first to the sides and then up or down. What it hits stops it, however fast it goes.

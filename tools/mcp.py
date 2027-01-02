@@ -32,7 +32,12 @@ HEARD_S = 10  # how much of what has been heard is sent, from the end
 SHORT_DRAWING, MOSTLY_DRAWS = 8, 0.44  # from how many lines, and how many of its orders, a function of an example is only a drawing
 SAME_PIECES, SAME_COLORS = 3, 4  # from which a game looks like an example. Of six games made by agents, one had 10 and 11, and the rest none
 ON_ITS_OWN = 15  # units that somebody has to move for it to be odd
+MOST_IN_ONE = 36000  # the most steps of an order, as in run/door.c
+TYPED = 50  # bytes of text that arrive in one picture
+LEAST_SIDE, MOST_SIDE = 360, 7680  # of a window, in pixels, as in run/engine.c
 WARM_UP, MOST_STEPS = 20, 600  # steps of run/door.c that are played before measuring, and the most that are measured
+BUILT = "cindie-built.json"  # from which code each program comes, in the folder where they are built
+OTHER_BUILDS = {"debug", "package", "linux", "mac", "android", "iphone", "simulator", "default", "release"}  # inside the folder where games are built
 PATIENCE_S = 45  # the most that a tool takes to answer while something is being built
 HOW = """C-Indie Engine is a small 2D game engine in C. A game is a folder with a main.c, which has a function that is called once per picture.
 
@@ -45,12 +50,12 @@ screen, as text and as a picture. The same steps always give the same result. Ea
 run/door.h: then change moves anything, and you do not have to play for ten minutes to test the end.
 5. What you change in assets (drawings, texts, sounds, maps) is seen with the game open: play on for a moment. Only the code needs build. \
 Maps are told to the game in Game.on_change.
-6. When something works, save_test turns what you have just played into a test, and run_tests plays all of them again: do it after each \
+6. measure says how long each picture takes, and play can change the language and the options: "language es", "setting calm 1". When something works, save_test turns what you have just played into a test, and run_tests plays all of them again: do it after each \
 change, and you will know at once if you have broken something.
 7. There is a skill for each part of the work, with what makes a game good and scripts that help: read_docs with make-game before starting \
 one, which begins by planning it with plan-game, and then genres, art-direction, pixel-art, animation, game-ui, writing, level-design, \
-random-levels, enemies, camera, tutorial-and-difficulty, game-feel, sound, online, physics, scenes-3d, economy, accessibility, playtest, clean-code or releasing \
-when you get there.
+random-levels, enemies, camera, controls, tutorial-and-difficulty, game-feel, visual-effects, sound, online, physics, scenes-3d, economy, saving, accessibility, playtest, performance, \
+clean-code, finish-game or releasing when you get there. To change a game that already works, change-game.
 8. When you want the opinion of a person, start with shown: true opens a window for them. Tell them what to look at.
 
 The screen is always 1280 x 720, with y downwards. A step is a sixtieth of a second."""
@@ -69,6 +74,8 @@ class Game:
             args += ["--live", str(assets)]  # what is changed in them is seen without building again
         self.shown, self.lines, self.there = shown, [], threading.Condition()
         self.done, self.size = [], size  # all that has been done since it was opened, for save_test
+        self.written, self.last, self.prepared = 0, None, False  # of done, what has been written down; in which play; and if something was put in its place
+        self.stride = 1  # steps between two looks of until
         self.way, self.odd = 0, set()  # to where the hero is being taken, and what has been said of how it moves
         self.told, self.faint = set(), set()  # what has already been said of its screens, and what was half transparent in the last one
         self.process = subprocess.Popen(
@@ -131,7 +138,8 @@ class Game:
 game = None
 job = None  # what is being built
 packing = None  # what is being packaged
-measured = {}  # of each game, what came out the last time that it was measured
+read_before = {}  # the mark of each file, by its name, its size and its date
+measured = {}  # of each program and size, what came out the last time that it was measured
 built = {}  # of each game, whether the last time it was built with debug
 
 
@@ -266,8 +274,14 @@ def package(folder, github=False, android=False, phone=False, iphone=False):
     if github:
         code, says = run([*order, "--github"], ENGINE, 60)
     else:
-        if not packing or packing.folder != folder:
+        asked = (folder, android, phone, iphone)
+        if packing and packing.asked != asked:
+            if not packing.over.is_set():
+                raise Wrong(f"something else is being packaged, {packing.asked[0].name} for {'Android' if packing.asked[1] or packing.asked[2] else 'iPhone' if packing.asked[3] else 'this system'}: call package for it until it ends, and then ask for this")
+            packing = None  # nobody came back for it: what it says is not of this
+        if not packing:
             packing = Job(folder, [order])
+            packing.asked = asked
         if not packing.over.wait(PATIENCE_S):
             return ["It is still being packaged, and that is fine. Call package again to go on waiting."]
         code, says, packing = packing.code, "\n".join(packing.lines), None
@@ -331,13 +345,18 @@ def plan_of(folder):
     plan = folder / "PLAN.md"
     if not plan.exists():  # it is a game without one, and that is up to them
         return ""
-    wrong, better, (done, asked) = check_plan.look(plan.read_text(encoding="utf-8", errors="replace"), check_plan.played_in(folder) or [], code_of(folder))
+    text, played = plan.read_text(encoding="utf-8", errors="replace"), check_plan.played_in(folder) or []
+    wrong, better, (done, asked) = check_plan.look(text, played, changed_since(folder))
     if wrong:
         return f"\n\nPLAN.md is part of this game, and is not ready: {len(wrong)} things. The first one: {wrong[0]}. Do it before writing more code: read_docs with plan-game says how."
-    wrong_colors = planned_colors(folder, plan.read_text(encoding="utf-8", errors="replace"))
-    left = check_plan.not_seen(plan.read_text(encoding="utf-8", errors="replace"))
+    wrong_colors = planned_colors(folder, text)
+    left = check_plan.not_seen(text)
+    old = check_plan.of_before(text, played, changed_since(folder))
     common = [b for b in better if "first idea" in b] if not done else []  # once it is being played, it is too late to say it
-    return wrong_colors + (f"\n\nAbout PLAN.md: {common[0]}" if common else "") + f"\n\nOf PLAN.md, {done} of {asked} things have been seen by playing." + (f" The next one: {left[0]}" if left else "")
+    common_says = f"\n\nAbout PLAN.md: {common[0]}" if common else ""
+    done_says = f"\n\nOf PLAN.md, {done} of {asked} things have been seen by playing."
+    again = f" But {len(old)} of them only in the game of before, with {old[0][1]}: play them again, and write the new number. The first one: {old[0][0]}" if old else ""
+    return wrong_colors + common_says + done_says + again + (f" The next one: {left[0]}" if left else "")
 
 
 def repeated_in(folder):
@@ -363,12 +382,13 @@ def build(folder, debug=False):
         if not (out / "build.ninja").exists():
             orders.insert(0, ["cmake", "-S", ".", "-B", str(out), "-G", "Ninja", f"-DCMAKE_BUILD_TYPE={'Debug' if debug else 'Release'}"])
         job = Job(folder, orders)
-        job.name = out
+        job.name, job.source = out, program_of(folder)
     if not job.over.wait(PATIENCE_S):
         return [f"It is still being built, and that is fine: {job.far()}. Call build again to go on waiting."]
-    code, lines, job = job.code, job.lines, None
+    code, lines, source, job = job.code, job.lines, job.source, None
     if not code:
         built[folder] = debug
+        write_built(folder, debug, source)
     told = [i for i, l in enumerate(lines) if re.search(r"\b(error|warning|undefined reference)\b", l) and "header save" not in l]
     kept = sorted({k for i in told for k in range(i, min(i + 3, len(lines)))})
     says = "\n".join(lines[k] for k in kept)[:8000]
@@ -387,17 +407,20 @@ def start(folder, shown=False, debug=None, size="1280x720", which=None):
         raise Wrong(f"it is still being built: {job.far()}. Call build until it ends")
     if not re.fullmatch(r"\d{3,4}x\d{3,4}", size):
         raise Wrong("size is like 1280x720")
-    end = ".exe" if os.name == "nt" else ""
-    found = [p for p in build_folder(folder, debug).glob(f"**/*{end}") if (p.parent / "assets/data.pak").exists() and p.is_file() and os.access(p, os.X_OK) and p.suffix == end]
-    found = [p for p in found if which in (None, p.stem)]
+    asked_size, size = size, "x".join(str(min(max(int(n), LEAST_SIDE), MOST_SIDE)) for n in size.split("x"))
+    found = [p for p in programs_in(folder, debug) if which in (None, p.stem)]
     if not found:
         raise Wrong("it is not built yet: use build" if not which else f"there is no program called {which}: use build")
     if game and game.process.poll() is None:
         game.close()
     program = max(found, key=lambda p: p.stat().st_mtime)
     game = Game(program, shown, size, (folder / "examples" / program.stem if folder == ENGINE else folder) / "assets")
-    game.folder, game.program, game.code = folder, program, code_of(folder)
+    game.folder, game.program, game.code = folder, program, built_from(folder, debug, program)
     out = seen(True)
+    if folder != ENGINE and game.code != program_of(folder):
+        out.insert(1, "Look: this is not the code of now, but " + ("the one that was there when it was built" if game.code else "a program that was built from something else, and nobody knows what") + ". What is seen here does not say anything of your last changes: build, and start it again.")
+    if size != asked_size:
+        out.insert(1, f"It is open at {size}: a window has from {LEAST_SIDE} to {MOST_SIDE} pixels on each side.")
     if '"buttons"' not in out[0]:  # nearly always because they come in little by little
         out.insert(1, 'Nothing can be pressed yet: this is the very first moment. If there should be buttons, let them come in: play with "wait 1".')
     return out
@@ -409,10 +432,14 @@ WAYS = {"right": "1=0", "left": "-1=0", "up": "0=-1", "down": "0=1", "nothing": 
 def order_of(one):
     """What the door understands, from what an agent writes."""
     word, _, rest = one.partition(" ")
-    if word == "wait":
-        return f"step {max(1, round(float(rest) * 60))}"
-    if word == "step":
-        return f"step {max(1, int(rest or 1))}"
+    if word in ("wait", "step"):
+        try:
+            steps = max(1, round(float(rest) * 60) if word == "wait" else int(rest or 1))
+        except (ValueError, OverflowError):
+            raise Wrong(f'"{one}" is not a time: write "wait 1.5", in seconds, or "step 3"')
+        if steps > MOST_IN_ONE:
+            raise Wrong(f'"{one}" is more than what is played at once, which is {MOST_IN_ONE // 3600} minutes: say it in several')
+        return f"step {steps}"
     if word in ("press", "do") and rest:
         return one
     if word == "use" and rest in ("keyboard", "xbox", "playstation", "nintendo", "gamepad", "fingers"):
@@ -422,7 +449,7 @@ def order_of(one):
     if word == "setting" and (two := re.fullmatch(r"(\w+) (\d+)", rest)):
         return f"act setting={two[1]}={two[2]}"
     if word == "type" and rest:
-        return f"act type={rest[:58]}"
+        return f"act type={rest}"
     if one == "let go":
         return "act let_go"
     if one.startswith("let go "):
@@ -449,24 +476,42 @@ def until(what):
     name, how, value, seconds = asked[1], asked[2], asked[3], int(asked[4] or 20)
     value = float({"true": 1, "false": 0}.get(value, value))
     good = {"<": float.__lt__, ">": float.__gt__, "<=": float.__le__, ">=": float.__ge__, "=": float.__eq__, "==": float.__eq__, "!=": float.__ne__}[how]
-    notes = []
-    for _ in range(seconds * 15):
+    notes, left = [], seconds * 60
+    end = time.monotonic() + seconds
+    while True:
         now = the_game().order("look")
         notes += now["notes"]
         if name not in now["values"]:
+            left_at(seconds * 60 - left)
             raise Wrong(f"the game does not show {name}. It shows: {', '.join(now['values']) or 'nothing'}")
-        if good(float(now["values"][name] or 0), value):
+        if now["values"][name] is not None and good(float(now["values"][name]), value):
             return notes
+        if left <= 0 or game.shown and time.monotonic() >= end:
+            left_at(seconds * 60 - left)
+            raise Wrong(f"{seconds} seconds have gone by, and {name} is {now['values'][name]}")
         if game.shown:
-            time.sleep(1 / 15)
+            time.sleep(1 / 60)
         else:
-            notes += game.order("step 4")["notes"]
-    raise Wrong(f"{seconds} seconds have gone by, and {name} is {now['values'][name]}")
+            go = min(game.stride, left)
+            notes += game.order(f"step {go}")["notes"]
+            left -= go
+
+
+def left_at(steps):
+    """Something has been given up half way, and the game has gone on meanwhile: it is written down as it was, so that it can be played again."""
+    if steps and not game.shown:
+        game.done.append(f"step {steps}")
 
 
 def tapped(one):
-    """A short press is two things: pressing and letting go."""
+    """What is more than one thing for the game: a short press is pressing and letting go, and a long text arrives in several pictures."""
     word, _, which = one.partition(" ")
+    if word == "type" and len(which.encode()) > TYPED:  # the game reads some letters in each picture
+        parts = [""]
+        for letter in which:
+            parts.append("") if len((parts[-1] + letter).encode()) > TYPED else None
+            parts[-1] += letter
+        return [f"type {part}" for part in parts]
     return [one] if word != "tap" else [f"control {which}", f"let go {which}"] if which else ["ok", "let go ok"]
 
 
@@ -527,8 +572,8 @@ def play(do=(), see=True, film=0):
     do = [do] if isinstance(do, str) else do
     notes, on_the_way = do_all(do, max(0, min(int(film), 8)))
     now = seen(see, notes)
-    number = written_down(do)
-    return now[:1] + on_the_way + now[1:] + ([f"This is play {number}. If it shows something of Done when, mark it in PLAN.md with that number."] if number else [])
+    number = written_down()
+    return now[:1] + on_the_way + now[1:] + ([f"This is play {number}. If it shows something of Done when, mark it in PLAN.md with that number and what was seen, such as {number}: lives = 0. What is written like this is looked for in it; the rest is your word."] if number else [])
 
 
 def change(values=None, see=True, **bare):
@@ -545,24 +590,105 @@ def change(values=None, see=True, **bare):
     return seen(see, notes)
 
 
+def programs_in(folder, debug):
+    """The games that have been built in one way. Inside the folder of a release there can also be the one for a debugger, and what is packaged."""
+    out, end = build_folder(folder, debug), ".exe" if os.name == "nt" else ""
+    found = [p for p in out.glob(f"**/*{end}") if p.suffix == end and p.is_file() and os.access(p, os.X_OK) and (p.parent / "assets/data.pak").exists()]
+    return [p for p in found if p.relative_to(out).parts[0] not in OTHER_BUILDS]
+
+
+def write_built(folder, debug, code):
+    """Writes down from which code each program comes, next to them. If it has changed while it was being built, nobody knows."""
+    if folder != ENGINE:
+        known = code if code == program_of(folder) else None
+        says = {p.name: {"size": p.stat().st_size, "when": p.stat().st_mtime_ns, "code": known} for p in programs_in(folder, debug)}
+        (build_folder(folder, debug) / BUILT).write_text(json.dumps(says), encoding="utf-8")
+
+
+def built_from(folder, debug, program):
+    """The mark of the code that a program was built from, or None if it is not known: it may have been built from outside, and then it is asked to Ninja
+    whether there would be anything to build."""
+    if folder == ENGINE:
+        return None
+    try:
+        said = json.loads((build_folder(folder, debug) / BUILT).read_text(encoding="utf-8")).get(program.name, {})
+    except (OSError, ValueError):
+        said = {}
+    if (said.get("size"), said.get("when")) == (program.stat().st_size, program.stat().st_mtime_ns):
+        return said["code"]
+    try:
+        code, says = run(["cmake", "--build", str(build_folder(folder, debug)), "--", "-n"], folder, 20)
+    except (Wrong, OSError, subprocess.SubprocessError):
+        return None
+    return program_of(folder) if not code and "no work to do" in says else None
+
+
+def marks_of_files(files, folder):
+    """A short mark of some files: their names and what is in them. Each one is only read again if its size or its date is another one."""
+    made = hashlib.sha1()
+    for file in files:
+        stat = file.stat()
+        key = (str(file), stat.st_size, stat.st_mtime_ns)
+        if key not in read_before:
+            read_before[key] = hashlib.sha1(file.read_bytes()).hexdigest()
+        made.update(f"{file.relative_to(folder).as_posix()} {read_before[key]}\n".encode())
+    return made.hexdigest()[:10]
+
+
+def program_of(folder):
+    """A short mark of what a program is made from: its code, and how it is built. It changes when they change."""
+    return marks_of_files([*repeats.files_of(folder), *([folder / "CMakeLists.txt"] if (folder / "CMakeLists.txt").exists() else [])], folder)
+
+
+def assets_of(folder):
+    """A short mark of each part of its files: maps, art, sfx... They are read by the game while it is open, so they are looked at in each play."""
+    parts = {}
+    for file in sorted(p for p in (folder / "assets").rglob("*") if p.is_file()):
+        where = file.relative_to(folder / "assets").parts
+        parts.setdefault(where[0] if len(where) > 1 else "assets", []).append(file)
+    return {name: marks_of_files(files, folder) for name, files in parts.items()}
+
+
+def changed_since(folder):
+    """A function that says what has changed since something was played, or None if nothing has."""
+    program, assets, before = program_of(folder), assets_of(folder), code_of(folder)
+
+    def changed(one):
+        if "assets" not in one:  # of a version of this server that only knew about the code and the texts
+            return None if one["code"] == before else "other code"
+        if not one["code"]:
+            return "a program that nobody knows what it was built from"
+        other = sorted(name for name in {*assets, *one["assets"]} if assets.get(name) != one["assets"].get(name))
+        return "other code" if one["code"] != program else f"other files in {', '.join(other)}" if other else None
+
+    return changed
+
+
 def code_of(folder):
-    """A short mark of the code and the texts of a game: it changes when they change."""
+    """The mark that was written down before there were two of them, for what was played then: the code and the texts."""
     made = hashlib.sha1()
     for file in [*repeats.files_of(folder), *sorted((folder / "assets/lang").glob("*.txt"))]:
         made.update(file.read_bytes().replace(b"\r", b""))
     return made.hexdigest()[:10]
 
 
-def written_down(do):
-    """Writes down what has been played, and gives its number: it is what PLAN.md has to show to say that something has been seen."""
+def written_down():
+    """Writes down what has been played, and gives its number: it is what PLAN.md has to show to say that something has been seen.
+
+    Each line has what was done since the one before, also what was changed with change, and says which one that was: following them back to the start, the
+    same can be played again. It also says how one got there: played, or prepared, if something was put where it is instead of playing up to it."""
     if game.folder == ENGINE:
         return None
+    do = game.done[game.written :]
+    game.prepared = game.prepared or any(isinstance(one, dict) or one.startswith("do ") for one in do)
+    how = "by a person" if game.shown else "prepared" if game.prepared else "played"
     file = game.folder / check_plan.PLAYED
     number = f"r{len(check_plan.played_in(game.folder) or []) + 1}"
     now = what_is_left()
     file.parent.mkdir(exist_ok=True)
     with file.open("a", encoding="utf-8", newline="\n") as out:
-        out.write(json.dumps({"play": number, "code": game.code, "do": list(do), **now}, ensure_ascii=False) + "\n")
+        out.write(json.dumps({"play": number, "after": game.last, "how": how, "code": game.code, "assets": assets_of(game.folder), "size": game.size, "do": do, **now}, ensure_ascii=False) + "\n")
+    game.written, game.last = len(game.done), number
     return number
 
 
@@ -579,7 +705,7 @@ def save_test(name):
         raise Wrong("a test is played without a window: start it without shown")
     file = game.folder / "tests" / f"{name}.json"
     file.parent.mkdir(exist_ok=True)
-    test = {"size": game.size, "program": game.program.stem, "do": game.done, "then": what_is_left()}
+    test = {"size": game.size, "program": game.program.stem, "until_each": game.stride, "do": game.done, "then": what_is_left()}
     file.write_text(json.dumps(test, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return [f"Saved in {file}: {len(game.done)} things done, and what there is at the end. run_tests plays it again."]
 
@@ -611,6 +737,7 @@ def run_tests(folder):
         test = json.loads(file.read_text(encoding="utf-8"))
         try:
             start(folder, size=test["size"], which=test["program"])
+            game.stride = test.get("until_each", 4)  # those of before looked only at one of each four steps, and ended up to three later
             wrong = differences(test)
         except Wrong as e:
             wrong = [str(e)]
@@ -656,12 +783,13 @@ def measure(seconds=2):
     steps = max(1, min(round(float(seconds) * 60), MOST_STEPS))
     now = game.order(f"measure {steps}", 300)
     game.done.append(f"step {steps + WARM_UP}")
-    thinks, draws, worst = now["thinks_ms"], now["draws_ms"], now["thinks_ms_at_worst"] + now["draws_ms_at_worst"]
-    says = f"Each picture takes {thinks + draws:.2f} ms here: {thinks:.2f} to think, which is the code of the game and what it asks to be drawn, and {draws:.2f} to be drawn, with {now['vertices']} vertices at {game.size}. The worst ones, {worst:.2f}."
+    thinks, draws, both, worst = now["thinks_ms"], now["draws_ms"], now["both_ms"], now["both_ms_at_worst"]
+    says = f"Each picture takes {both:.2f} ms here, usually: {thinks:.2f} to think, which is the code of the game and what it asks to be drawn, and {draws:.2f} to be drawn, with {now['vertices']} vertices at {game.size}. The slowest of each hundred, {worst:.2f}."
     says += " For 60 pictures a second there are 16.7 ms, also on a computer slower than this one."
-    before, measured[game.folder] = measured.get(game.folder), (thinks, draws)
+    which = (game.program, game.size)  # another example, size or way of building it is not to be compared
+    before, measured[which] = measured.get(which), (thinks, draws)
     if before:
-        says += f" The last time that this game was measured, {before[0]:.2f} and {before[1]:.2f}: it is only good to compare if it was the same moment."
+        says += f" The last time that it was measured at this size, {before[0]:.2f} and {before[1]:.2f}: it is only good to compare if it was the same moment."
     return [says]
 
 
@@ -695,11 +823,11 @@ def without_its_look(name, code):
 
 def read_docs(about="guide"):
     about = re.sub(r"^(the )?(skill|header|page)s? +|\.h$", "", about.strip())
-    pages = {"guide": "docs/guide.md", "rules": "AGENTS.md", "readme": "README.md", "blank": "examples/blank/main.c", "example": "examples/hello/main.c", "ghost": "examples/ghost/main.c", "platforms": "examples/caves/main.c", "neon": "examples/neon/main.c", "cards": "examples/cards/main.c", "tag": "examples/tag/main.c", "menus": "examples/menus/main.c", "floe": "examples/floe/main.c", "museum": "examples/museum/main.c", "moving": "examples/moving/main.c", "bay": "examples/bay/main.c", "siesta": "examples/siesta/main.c", "styles": "examples/styles/src/corner.c", "interface": "examples/interface/main.c"}
+    pages = {"guide": "docs/guide.md", "rules": "AGENTS.md", "readme": "README.md", "blank": "examples/blank/main.c", "example": "examples/hello/main.c", "ghost": "examples/ghost/main.c", "platforms": "examples/caves/main.c", "neon": "examples/neon/main.c", "cards": "examples/cards/main.c", "tag": "examples/tag/main.c", "menus": "examples/menus/main.c", "floe": "examples/floe/main.c", "museum": "examples/museum/main.c", "moving": "examples/moving/main.c", "bay": "examples/bay/main.c", "siesta": "examples/siesta/main.c", "styles": "examples/styles/src/corner.c", "sparks": "examples/sparks/src/recipes.c", "interface": "examples/interface/main.c"}
     pages |= {p.parent.name: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "examples").glob("*/main.c")) if p.parent.name not in pages}
     skills = {p.parent.name: p.relative_to(ENGINE).as_posix() for p in sorted((ENGINE / "skills").glob("*/SKILL.md"))}
     bare, whole_one = re.sub(r" +whole$", "", about), about.endswith(" whole")
-    if pages.get(bare, "").startswith("examples/") and bare not in ("blank", "example", "hello", "styles", "effects"):
+    if pages.get(bare, "").startswith("examples/") and bare not in ("blank", "example", "hello", "styles", "effects", "sparks"):
         code = (ENGINE / pages[bare]).read_text(encoding="utf-8")
         return [code if whole_one else without_its_look(bare, code)]
     if about == "input":  # it is in two places: what has been pressed, and where one wants to go
@@ -739,13 +867,13 @@ TOOLS = {
     "start": (start, "Opens a game that is built, and answers with what is seen. Without a window, time only goes by with play. With shown, a window opens for a person and time goes by on its own.", {"folder": FOLDER, "shown": YES_NO, "debug": YES_NO, "size": {**TEXT, "description": "1280x720 if it is not said"}, "which": {**TEXT, "description": "Its name, if the folder makes several programs"}}, ["folder"]),
     "play": (play, 'Does things, one after the other, and answers with what is seen after them: the buttons, the texts, the values that the game shows, the picture, and what is wrong in it: texts that are cut, one over another, or that cannot be read. Each one is a text: "wait 1.5" (seconds), "step 1" (a sixtieth of a second), "press Play" (a button, by what it says or by its id), "click 640 360", "move 640 360" (the mouse), "grab 640 360" (presses the mouse there and holds it until "let go", to carry things with move), "tap" (presses ok and lets go, for one blow or one jump), "ok" (goes on held until "let go": for a high jump), "tap run" and "control run" (the same with one of the "controls" of the game; the second one is held until "let go run"), "back", "pause", "left", "right", "up", "down" (one step, for menus), "hold right" or "hold 1 0" (the stick or the arrows, for moving somebody, until "hold nothing"; time goes by with the wait or the step that comes after), "use playstation" (draws the buttons as if that were in the hands: keyboard, xbox, playstation, nintendo, gamepad or fingers), "type Ana" (in the field that is selected; "erase" takes a letter back), "do next_level" (an action of the game), "language es" (one of those of assets/lang), "setting calm 1" (one of the options: calm, press_once, mono, music and fx, from 0 to 10, or one of the game), and "until hero.x > 500 20" (goes on until a value is like that, 20 seconds at most). To see how something moves, film gives some pictures of the way there, in order; the last one is always how it is now.', {"do": {"type": "array", "items": TEXT}, "see": SEE, "film": {"type": "integer", "minimum": 0, "maximum": 8}}, ["do"]),
     "change": (change, "Changes values that the game shows with door_number(), door_whole() or door_flag(): put anybody anywhere, give lives, open doors. play and start say which ones there are.", {"values": {"type": "object", "additionalProperties": {"type": ["number", "boolean"]}}, "see": SEE}, ["values"]),
-    "listen": (listen, "What has been heard since the last time, up to two minutes: how high its peaks are, when things start, to a tenth of a second, and the sound of the last 10 seconds. Only without a window.", {}, []),
+    "listen": (listen, "What has been heard since the last time, or the last two minutes of it: how high its peaks are, when things start, to a tenth of a second, and the sound of the last 10 seconds. Only without a window.", {}, []),
     "measure": (measure, "How many milliseconds each picture takes from now on, apart: thinking, which is the code of the game, and drawing. Go first to the worst moment, with the most enemies and sparks. Time goes by while it is measured. The last result of the same game is said too, to compare before and after a change. Only without a window.", {"seconds": {"type": "number", "description": "2 if it is not said; 10 at most"}}, []),
     "save_test": (save_test, "Turns all that has been done since start into a test, with the texts, the buttons and the values that there are now. It goes in the folder tests of the game.", {"name": TEXT}, ["name"]),
     "run_tests": (run_tests, "Plays all the tests of a game again, and says what is not as it was. Do it after each change.", {"folder": FOLDER}, ["folder"]),
     "stop": (stop, "Closes the game.", {}, []),
     "package": (package, "Leaves a game ready to be given to anybody, in its folder dist: a .zip on Windows, a .tar.gz on Linux or an .app in a .zip on a Mac, with only what is needed to play and the notices of its licences. Then it opens it in a clean folder, to see that it works. It takes a few minutes. With android, it leaves an .apk instead, and with phone, it also installs it and opens it in the one that is plugged in; both need Android Studio. With iphone, only on a Mac, it leaves an .ipa that has to be signed by whoever has an account of Apple. With github, it builds nothing: it writes the instructions for GitHub to build it for the three systems each time that a version is tagged. Giving it to anybody, or uploading it, is for whoever you work with to decide.", {"folder": FOLDER, "github": {**YES_NO, "description": "Only the instructions for GitHub"}, "android": YES_NO, "phone": YES_NO, "iphone": YES_NO}, ["folder"]),
-    "read_docs": (read_docs, "The documentation: guide, rules, readme, example (the smallest game), how a whole game works, to learn from it (ghost, platforms, neon, cards, interface, menus, tag, floe, museum, moving, bay, siesta, styles), a skill (make-game, plan-game, genres, art-direction, pixel-art, animation, game-ui, writing, level-design, random-levels, enemies, camera, tutorial-and-difficulty, game-feel, sound, online, physics, scenes-3d, economy, accessibility, playtest, clean-code, releasing), a page of a skill (genres/hordes, art-direction/cut-paper), the name of a header, such as gfx, images, audio, ui or door, the name of a function or a type, such as draw_rect or ImageStyle, or any word to look for it.", {"about": TEXT}, []),
+    "read_docs": (read_docs, "The documentation: guide, rules, readme, example (the smallest game), how a whole game works, to learn from it (ghost, platforms, neon, cards, interface, menus, tag, floe, museum, moving, bay, siesta, styles, sparks), a skill (make-game, plan-game, genres, art-direction, pixel-art, animation, game-ui, writing, level-design, random-levels, enemies, camera, controls, tutorial-and-difficulty, game-feel, visual-effects, sound, online, physics, scenes-3d, economy, saving, accessibility, playtest, performance, clean-code, change-game, finish-game, releasing), a page of a skill (genres/hordes, art-direction/cut-paper), the name of a header, such as gfx, images, audio, ui or door, the name of a function or a type, such as draw_rect or ImageStyle, or any word to look for it.", {"about": TEXT}, []),
 }  # fmt: skip
 ONLY_READS = {"listen", "read_docs"}
 

@@ -39,6 +39,7 @@ Then ask for a game: *"Make a game in ../moon where a ghost jumps between planet
 | `play` | presses, moves, waits, goes on until something happens, and says what is on the screen |
 | `change` | puts anybody anywhere: changes any value that the game shows |
 | `listen` | says what has been heard, and gives the sound |
+| `measure` | says how many milliseconds each picture takes at this moment, apart: thinking and drawing |
 | `save_test` | turns what has just been played into a test |
 | `package` | leaves the game ready to be given to anybody, and opens it in a clean folder to see that it works. Uploading it is not its business |
 | `run_tests` | plays all the tests again, and says what is not as it was |
@@ -52,13 +53,20 @@ Then ask for a game: *"Make a game in ../moon where a ghost jumps between planet
 
 **It cannot say that it works without having played it.** Each `play` has a number, kept in `tests/played.jsonl` with what was done and what was seen. In `PLAN.md`, what is marked as done needs one of those numbers, and it is looked for. What cannot be seen from there, such as whether it is fun, has its own mark.
 
+What that proves, and what it does not:
+
+- Each line has all that was done since the one before, also with `change`, and which one that was. Following them, the same can be played again. It says if one got there by playing, or if something was put in its place (`prepared`).
+- It is of the program that was really open: if the code has changed and has not been built, it is said. If it was built by somebody else and there is no way to know from which code, that is said too. When the code or a file of `assets` changes, what was seen before is of the game of before, and `build` says what has to be played again.
+- A number does not prove a sentence. Only what is written as a value, such as `r17: lives = 0`, is compared with what there was. The rest is the word of whoever wrote it, and a person has to look.
+- With a window, somebody is playing with their hands: it is written down as `by a person`, and it cannot be played again.
+
 **It learns from the examples without copying them.** `read_docs` gives how each one works without its colours and its drawings, and `build` says if the game still looks like one of them, if its colours are not those of its plan, or if the same code is written twice.
 
 **What it draws is seen at once.** A game that is opened with `start` reads its files from its folder of assets: after changing a drawing, a text, a sound or a map, it is enough with going on playing. Only the code needs `build`.
 
 **Its mistakes come with the answer.** If it calls something that does not exist, `build` says what the engine has instead, how it is called and in which header. So nothing has to be known by heart, and small models get there too.
 
-**Time stands still while it thinks.** A game without a window only goes on when it is told to, always in the same steps and with the same chance, so what has been played once can be played again exactly.
+**Time stands still while it thinks.** A game without a window only goes on when it is told to, always in the same steps, with the same chance, the same clock for the saved games and the same music, so what has been played once can be played again exactly in the same computer. `until` looks at each step, and if it gives up, what has gone by is written down too.
 
 ```json
 { "do": ["press Play", "hold 1 0", "until hero.x > 900 10", "hold 0 0", "ok", "wait 0.5"], "film": 4 }
@@ -83,6 +91,8 @@ Tools say what can be done. Skills say how to do it well. They are texts that an
 | [`camera`](../skills/camera/SKILL.md) | that what is needed is seen, and nobody gets dizzy | |
 | [`tutorial-and-difficulty`](../skills/tutorial-and-difficulty/SKILL.md) | the first minute, hints, how hard it is, what is forgiven in secret, and help | |
 | [`game-feel`](../skills/game-feel/SKILL.md) | making it nice to touch | |
+| [`controls`](../skills/controls/SKILL.md) | what each key and each button does in each kind of game, fingers, several people, and phones as gamepads | |
+| [`visual-effects`](../skills/visual-effects/SKILL.md) | blows, smoke, fire, magic and danger that is seen coming, without hiding the game | |
 | [`writing`](../skills/writing/SKILL.md) | names, dialogues, errors, and translating them | `check_texts.py` says what is missing in each language |
 | [`accessibility`](../skills/accessibility/SKILL.md) | that more people can play | `flashes.py` counts the flashes, and `colors.py` says if the colours can be told apart |
 | [`sound`](../skills/sound/SKILL.md) | effects and music | `effects.py` makes effects of an old console |
@@ -90,8 +100,12 @@ Tools say what can be done. Skills say how to do it well. They are texts that an
 | [`physics`](../skills/physics/SKILL.md) | what falls, piles up, rolls or breaks on its own, and what to do when it goes wrong | |
 | [`scenes-3d`](../skills/scenes-3d/SKILL.md) | games in 3D, or with a piece in 3D: the camera, the light, and that it does not look like a test | |
 | [`economy`](../skills/economy/SKILL.md) | money, shops, prices, recipes, and what is risked | `economy.py` says in which run each thing is bought, and if money can be made from nothing |
+| [`saving`](../skills/saving/SKILL.md) | what is kept, when, and what happens to the saved games when the game changes | |
 | [`playtest`](../skills/playtest/SKILL.md) | finding what is wrong, and tests | `bot.py` plays on its own |
 | [`clean-code`](../skills/clean-code/SKILL.md) | keeping it easy to change: nothing written twice | `repeats.py` says where the same code is written again, also with other names |
+| [`performance`](../skills/performance/SKILL.md) | finding why it is slow, by measuring | |
+| [`change-game`](../skills/change-game/SKILL.md) | changing a game that already works, without breaking the rest | `before_after.py` says what has changed between two versions, with pictures |
+| [`finish-game`](../skills/finish-game/SKILL.md) | getting to the end: what to cut, and what proves that it is done | `last_look.py` does the last look: other screens, languages, each button, and somebody who presses anything |
 | [`releasing`](../skills/releasing/SKILL.md) | the page, the trailer, the dates, and how much could be sold. Publishing is for you | |
 
 A new game has an `AGENTS.md` that says where they are, so any agent that opens its folder finds them.

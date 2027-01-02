@@ -214,7 +214,8 @@ void ui_end(void) {
 /** @brief Notes what the last button says: for whoever cannot see it. */
 void ui_name(int id, const char *text) {
     if (item_count && items[item_count - 1].id == id) {
-        SDL_strlcpy(items[item_count - 1].says, text, sizeof items[0].says);
+        UiButton *last = &items[item_count - 1];
+        last->cut = SDL_utf8strlcpy(last->says, text, sizeof last->says) < strlen(text);
     }
 }
 

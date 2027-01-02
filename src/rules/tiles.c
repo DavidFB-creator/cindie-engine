@@ -51,6 +51,22 @@ bool tiles_read(TileMap *map, const char *text, float size) {
     return true;
 }
 
+/** @brief Another map that is the same. */
+bool tiles_copy(TileMap *to, const TileMap *from) {
+    size_t size = (size_t)from->width * (size_t)from->height;
+    char *cells = from->cells ? malloc(size) : NULL;
+    if (!cells) {
+        return false;
+    }
+    memcpy(cells, from->cells, size);
+    free(to->cells);
+    to->cells = cells;
+    to->width = from->width;
+    to->height = from->height;
+    to->size = from->size;
+    return true;
+}
+
 /** @brief Gives its memory back. */
 void tiles_free(TileMap *map) {
     free(map->cells);
@@ -103,8 +119,10 @@ bool tiles_touch(const TileMap *map, const TileBody *body, char letter, int *col
     for (int j = tiles_index(map, body->y + SKIN); j <= last_row; j++) {
         for (int i = tiles_index(map, body->x + SKIN); i <= last_column; i++) {
             if (inside_map(map, i, j) && tiles_at(map, i, j) == letter) {
-                if (column && row) {
+                if (column) {
                     *column = i;
+                }
+                if (row) {
                     *row = j;
                 }
                 return true;
@@ -220,27 +238,76 @@ void tiles_move(const TileMap *map, TileBody *body, float dt) {
     move_down(map, body, body->speed_y * dt);
 }
 
-/** @brief Is there nothing solid between two places? It goes from tile to tile along the line, without missing any. */
+/**
+ * @brief Cuts a line to the part of it that is between two places, along one way.
+ * @param from where the line starts
+ * @param far how far it goes
+ * @param low the first place
+ * @param high the last one
+ * @param begins output: from how much of the line it is between them; it is only made bigger
+ * @param ends output: until how much; it is only made smaller
+ */
+static void cut_line(float from, float far, float low, float high, float *begins, float *ends) {
+    if (far == 0) {
+        *ends = from < low || from > high ? -1 : *ends;
+        return;
+    }
+    float a = (low - from) / far, b = (high - from) / far;
+    *begins = fmaxf(*begins, fminf(a, b));
+    *ends = fminf(*ends, fmaxf(a, b));
+}
+
+/** @brief A number between two. */
+static int kept_in(int value, int low, int high) {
+    return value < low ? low : value > high ? high : value;
+}
+
+/**
+ * @brief Can a place be seen from another one?
+ *
+ * Only the part of the line that is inside of the map is walked, tile by tile. It is always walked in the same order, whoever looks at whom, so that
+ * if one sees the other, the other sees the first one. Right through a corner one can see, unless both of the tiles beside it are walls.
+ */
 bool tiles_sees(const TileMap *map, float x0, float y0, float x1, float y1) {
-    int column = tiles_index(map, x0), row = tiles_index(map, y0), last_column = tiles_index(map, x1),
-        last_row = tiles_index(map, y1);
-    float far_x = fabsf(x1 - x0), far_y = fabsf(y1 - y0);
-    int way_x = x1 > x0 ? 1 : -1, way_y = y1 > y0 ? 1 : -1;
-    // how much of the line is left until the next column and the next row
-    float next_x = far_x > 0 ? ((float)(column + (way_x > 0)) * map->size - x0) * (float)way_x / far_x : 2;
-    float next_y = far_y > 0 ? ((float)(row + (way_y > 0)) * map->size - y0) * (float)way_y / far_y : 2;
-    int most = abs(last_column - column) + abs(last_row - row);
-    for (int i = 0; i <= most && i < 2 * MAX_TILES; i++) {
-        if (tiles_kind(map, column, row) == TILE_SOLID) {
-            return false;
+    if (x1 < x0 || (x1 == x0 && y1 < y0)) {
+        float x = x0, y = y0;
+        x0 = x1;
+        y0 = y1;
+        x1 = x;
+        y1 = y;
+    }
+    float far_x = x1 - x0, far_y = y1 - y0, begins = 0, ends = 1;
+    cut_line(x0, far_x, 0, (float)map->width * map->size, &begins, &ends);
+    cut_line(y0, far_y, 0, (float)map->height * map->size, &begins, &ends);
+    if (!(begins <= ends) || !map->cells) {
+        return true; // it does not go through the map
+    }
+    int way_y = far_y < 0 ? -1 : 1;
+    int column = kept_in(tiles_index(map, x0 + far_x * begins), 0, map->width - 1),
+        row = kept_in(tiles_index(map, y0 + far_y * begins), 0, map->height - 1),
+        last_column = kept_in(tiles_index(map, x0 + far_x * ends), 0, map->width - 1),
+        last_row = kept_in(tiles_index(map, y0 + far_y * ends), 0, map->height - 1);
+    const float same = .001f * map->size; // nearer than this to a corner is right through it
+    while (tiles_kind(map, column, row) != TILE_SOLID) {
+        if (column == last_column && row == last_row) {
+            return true;
         }
-        if (next_x < next_y) {
-            column += way_x;
-            next_x += map->size / far_x;
+        // where the line gets to the next column and to the next row, in units from where it starts, along each way
+        float to_x = (float)(column + 1) * map->size - x0,
+              to_y = ((float)(row + (way_y > 0)) * map->size - y0) * (float)way_y,
+              ahead = to_x * fabsf(far_y) - to_y * far_x; // less than 0: first the column
+        bool corner = fabsf(ahead) <= same * fmaxf(far_x, fabsf(far_y));
+        if (corner && column != last_column && row != last_row) {
+            if (tiles_kind(map, column + 1, row) == TILE_SOLID && tiles_kind(map, column, row + way_y) == TILE_SOLID) {
+                return false;
+            }
+            column++;
+            row += way_y;
+        } else if (row == last_row || (column != last_column && ahead < 0)) {
+            column++;
         } else {
             row += way_y;
-            next_y += far_y > 0 ? map->size / far_y : 2;
         }
     }
-    return true;
+    return false;
 }

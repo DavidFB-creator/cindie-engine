@@ -1,6 +1,6 @@
 ---
 name: saving
-description: Saved games that are never lost - what to keep, when, how many, and what happens to old ones when the game changes. Use it when a game lasts over fifteen minutes, unlocks anything, or has to change after people have saved. Not for keeping options (the engine does).
+description: Saved games that are never lost - what to keep, when, and what happens to old ones when the game changes. Use it when a game lasts over fifteen minutes or unlocks anything. Not for options (the engine keeps them).
 license: MIT
 ---
 

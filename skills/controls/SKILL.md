@@ -1,6 +1,6 @@
 ---
 name: controls
-description: Which key and which button does what, for each kind of game, and how they feel - sticks, aiming, touch, several people, phones as gamepads. Use it before the first thing moves, or when a game is awkward to play. Not for how high it jumps (game-feel).
+description: Which key and button does what in each kind of game, sticks, aiming, touch, several people, phones as gamepads. Use it before the first thing moves, or when a game is awkward to play. Not for how high it jumps (game-feel).
 license: MIT
 ---
 
@@ -61,7 +61,7 @@ if (to.x * aim.x + to.y * aim.y > 0 && miss < foe->radius * (foe == taken ? 2 : 
 
 ## With a finger
 
-`input_move()` and `input.ok` already work: see `references/screens.md` of `game-ui`. And then:
+`input_move()` and `input.ok` already work: see the page `screens` of `game-ui`. And then:
 
 - **Few things.** *Descenders* had a button for everything on the phone; it ended with two sticks.
 - A soft stick is good for wandering, and bad for a narrow way: in a test with 12 people, with four arrows they went off it twenty times less.
