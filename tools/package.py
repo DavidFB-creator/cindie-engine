@@ -262,13 +262,27 @@ def try_it(package, program):
     return f"it opens in a clean folder, and something is seen ({', '.join(left)})"
 
 
+def git_program():
+    """Where git is: on Windows it is often installed, and not in the PATH."""
+    places = [pathlib.Path(os.environ[name], "Git/cmd/git.exe") for name in ("ProgramFiles", "LOCALAPPDATA") if name in os.environ]
+    found = shutil.which("git") or next((str(place) for place in places if place.exists()), None)
+    if not found:
+        stop("git is needed for this, and it is not installed: https://git-scm.com")
+    return found
+
+
+def git(*args):
+    """What git says of the engine."""
+    return subprocess.run([git_program(), "-C", str(ENGINE), *args], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+
+
 def github(folder, project):
     """The instructions for GitHub to build it on the three systems."""
-    remote = subprocess.run(["git", "-C", str(ENGINE), "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
+    remote = git("remote", "get-url", "origin").strip()
     where = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?$", remote)
-    which = subprocess.run(["git", "-C", str(ENGINE), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    known = subprocess.run(["git", "-C", str(ENGINE), "branch", "-r", "--contains", which], capture_output=True, text=True).stdout.strip()
-    mine = subprocess.run(["git", "-C", str(ENGINE), "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True).stdout.splitlines()
+    which = git("rev-parse", "HEAD").strip()
+    known = git("branch", "-r", "--contains", which).strip()
+    mine = git("status", "--porcelain", "--untracked-files=no").splitlines()
     if not where or not known:
         stop("GitHub has to get the engine from somewhere, and this copy of it has something that has not been uploaded")
     if mine:

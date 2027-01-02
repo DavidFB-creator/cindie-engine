@@ -169,7 +169,7 @@ with tempfile.TemporaryDirectory() as t:
 
     # the instructions for GitHub
     def git(*args, where):
-        return subprocess.run(["git", "-C", str(where), "-c", "user.name=a", "-c", "user.email=a@a", *args], capture_output=True, text=True, check=True).stdout.strip()
+        return subprocess.run([package.git_program(), "-C", str(where), "-c", "user.name=a", "-c", "user.email=a@a", *args], capture_output=True, text=True, check=True).stdout.strip()
 
     engine, home = t / "engine", t / "home.git"
     (engine / "tools").mkdir(parents=True)

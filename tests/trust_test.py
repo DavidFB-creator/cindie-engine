@@ -229,7 +229,7 @@ def captures(t):
 def memory(process):
     """How much memory a program has asked for, in MB."""
     if sys.platform != "win32":
-        return int(pathlib.Path(f"/proc/{process.pid}/statm").read_text().split()[1]) * 4096 / 1e6
+        return int(subprocess.run(["ps", "-o", "rss=", "-p", str(process.pid)], capture_output=True, text=True, check=True).stdout) * 1024 / 1e6
     import ctypes
     from ctypes import wintypes
 

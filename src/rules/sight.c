@@ -143,7 +143,9 @@ int sight_from(const SightFrom *from, const SightWall *walls, int count, SightPo
     for (int i = 0; i < walls_near; i++) {
         SightPoint a = near[i].a, b = near[i].b;
         float first = turned(atan2f(a.y, a.x) - start - HALF_TURN) + HALF_TURN,
-              across = turned(atan2f(b.y, b.x) - atan2f(a.y, a.x));
+              across = fabsf(turned(atan2f(b.y, b.x) - atan2f(a.y, a.x)));
+        // which way it goes is not asked of the angles: from right on the wall they are half a turn apart, and the last digit would say it
+        across = a.x * b.y > a.y * b.x ? across : -across;
         float low = across < 0 ? first + across : first, high = across < 0 ? first : first + across;
         shorten(looks, n, &near[i], start, low, high);
         if (low < 0) { // it goes over where the turn starts
