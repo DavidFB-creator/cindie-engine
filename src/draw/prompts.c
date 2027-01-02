@@ -449,7 +449,7 @@ float prompt_draw(Prompt what, const char *key, float x, float center_y, float s
     return wide;
 }
 
-/** @brief Which of the drawings is a button of a gamepad. */
+/** @brief Which of the drawings is a button of a gamepad; PROMPT_MOVE, which is not of any, if it has none. */
 static Prompt prompt_of(int button) {
     static const Prompt OF[SDL_GAMEPAD_BUTTON_COUNT] = {[SDL_GAMEPAD_BUTTON_SOUTH] = PROMPT_OK,
         [SDL_GAMEPAD_BUTTON_EAST] = PROMPT_BACK,
@@ -478,7 +478,15 @@ float control_draw(int which, float x, float center_y, float size, Color around)
         return prompt_draw(PROMPT_OK, NULL, x, center_y, size, around);
     }
     if (with != WITH_KEYBOARD) {
-        return prompt_draw(prompt_of(control_button(which)), NULL, x, center_y, size, around);
+        Prompt what = prompt_of(control_button(which));
+        if (what != PROMPT_MOVE) {
+            return prompt_draw(what, NULL, x, center_y, size, around);
+        }
+        int before = prompts_forced; // such as a paddle: each gamepad has its own, and it is said by its name
+        prompts_forced = WITH_KEYBOARD;
+        float wide = prompt_draw(PROMPT_LEFT, control_reads(which, true), x, center_y, size, around);
+        prompts_forced = before;
+        return wide;
     }
     int key = control_key(which);
     if (key == SDL_SCANCODE_SPACE || key == CONTROL_MOUSE_LEFT) {
@@ -527,19 +535,23 @@ static float go_along(Font font, float size, float x, float center_y, Color colo
     const float from = x;
     while (*text) {
         const char *open = SDL_strchr(text, '{'), *close = open ? SDL_strchr(open, '}') : NULL;
-        char part[256], key[16];
+        char few[256], key[16];
         int control = CONTROLS_MOST;
         Prompt what =
             close ? read_prompt(open + 1, (size_t)(close - open - 1), key, sizeof key, &control) : PROMPT_COUNT;
         size_t n = what < PROMPT_COUNT ? (size_t)(open - text)
                    : close             ? (size_t)(close - text) + 1
                                        : SDL_strlen(text); // what is not a button stays as it is
-        SDL_strlcpy(part, text, SDL_min(n + 1, sizeof part));
-        if (part[0]) {
+        char *part = n < sizeof few ? few : SDL_malloc(n + 1); // a long one goes whole, or its letters would not join
+        if (part && n) {
+            SDL_strlcpy(part, text, n + 1);
             if (!measures) {
                 text_draw(font, size, 0, x, center_y, right ? ALIGN_RIGHT : ALIGN_LEFT, color, part);
             }
             x += text_width(font, size, 0, part) * (right ? -1 : 1);
+        }
+        if (part != few) {
+            SDL_free(part);
         }
         text += n;
         if (what < PROMPT_COUNT) {

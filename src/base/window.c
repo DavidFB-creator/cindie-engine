@@ -11,6 +11,7 @@
 SDL_Window *main_window;
 TouchPad touch_pad;
 Vec2 test_stick[16];
+bool input_by_person;
 Touch touch_plays;
 static int move_asked = -9; ///< the last picture in which somebody wanted to know where to go
 
@@ -57,9 +58,32 @@ void window_pace(void) {
     }
 }
 
+/** How far from its middle a stick at rest can be, which is never exactly there. */
+#define REST .2f
+/** From where it is taken as pushed all the way: an old one does not reach its edge. */
+#define EDGE .95f
+
+/**
+ * @brief Where a stick of a gamepad points, from 0 to 1. Just out of its rest it is nearly nothing, and not a fifth: then one can also walk slowly.
+ */
+static Vec2 where_it_points(SDL_Gamepad *pad, SDL_GamepadAxis across, SDL_GamepadAxis down) {
+    Vec2 v = {SDL_GetGamepadAxis(pad, across) / 32767.f, SDL_GetGamepadAxis(pad, down) / 32767.f};
+    float far = SDL_sqrtf(v.x * v.x + v.y * v.y);
+    if (far <= REST) {
+        return (Vec2){0, 0};
+    }
+    float much = SDL_min((far - REST) / (EDGE - REST), 1);
+    return (Vec2){v.x / far * much, v.y / far * much};
+}
+
+/** @brief Are the gamepads that are plugged in of anybody? In a test without a window, no: it has to come out the same everywhere. */
+static bool pads_count(void) {
+    return !game_testing || input_by_person;
+}
+
 /** @brief Where a stick points right now. */
 Vec2 input_stick(int dev) {
-    if (game_testing) {
+    if (game_testing && (!input_by_person || test_stick[dev & 15].x != 0 || test_stick[dev & 15].y != 0)) {
         return test_stick[dev & 15];
     }
     if (!dev && touch_pad.held) {
@@ -80,9 +104,8 @@ Vec2 input_stick(int dev) {
     if (!pad) {
         return (Vec2){0, 0};
     }
-    Vec2 v = {SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX) / 32767.f,
-        SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY) / 32767.f};
-    if (v.x * v.x + v.y * v.y < .05f) { // a stick at rest is never exactly in the middle
+    Vec2 v = where_it_points(pad, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY);
+    if (v.x == 0 && v.y == 0) {
         v = (Vec2){(float)SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT) -
                        SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT),
             (float)SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN) -
@@ -94,7 +117,7 @@ Vec2 input_stick(int dev) {
 /** @brief The one that points the furthest of all the gamepads, so that one at rest does not get in the way. */
 static Vec2 furthest(Vec2 best, Vec2 (*stick)(int dev)) {
     int count = 0;
-    SDL_JoystickID *pads = game_testing ? NULL : SDL_GetGamepads(&count);
+    SDL_JoystickID *pads = pads_count() ? SDL_GetGamepads(&count) : NULL;
     for (int i = 0; i < count; i++) {
         Vec2 v = stick((int)pads[i]);
         best = v.x * v.x + v.y * v.y > best.x * best.x + best.y * best.y ? v : best;
@@ -118,9 +141,7 @@ Vec2 input_move(void) {
 /** @brief Where the right stick of a gamepad points. */
 static Vec2 right_stick(int dev) {
     SDL_Gamepad *pad = SDL_GetGamepadFromID((SDL_JoystickID)dev);
-    Vec2 v = {SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX) / 32767.f,
-        SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY) / 32767.f};
-    return v.x * v.x + v.y * v.y < .05f ? (Vec2){0, 0} : v;
+    return where_it_points(pad, SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY);
 }
 
 /** @brief Where the right stick of any gamepad points. In a test, it is stick 15. */
@@ -137,7 +158,7 @@ Vec2 input_aim(int dev, float dt) {
     static Vec2 at;
     Vec2 v = input_stick(dev);
     move_asked = dev ? move_asked : gfx_pictures();
-    if (dev || touch_pad.held || game_testing) {
+    if (dev || touch_pad.held || !pads_count()) {
         return v;
     }
     if (!v.x && !v.y) {
@@ -158,7 +179,7 @@ void input_rumble(int dev, float strong, float weak, float seconds) {
     Uint16 low = (Uint16)(SDL_clamp(strong, 0, 1) * much * 65535),
            high = (Uint16)(SDL_clamp(weak, 0, 1) * much * 65535);
     int count = 0;
-    SDL_JoystickID *pads = game_testing ? NULL : SDL_GetGamepads(&count);
+    SDL_JoystickID *pads = pads_count() ? SDL_GetGamepads(&count) : NULL;
     for (int i = 0; i < count; i++) {
         if (!dev || (int)pads[i] == dev) {
             SDL_RumbleGamepad(SDL_GetGamepadFromID(pads[i]), low, high, (Uint32)(SDL_clamp(seconds, 0, 5) * 1000));

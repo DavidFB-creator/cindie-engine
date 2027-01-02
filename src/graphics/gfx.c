@@ -297,12 +297,36 @@ static void tell_module(bool seen) {
     }
 }
 
+/** How many pictures of gfx_frame_unseen() the graphics card can have at once, as with a window. */
+#define FLYING 2
+
+static SDL_GPUFence *flying[FLYING]; ///< those that it has now
+static SDL_GPUTexture *unseen; ///< where they are drawn
+static int unseen_w; ///< how wide it is, in pixels
+static int unseen_h; ///< and how high
+
+/** @brief Waits for a picture that was sent by gfx_frame_unseen(). */
+static void wait_for(int which) {
+    if (flying[which]) {
+        SDL_WaitForGPUFences(inside.device, true, &flying[which], 1);
+        SDL_ReleaseGPUFence(inside.device, flying[which]);
+        flying[which] = NULL;
+    }
+}
+
 /** @brief Gives everything back: closing the graphics card frees all that it had. */
 void gfx_quit(void) {
     borrowed_quit();
     if (inside.device) {
         tell_module(false);
         SDL_WaitForGPUIdle(inside.device);
+        for (int i = 0; i < FLYING; i++) {
+            wait_for(i);
+        }
+        if (unseen) {
+            SDL_ReleaseGPUTexture(inside.device, unseen);
+            unseen = NULL;
+        }
         SDL_ReleaseWindowFromGPUDevice(inside.device, window);
         SDL_DestroyGPUDevice(inside.device);
         inside.device = NULL;
@@ -321,12 +345,23 @@ bool gfx_lost(void) {
     return lost > 90;
 }
 
+/** Pictures in a row that are not sent, after which what they have asked for is given back. */
+#define UNSENT_MOST 60
+
+static int unsent; ///< how many there have been
+
 /**
  * @brief Is the graphics card still there? It is asked for something very small before each picture: if it has gone, SDL
  * does not notice until it is in the middle of drawing, and then the whole program closes.
  * @return false if nothing can be drawn now
  */
 static bool answers(void) {
+    // the memory of a picture is given back when something is sent or waited for, and one that nobody sees is not sent:
+    // with the window minimized, in Direct3D, it would grow for ever
+    if (inside.device && ++unsent >= UNSENT_MOST) {
+        unsent = 0;
+        SDL_WaitForGPUIdle(inside.device);
+    }
     SDL_GPUBuffer *b = inside.device ? SDL_CreateGPUBuffer(inside.device,
                                            &(SDL_GPUBufferCreateInfo){.usage = SDL_GPU_BUFFERUSAGE_VERTEX, .size = 64})
                                      : NULL;
@@ -411,45 +446,45 @@ static bool write_picture(const char *path, Uint32 width, Uint32 height, const v
     return SDL_CloseIO(file) && ok;
 }
 
-/** @brief Saves a texture. It waits for the graphics card, so it is only for tests. */
-static void save_png(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *texture, const char *png) {
+/** @brief Sends some orders to the graphics card, and waits until they are done. False if they are not. */
+static bool is_drawn(SDL_GPUCommandBuffer *commands) {
+    SDL_GPUFence *fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
+    bool ok = fence && SDL_WaitForGPUFences(inside.device, true, &fence, 1);
+    if (fence) {
+        SDL_ReleaseGPUFence(inside.device, fence);
+    }
+    return ok;
+}
+
+/** @brief Saves a texture. It waits for the graphics card, so it is only for tests. False if it is not there. */
+static bool save_png(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *texture, const char *png) {
     Uint32 width = (Uint32)inside.target_w, height = (Uint32)inside.target_h;
     SDL_GPUTransferBuffer *download = SDL_CreateGPUTransferBuffer(inside.device,
         &(SDL_GPUTransferBufferCreateInfo){.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD, .size = width * height * 4});
+    if (!download) {
+        SDL_Log("%s cannot be saved: %s", png, SDL_GetError());
+        SDL_SubmitGPUCommandBuffer(commands);
+        return false;
+    }
     SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
     SDL_DownloadFromGPUTexture(copy, &(SDL_GPUTextureRegion){.texture = texture, .w = width, .h = height, .d = 1},
         &(SDL_GPUTextureTransferInfo){download, 0, width, height});
     SDL_EndGPUCopyPass(copy);
-    SDL_GPUFence *fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
-    SDL_WaitForGPUFences(inside.device, true, &fence, 1);
-    SDL_ReleaseGPUFence(inside.device, fence);
-    const void *pixels = SDL_MapGPUTransferBuffer(inside.device, download, false);
-    if (!pixels || !write_picture(png, width, height, pixels)) {
+    const void *pixels = is_drawn(commands) ? SDL_MapGPUTransferBuffer(inside.device, download, false) : NULL;
+    bool ok = pixels && write_picture(png, width, height, pixels);
+    if (!ok) {
         SDL_Log("%s cannot be written", png);
     }
-    SDL_UnmapGPUTransferBuffer(inside.device, download);
+    if (pixels) {
+        SDL_UnmapGPUTransferBuffer(inside.device, download);
+    }
     SDL_ReleaseGPUTransferBuffer(inside.device, download);
+    return ok;
 }
 
-/** @brief Sends the picture to the graphics card. */
-void gfx_frame_end(Color back, const char *png) {
-    SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(inside.device);
-    if (!commands) {
-        lost++;
-        return;
-    }
-    SDL_GPUTexture *target = NULL;
-    if (png) {
-        target = texture_to_draw_on(OWN_FORMAT, inside.target_w, inside.target_h);
-    } else if (!SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &target, NULL, NULL)) {
-        SDL_CancelGPUCommandBuffer(commands);
-        lost++;
-        return;
-    }
-    if (!target) { // the window cannot be seen now
-        SDL_SubmitGPUCommandBuffer(commands);
-        return;
-    }
+/** @brief Draws on a texture all that there is in this picture. own: it is not the window. */
+static void draw_all(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *target, bool own, Color back) {
+    unsent = 0;
     tell_module(true);
     SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
     batches_send(copy);
@@ -460,14 +495,78 @@ void gfx_frame_end(Color back, const char *png) {
     SDL_GPUTexture *before = screen_wanted() ? screen_texture(inside.target_w, inside.target_h) : NULL;
     if (before) {
         batches_run_screen(commands, before, true, back);
-        screen_run(commands, target, png != NULL);
+        screen_run(commands, target, own);
     } else {
-        batches_run_screen(commands, target, png != NULL, back);
+        batches_run_screen(commands, target, own, back);
     }
+}
+
+/** @brief Sends the picture to the graphics card. */
+bool gfx_frame_end(Color back, const char *png) {
+    SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(inside.device);
+    if (!commands) {
+        lost++;
+        return false;
+    }
+    SDL_GPUTexture *target = NULL;
     if (png) {
-        save_png(commands, target, png);
-        SDL_ReleaseGPUTexture(inside.device, target);
-    } else {
-        lost = SDL_SubmitGPUCommandBuffer(commands) ? 0 : lost + 1;
+        target = texture_to_draw_on(OWN_FORMAT, inside.target_w, inside.target_h);
+    } else if (!SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &target, NULL, NULL)) {
+        SDL_CancelGPUCommandBuffer(commands);
+        lost++;
+        return false;
     }
+    if (!target) { // the window cannot be seen now
+        SDL_SubmitGPUCommandBuffer(commands);
+        return !png;
+    }
+    draw_all(commands, target, png != NULL, back);
+    if (png) {
+        bool saved = save_png(commands, target, png);
+        SDL_ReleaseGPUTexture(inside.device, target);
+        return saved;
+    }
+    lost = SDL_SubmitGPUCommandBuffer(commands) ? 0 : lost + 1;
+    return !lost;
+}
+
+/** @brief Draws the picture where nobody sees it, and goes on. */
+bool gfx_frame_unseen(Color back) {
+    static int turn;
+    turn = (turn + 1) % FLYING;
+    wait_for(turn);
+    if (!unseen || unseen_w != inside.target_w || unseen_h != inside.target_h) {
+        if (unseen) {
+            SDL_ReleaseGPUTexture(inside.device, unseen);
+        }
+        unseen = texture_to_draw_on(OWN_FORMAT, inside.target_w, inside.target_h);
+        unseen_w = inside.target_w;
+        unseen_h = inside.target_h;
+    }
+    SDL_GPUCommandBuffer *commands = unseen ? SDL_AcquireGPUCommandBuffer(inside.device) : NULL;
+    if (!commands) {
+        lost++;
+        return false;
+    }
+    draw_all(commands, unseen, true, back);
+    flying[turn] = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
+    lost = flying[turn] ? 0 : lost + 1;
+    return !lost;
+}
+
+/** @brief Draws the picture where nobody sees it, and waits until it is finished. */
+float gfx_frame_measure(Color back) {
+    SDL_GPUTexture *target = texture_to_draw_on(OWN_FORMAT, inside.target_w, inside.target_h);
+    SDL_GPUCommandBuffer *commands = target ? SDL_AcquireGPUCommandBuffer(inside.device) : NULL;
+    Uint64 start = SDL_GetTicksNS();
+    bool ok = commands;
+    if (commands) {
+        draw_all(commands, target, true, back);
+        ok = is_drawn(commands);
+    }
+    float ms = (float)(SDL_GetTicksNS() - start) / 1e6f;
+    if (target) {
+        SDL_ReleaseGPUTexture(inside.device, target);
+    }
+    return ok ? ms : -1;
 }

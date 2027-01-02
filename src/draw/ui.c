@@ -69,6 +69,11 @@ void ui_begin(void) {
     }
 }
 
+/** @brief How many there have been. */
+Uint64 ui_pictures(void) {
+    return frame_number;
+}
+
 /** @brief Selects a button, for example when arriving at a screen. */
 void ui_select(int id) {
     focused_id = id;
@@ -145,7 +150,7 @@ bool ui_area(int id, Rect area, float *hot, float *press) {
     }
     if (held_id == id && input.mouse_up) {
         pressed = over;
-        held_id = -1;
+        held_id = input.click && input.mouse_down ? id : -1; // it can be let go and pressed again in the same picture
         moves->press.speed = -7;
     }
     if (!buttons_blocked && !mouse_only_buttons && focused_id == id && input.ok) {
@@ -168,6 +173,9 @@ bool ui_area(int id, Rect area, float *hot, float *press) {
 
 /** @brief With every button declared, moves the selection with the arrows or the gamepad. */
 void ui_end(void) {
+    if (!input.mouse_down) {
+        held_id = -1; // it was let go, also if that button was not there any more to notice it
+    }
     if (!input.step_x && !input.step_y) {
         return;
     }
@@ -214,7 +222,8 @@ void ui_end(void) {
 /** @brief Notes what the last button says: for whoever cannot see it. */
 void ui_name(int id, const char *text) {
     if (item_count && items[item_count - 1].id == id) {
-        SDL_strlcpy(items[item_count - 1].says, text, sizeof items[0].says);
+        UiButton *last = &items[item_count - 1];
+        last->cut = SDL_utf8strlcpy(last->says, text, sizeof last->says) < strlen(text);
     }
 }
 

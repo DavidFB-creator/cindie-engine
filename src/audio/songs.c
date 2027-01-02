@@ -6,6 +6,7 @@
 #include "audio/inside.h"
 #include "audio/score.h"
 #include "platform/asset.h"
+#include <math.h>
 #include <string.h>
 #define STB_VORBIS_HEADER_ONLY
 #define STB_VORBIS_NO_PUSHDATA_API
@@ -260,7 +261,7 @@ static void play_score(int song) {
         if (t->beat < t->score.length) {
             return;
         }
-        notes_let_go(song); // whatever was left held at the end
+        notes_lift(song); // whatever was left held at the end; a drum rings on
         double beyond = t->beat - t->score.length;
         rewind_score(t, t->score.loop);
         t->beat += beyond; // what there is from there to here comes in the next turn
@@ -386,13 +387,16 @@ void music_pause(bool on) {
 void music_part(int part, float level) {
     if (part >= 0 && part < MAX_PARTS) {
         audio_hold();
-        part_wanted[part] = SDL_clamp(level, 0, 1);
+        part_wanted[part] = isfinite(level) ? SDL_clamp(level, 0, 1) : part_wanted[part];
         audio_release();
     }
 }
 
 /** @brief How fast scores are played. */
 void music_speed(float how) {
+    if (!isfinite(how)) {
+        return;
+    }
     audio_hold();
     speed = SDL_clamp(how, .1f, 4);
     audio_release();

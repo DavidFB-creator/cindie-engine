@@ -11,7 +11,8 @@
 /** @brief A button that is on the screen. */
 typedef struct {
     int id; ///< its number
-    char says[48]; ///< its text, or nothing if it is a drawing
+    char says[96]; ///< its text, or nothing if it is a drawing
+    bool cut; ///< there was more text than what fits in says
     Rect area; ///< where it is
 } UiButton;
 
@@ -104,5 +105,7 @@ void ui_release(void); ///< whatever is held down will not be pressed: the playe
 // ---------- only for src/run
 
 void ui_begin(void); ///< before the buttons of a picture
+/** How many times ui_begin() has been called: what was not there in the one before has just come out, and does not remember what it was doing. */
+Uint64 ui_pictures(void);
 int ui_buttons(UiButton *out, int most); ///< the buttons of the last picture; how many
 void ui_end(void); ///< after them: here the arrows move the selection

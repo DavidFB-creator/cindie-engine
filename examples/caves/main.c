@@ -88,7 +88,8 @@ typedef struct {
 } Slime;
 
 static Stage stage; ///< what the game is doing
-static TileMap map; ///< the cave
+static TileMap drawn; ///< the map as it is in its file
+static TileMap map; ///< the one that is played: its coins and its slimes are taken out of it
 static TileSet tiles; ///< how it looks
 static Image cloud; ///< the clouds
 static Image heart; ///< a life
@@ -120,7 +121,7 @@ static TileBody body_at(int column, int row, float w, float h) {
 static void begin(void) {
     SDL_zeroa(slimes);
     particles_clear();
-    tile_map_load(&map, "maps/cave.txt", TILE);
+    tiles_copy(&map, &drawn); // whole again: the coins and the slimes are taken out of it
     slimes_left = coins = coins_all = 0;
     for (int column = -1, row = 0; tiles_next(&map, 's', &column, &row) && slimes_left < MAX_SLIMES;) {
         slimes[slimes_left] = (Slime){true, body_at(column, row, 36, 24), {hero_look.sheet, 16, 16}};
@@ -131,11 +132,12 @@ static void begin(void) {
         coins_all++;
     }
     int column = -1, row = 0;
-    tiles_next(&map, 'P', &column, &row);
-    tiles_set(&map, column, row, ' ');
-    hero = body_at(column, row, 27, 39);
-    hero.slips = 16;
-    start_at = (Vec2){hero.x, hero.y};
+    if (tiles_next(&map, 'P', &column, &row)) {
+        tiles_set(&map, column, row, ' ');
+        TileBody first = body_at(column, row, 27, 39);
+        start_at = (Vec2){first.x, first.y};
+    }
+    hero = (TileBody){.x = start_at.x, .y = start_at.y, .w = 27, .h = 39, .slips = 16};
     camera.limits = (Rect){0, 0, (float)map.width * TILE, (float)map.height * TILE};
     camera_jump(&camera, hero.x, hero.y - LOOK_UP);
     hero_left = false;
@@ -145,9 +147,9 @@ static void begin(void) {
     stage = ON_PLAY;
 }
 
-/** @brief The map has changed while it is being drawn: the new one is put, and whoever plays stays where they were. */
+/** @brief The map has changed while it is being drawn: the new one is put, and whoever plays stays where they were. If it is not good, nothing. */
 static void on_change(const char *name) {
-    if (!SDL_strcmp(name, "maps/cave.txt")) {
+    if (!SDL_strcmp(name, "maps/cave.txt") && tile_map_load(&drawn, name, TILE)) {
         Vec2 was = {hero.x, hero.y};
         begin();
         hero.x = was.x;
@@ -180,6 +182,7 @@ static void start(void) {
     door_whole("slimes", &slimes_left);
     door_number("slime_ahead", &slime_ahead);
     door_action("begin", begin);
+    tile_map_load(&drawn, "maps/cave.txt", TILE);
     begin();
 }
 

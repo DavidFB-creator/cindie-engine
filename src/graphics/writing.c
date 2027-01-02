@@ -172,7 +172,15 @@ const Written *writing_find(Font font, int pixels, const char *text, int *count)
     buffer = buffer ? buffer : hb_buffer_create();
     written_count = 0;
     last_good = SDL_strlen(text) < sizeof last;
-    int n = order_find(text, letters, levels), pieces_count = cut(font, letters, levels, n, pieces);
+    int n = order_find(text, letters, levels);
+    if (!n && *text) { // too long to be put in order: what fits, as it comes
+        const char *at = text;
+        for (; n < ORDER_MOST; n++) {
+            letters[n] = SDL_StepUTF8(&at, NULL);
+            levels[n] = 0;
+        }
+    }
+    int pieces_count = cut(font, letters, levels, n, pieces);
     for (int i = 0; i < pieces_count; i++) {
         levels[i] = pieces[i].level;
     }

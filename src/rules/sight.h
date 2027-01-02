@@ -9,7 +9,7 @@
 /** The most walls that are looked at from a place. */
 #define SIGHT_WALLS 512
 /** The most corners of what is seen: with fewer, some may be missing. */
-#define SIGHT_CORNERS (12 * SIGHT_WALLS + 64)
+#define SIGHT_CORNERS (16 * SIGHT_WALLS + 64)
 
 /** @brief A place. */
 typedef struct {

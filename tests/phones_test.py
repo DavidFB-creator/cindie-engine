@@ -11,6 +11,7 @@ import socket
 import struct
 import subprocess
 import sys
+import time
 import tempfile
 
 ENGINE = pathlib.Path(__file__).resolve().parent.parent
@@ -282,7 +283,32 @@ try:
     ana.hear(), ana.hear()
     ana.say(f"c 1 {ana.sees['n']}")
     check(late == "-1" and game.go(4)[0]["chosen"] == "1", "an answer that comes late is not for the next question")
-    game.go(4, choices="", writes=1)
+    game.go(2)
+    n = ana.sees["n"]
+    for what in (f"c 7 {n}", f"d 3 {n}", f"w {n} hello"):  # only Yes and No can be touched
+        ana.say(what)
+    now = game.go(4)[0]
+    check(now["chosen"] == "-1" and now["pressed"] == "0" and now["wrote"] == "", f"what is not on the screen cannot be touched, whatever a page says: {now}")
+    game.go(4, choices="", writes=0, stick=1, buttons="Jump")
+    ana.hear(), ana.hear()
+    ana.say("s 100 0")
+    ana.say(f"d 0 {ana.sees['n']}")
+    held = game.go(4)[0]
+    back = Phone("Ana", ana.who)  # its line has been lost without a word, and the page comes back with nothing held
+    now = game.go(4)[0]
+    check(held["down"] == "1" and now["down"] == "0" and now["stick"] == "0.00", "who comes back holds nothing of before")
+    ana = back
+    game.go(4), ana.hear(), ana.hear()
+    ana.say(f"d 0 {ana.sees['n']}")
+    ana.say("s 100 0")
+    for _ in range(600):  # while the game is stopped, more than what it can keep
+        ana.say("s 50 0")
+    ana.say("s 0 0")
+    ana.say(f"u 0 {ana.sees['n']}")
+    time.sleep(0.3)
+    now = game.go(30)[0]
+    check(now["stick"] == "0.00" and now["down"] == "0", f"what is said while the game is stopped is not lost: {now}")
+    game.go(4, choices="", writes=1, stick=0, buttons="")
     ana.hear(), ana.hear()
     ana.say(f"w {ana.sees['n']} two words")
     check(game.go(4)[0]["wrote"] == "two words", "what is written comes whole")

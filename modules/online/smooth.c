@@ -11,10 +11,16 @@
 /** How much faster or slower time can go to catch up, which is not noticed. */
 #define HURRY .1f
 
+/** Seconds between two places from which they cannot be of the same clock. */
+#define ANOTHER_S 2
+
 /** @brief Something has arrived. They are kept in order of time. */
 void smooth_put(Smooth *s, float time, const float *values, int count) {
     if (!isfinite(time)) {
         return;
+    }
+    if (s->count && fabsf(time - s->times[s->count - 1]) > ANOTHER_S) {
+        *s = (Smooth){0}; // the clock of the other one has begun again: what there was is of before
     }
     int at = s->count;
     while (at > 0 && s->times[at - 1] > time) {

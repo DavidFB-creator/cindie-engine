@@ -45,7 +45,7 @@ jobs:
       - name: Look at the examples
         run: |
           mkdir seen
-          for e in hello effects music ghost caves cards neon interface tag menus floe museum moving bay siesta styles blank; do
+          for e in hello effects music ghost caves cards neon interface tag menus floe museum moving bay siesta styles sparks blank; do
             xvfb-run -a build/linux/examples/$e/$e/$e --shot "$PWD/seen/$e.png" --sound "$PWD/seen/$e.wav" --at 3 --keys "0.8:ok"
           done
       - uses: actions/upload-artifact@v7
@@ -65,7 +65,7 @@ jobs:
         if: always()
         run: |
           mkdir -p seen
-          for e in hello effects museum caves interface moving bay siesta styles; do
+          for e in hello effects museum caves interface moving bay siesta styles sparks; do
             build/mac/examples/$e/$e/$e --shot "$PWD/seen/$e.png" --at 3
           done
       - uses: actions/upload-artifact@v7

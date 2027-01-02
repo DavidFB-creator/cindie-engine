@@ -11,6 +11,9 @@
  */
 #include "../meet.h"
 #include "../udp.h"
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -37,6 +40,17 @@
 #define HOUSES 4096
 /** Fields of a question, at most. */
 #define FIELDS 10
+
+/** @brief Seconds, of a clock that only goes forwards: that of the wall can be put back, and then the rooms that are gone would stay. */
+static time_t seconds_now(void) {
+#ifdef _WIN32
+    return (time_t)(GetTickCount64() / 1000) + 1000;
+#else
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return t.tv_sec + 1000;
+#endif
+}
 
 /** @brief A room. */
 typedef struct {
@@ -268,7 +282,7 @@ static void find_room(
     int seen = 0;
     for (int i = 0; i < MAX_ROOMS; i++) {
         const Room *r = &rooms[i];
-        if (!alive(r, now) || strcmp(r->game, game) || strcmp(r->version, version)) {
+        if (!alive(r, now) || udp_same(r->host, who) || strcmp(r->game, game) || strcmp(r->version, version)) {
             continue;
         }
         if (code ? !strcmp(r->code, code) : r->open && r->count < r->most && any_number() % (uint64_t)++seen == 0) {
@@ -383,7 +397,7 @@ int main(int argc, char **argv) {
         static uint8_t packet[UDP_MOST + 1];
         UdpAddress who;
         for (int i = 0, size; i < AT_ONCE && (size = udp_receive(door, &who, packet, UDP_MOST)) > 0; i++) {
-            time_t now = time(NULL); // each time: with a flood, this does not end
+            time_t now = seconds_now(); // each time: with a flood, this does not end
             packet[size] = 0;
             if (packet[0] == RELAY_MARK) {
                 pass_on(who, packet, size, now);

@@ -3,6 +3,7 @@
  * @brief What is said on the screen, in the language of the game. It is all in assets/lang.
  */
 #include "base/text.h"
+#include "base/settings.h"
 #include "platform/asset.h"
 #include <SDL3/SDL.h>
 #include <string.h>
@@ -52,12 +53,71 @@ void language_forget(void) {
     text_count = 0;
 }
 
+/** @brief Is there at least one text in a file? */
+static bool has_texts(const char *file) {
+    for (const char *line = file; line && *line;) {
+        const char *end = line + strcspn(line, "\r\n"), *equals = SDL_strstr(line, " = ");
+        if (*line != '#' && equals && equals < end) {
+            return true;
+        }
+        line = end + strspn(end, "\r\n");
+    }
+    return false;
+}
+
+/** @brief A copy of a text with its size. */
+static char *copy_of(const char *text, size_t size) {
+    char *copy = SDL_malloc(size + 1);
+    if (copy) {
+        memcpy(copy, text, size);
+        copy[size] = 0;
+    }
+    return copy;
+}
+
+/**
+ * @brief Reads the file of a language. While a game is being made its files change, and one can be empty for a moment, or badly saved: then it is the
+ * last one that was good.
+ */
+static char *read_language(const char *path, size_t *size) {
+    static struct {
+        char path[40]; ///< its file
+        char *text; ///< the last good one
+        size_t size; ///< how long it is
+    } good[LANG_COUNT];
+
+    char *file = asset_load(path, size);
+    if (!asset_is_live()) {
+        return file;
+    }
+    int i = 0;
+    while (i < LANG_COUNT - 1 && good[i].text && strcmp(good[i].path, path) != 0) {
+        i++;
+    }
+    bool known = good[i].text && !strcmp(good[i].path, path);
+    if (has_texts(file)) {
+        char *copy = copy_of(file, *size);
+        if (copy) {
+            SDL_free(good[i].text);
+            good[i].text = copy;
+            good[i].size = *size;
+            SDL_strlcpy(good[i].path, path, sizeof good[i].path);
+        }
+    } else if (known) {
+        SDL_Log("%s has no texts: the ones that there were stay", path);
+        SDL_free(file);
+        file = copy_of(good[i].text, good[i].size);
+        *size = good[i].size;
+    }
+    return file;
+}
+
 /** @brief Loads the texts of a language over those already loaded: whatever it does not have stays as it was. */
 void language_load(const char *code) {
     char path[40];
     size_t size = 0;
     SDL_snprintf(path, sizeof path, "lang/%s.txt", code);
-    char *file = asset_load(path, &size), *rest;
+    char *file = read_language(path, &size), *rest;
     if (!file) {
         return;
     }
@@ -65,7 +125,9 @@ void language_load(const char *code) {
     files[next_file] = file;
     file_long[next_file] = size;
     next_file = (next_file + 1) % FILES;
-    for (char *line = SDL_strtok_r(file, "\r\n", &rest); line; line = SDL_strtok_r(NULL, "\r\n", &rest)) {
+    char *first =
+        SDL_strncmp(file, "\xEF\xBB\xBF", 3) ? file : file + 3; // a mark that some editors put at the beginning
+    for (char *line = SDL_strtok_r(first, "\r\n", &rest); line; line = SDL_strtok_r(NULL, "\r\n", &rest)) {
         char *equals = SDL_strstr(line, " = ");
         if (*line == '#' || !equals) {
             continue;

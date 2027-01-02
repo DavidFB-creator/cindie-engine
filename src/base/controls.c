@@ -18,7 +18,8 @@ typedef struct {
     char key_name[40]; ///< how each of them is kept in the settings
     char button_name[40]; ///< the same
     bool key_down; ///< it is held with the keyboard or the mouse
-    bool button_down; ///< and with a gamepad
+    Uint16 held_by; ///< and with which gamepads: a bit for each one, in the order of pads
+    bool by_button; ///< it has been pressed with a gamepad in this picture, though it may have been let go already
     bool pressed; ///< it has just been pressed
     bool on; ///< for those that hold, when it is only pressed once
 } State;
@@ -29,6 +30,19 @@ static const Control MOVE[MOVES] = {{"move_up", SDL_SCANCODE_W, -1}, {"move_down
 static const Control *of_game; ///< those of the game
 static int count; ///< how many of them
 static State states[MOVES + CONTROLS_MOST]; ///< all: first, those for moving
+/** The most gamepads that are told apart. */
+#define PADS 16
+
+/** @brief A gamepad. Its triggers are not buttons, but have to look like them. */
+typedef struct {
+    SDL_JoystickID id; ///< which one it is
+    bool used; ///< there is one in this place
+    bool pulled[2]; ///< each trigger, if it is pulled
+} Pad;
+
+static Pad pads[PADS]; ///< those that have been used
+static bool
+    back_by_key; ///< the key for going back has been pressed in this picture: it goes back, whatever the gamepad does
 static bool *going_back; ///< input.back, which is of a folder that is over this one
 static int waits = -1; ///< the one that is being chosen, in states, or -1
 static bool waits_button; ///< and it is its button
@@ -123,7 +137,7 @@ const char *control_reads(int which, bool of_gamepad) {
 
 /** @brief The button for going back has been given to something of the game, which has just asked for it: it does not go back as well. */
 static void keep_back(const State *s) {
-    if (s && s->pressed && s->button_down && s->button == SDL_GAMEPAD_BUTTON_EAST && going_back) {
+    if (s && (s->by_button || s->held_by) && !back_by_key && s->button == SDL_GAMEPAD_BUTTON_EAST && going_back) {
         *going_back = false;
     }
 }
@@ -142,7 +156,7 @@ bool control_down(int which) {
         return false;
     }
     keep_back(s);
-    return settings.press_once && control_at(which + MOVES)->holds ? s->on : s->key_down || s->button_down;
+    return settings.press_once && control_at(which + MOVES)->holds ? s->on : s->key_down || s->held_by;
 }
 
 /** @brief The next one that is pressed will be of this one. */
@@ -164,6 +178,7 @@ void controls_reset(void) {
         states[i].key = control_at(i)->key;
         states[i].button = control_at(i)->button;
     }
+    controls_let_go(); // what was held was with another key, whose release nobody would be waiting for
     waits = -1;
     settings_save();
 }
@@ -178,28 +193,60 @@ static void choose(int code) {
         }
     }
     *mine = code;
+    controls_let_go();
     waits = -1;
     settings_save();
 }
 
-/** @brief A key or a button goes down or up. */
-static void feel(int code, bool of_gamepad, bool down) {
+/** @brief The place of a gamepad in pads. */
+static int place_of(SDL_JoystickID id) {
+    int free_one = PADS - 1;
+    for (int i = PADS - 1; i >= 0; i--) {
+        if (pads[i].used && pads[i].id == id) {
+            return i;
+        }
+        free_one = pads[i].used ? free_one : i;
+    }
+    pads[free_one] = (Pad){.id = id, .used = true};
+    return free_one;
+}
+
+/** @brief A gamepad has gone: nothing is held with it, but what is held with the others goes on. */
+static void pad_goes(SDL_JoystickID id) {
+    int place = place_of(id);
+    pads[place] = (Pad){0};
+    for (int i = 0; i < MOVES + count; i++) {
+        State *s = &states[i];
+        s->on = s->on && (s->held_by & ~(1 << place) || !(s->held_by >> place & 1));
+        s->held_by &= (Uint16) ~(1 << place);
+    }
+}
+
+/** @brief A key goes down or up, or a button of a gamepad, which is said by its place in pads: -1 if it is not of any. */
+static void feel(int code, int place, bool down) {
+    bool of_gamepad = place >= 0;
     for (int i = 0; i < MOVES + count; i++) {
         State *s = &states[i];
         if ((of_gamepad ? s->button : s->key) != code) {
             continue;
         }
-        bool *held = of_gamepad ? &s->button_down : &s->key_down;
-        if (down && !*held) {
+        Uint16 bit = of_gamepad ? (Uint16)(1 << place) : 0;
+        if (down && !(of_gamepad ? (s->held_by & bit) != 0 : s->key_down)) {
             s->pressed = true;
-            s->on = !s->on;
+            s->by_button = s->by_button || of_gamepad;
+            s->on = settings.press_once && !s->on; // if not, it would already be on when that is chosen
         }
-        *held = down;
+        if (of_gamepad) {
+            s->held_by = (Uint16)(down ? s->held_by | bit : s->held_by & ~bit);
+        } else {
+            s->key_down = down;
+        }
     }
 }
 
 /** @brief A key or a button that has been used: to choose it, if somebody is doing that. True if it was for that. */
-static bool use(int code, bool of_gamepad, bool down) {
+static bool use(int code, int place, bool down) {
+    bool of_gamepad = place >= 0;
     if (waits >= 0 && down) {
         bool other_way =
             waits_button && code == CONTROL_MOUSE_LEFT; // with the mouse, elsewhere: they have thought better of it
@@ -213,35 +260,42 @@ static bool use(int code, bool of_gamepad, bool down) {
         }
         return !of_gamepad; // a key does nothing else while a button is waited for
     }
-    feel(code, of_gamepad, down);
+    feel(code, place, down);
     return false;
 }
 
 /** @brief Something has happened. */
 bool controls_event(const SDL_Event *e, bool typing) {
-    static bool pulled[2]; // each trigger, which are not buttons but have to look like them
     switch (e->type) {
         case SDL_EVENT_KEY_DOWN:
         case SDL_EVENT_KEY_UP:
-            return !e->key.repeat && (!typing || !e->key.down) && use((int)e->key.scancode, false, e->key.down);
+            back_by_key = back_by_key || (e->key.down && (e->key.key == SDLK_ESCAPE || e->key.key == SDLK_AC_BACK));
+            return !e->key.repeat && (!typing || !e->key.down) && use((int)e->key.scancode, -1, e->key.down);
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
         case SDL_EVENT_MOUSE_BUTTON_UP:
             return e->button.which != SDL_TOUCH_MOUSEID && e->button.button <= 3 &&
-                   use(CONTROL_MOUSE_LEFT + e->button.button - 1, false, e->button.down);
+                   use(CONTROL_MOUSE_LEFT + e->button.button - 1, -1, e->button.down);
         case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         case SDL_EVENT_GAMEPAD_BUTTON_UP:
-            return use(e->gbutton.button, true, e->gbutton.down);
+            return use(e->gbutton.button, place_of(e->gbutton.which), e->gbutton.down);
         case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
             int side = e->gaxis.axis - SDL_GAMEPAD_AXIS_LEFT_TRIGGER;
-            if (side < 0 || side > 1 || pulled[side] == (e->gaxis.value > TRIGGER)) {
+            if (side < 0 || side > 1) {
                 return false;
             }
-            pulled[side] = !pulled[side];
-            return use(CONTROL_TRIGGER_LEFT + side, true, pulled[side]);
+            int place = place_of(e->gaxis.which);
+            bool *pulled = &pads[place].pulled[side];
+            if (*pulled == (e->gaxis.value > TRIGGER)) {
+                return false;
+            }
+            *pulled = !*pulled;
+            return use(CONTROL_TRIGGER_LEFT + side, place, *pulled);
         }
         case SDL_EVENT_WINDOW_FOCUS_LOST:
-        case SDL_EVENT_GAMEPAD_REMOVED:
             controls_let_go();
+            return false;
+        case SDL_EVENT_GAMEPAD_REMOVED:
+            pad_goes(e->gdevice.which);
             return false;
         default:
             return false;
@@ -251,14 +305,16 @@ bool controls_event(const SDL_Event *e, bool typing) {
 /** @brief Nothing has just been pressed. */
 void controls_clear(void) {
     for (int i = 0; i < MOVES + count; i++) {
-        states[i].pressed = false;
+        states[i].pressed = states[i].by_button = false;
     }
+    back_by_key = false;
 }
 
 /** @brief Nothing is held. */
 void controls_let_go(void) {
     for (int i = 0; i < MOVES + count; i++) {
-        states[i].key_down = states[i].button_down = states[i].on = false;
+        states[i].key_down = states[i].on = false;
+        states[i].held_by = 0;
     }
 }
 
@@ -283,7 +339,7 @@ bool control_act(const char *name, bool down) {
     }
     State *s = &states[which + MOVES];
     s->pressed = s->pressed || (down && !s->key_down);
-    s->on = down && !s->key_down ? !s->on : s->on;
+    s->on = down && !s->key_down ? settings.press_once && !s->on : s->on;
     s->key_down = down;
     return true;
 }

@@ -158,6 +158,20 @@ static void test_smooth(void) {
         (double)worst_jump, 200 * 2 / 60., (double)worst_far);
     check(
         worst_jump < 200 * 2 / 60.f * 1.6f && worst_far < 30, "it moves smoothly though things are late and get lost");
+    Smooth other = {0};
+    float last = 0, seen_last = 0;
+    for (int i = 0; i < 40; i++) { // the clock of the other one begins again, as when its game is opened again
+        float where = (float)i, t = (i < 20 ? 500 : 0) + (float)i * .05f, lie = 7;
+        if (i == 30) {
+            smooth_put(&other, 1e30f, &lie, 1);
+        }
+        smooth_put(&other, t, &where, 1);
+        smooth_update(&other, .05f);
+        last = where;
+    }
+    smooth_get(&other, &seen_last, 1);
+    check(
+        fabsf(seen_last - last) < 7, "if the other clock begins again, or says something absurd, what is seen goes on");
     smooth_put(&s, NAN, &x, 1);
     x = INFINITY;
     smooth_put(&s, 100, &x, 1);

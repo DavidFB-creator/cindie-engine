@@ -26,7 +26,8 @@
 
 static Light lights[LIGHTS_MOST]; ///< those of this picture
 static int light_count; ///< how many
-static SightWall walls[SIGHT_WALLS * 4]; ///< what gives shadow
+static SightWall *walls; ///< what gives shadow
+static int wall_room; ///< for how many there is memory
 static int wall_count; ///< how many
 static Color dark_color; ///< what there is without light
 
@@ -51,9 +52,23 @@ void lights_begin(Color dark) {
     light_count = wall_count = 0;
 }
 
+/** @brief Is there memory for some walls more? */
+static bool room_for(int more) {
+    if (wall_count + more > wall_room) {
+        int room = SDL_max(wall_count + more, 2 * wall_room);
+        SightWall *bigger = SDL_realloc(walls, (size_t)room * sizeof *walls);
+        if (!bigger) {
+            return false;
+        }
+        walls = bigger;
+        wall_room = room;
+    }
+    return true;
+}
+
 /** @brief One more wall. */
 static void add_wall(Vec2 a, Vec2 b, bool back) {
-    if (wall_count < (int)SDL_arraysize(walls)) {
+    if (room_for(1)) {
         walls[wall_count++] = (SightWall){{a.x, a.y}, {b.x, b.y}, back};
     }
 }
@@ -78,8 +93,17 @@ void lights_box(Rect r) {
 /** @brief A map. */
 void lights_map(const TileMap *map) {
     Rect seen = transform_seen(); // and half a screen more: a light that is out can give a shadow that is in
-    wall_count += sight_walls(map, seen.x - seen.w / 2, seen.y - seen.h / 2, seen.x + seen.w * 1.5f,
-        seen.y + seen.h * 1.5f, walls + wall_count, (int)SDL_arraysize(walls) - wall_count);
+    Rect around = {seen.x - seen.w / 2, seen.y - seen.h / 2, seen.w * 2, seen.h * 2};
+    if (!map->cells || map->size <= 0) {
+        return;
+    }
+    // a wall for each side of each tile is more than there can be
+    int across = SDL_clamp((int)(around.w / map->size) + 3, 0, map->width + 1),
+        down = SDL_clamp((int)(around.h / map->size) + 3, 0, map->height + 1), most = 2 * across * down;
+    if (room_for(most)) {
+        wall_count +=
+            sight_walls(map, around.x, around.y, around.x + around.w, around.y + around.h, walls + wall_count, most);
+    }
 }
 
 /** @brief A light. */

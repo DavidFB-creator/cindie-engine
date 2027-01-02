@@ -36,7 +36,7 @@ In Claude Code:
 /plugin install cindie --marketplace DavidFB-creator/cindie-engine
 ```
 
-[For any other agent](docs/agents.md). It brings a server with which it builds and plays, and [twenty-three skills](skills) about making games: from planning one before writing a line, to enemies that warn before they hurt, a camera that does not make anybody dizzy, or finding out why it is not fun yet. Two of them are whole shelves: [36 kinds of games](skills/genres/SKILL.md), from metroidvania to farms, with what the best ones do and the numbers they use; and [36 drawing styles](skills/art-direction/SKILL.md), from cut paper to stained glass, with their rules and how to draw them with code. Each page says where it comes from.
+[For any other agent](docs/agents.md). It brings a server with which it builds and plays, and [twenty-nine skills](skills) about making games: from planning one before writing a line, to enemies that warn before they hurt, a camera that does not make anybody dizzy, finding out why it is not fun yet, or the last look before saying that it is done. Two of them are whole shelves: [36 kinds of games](skills/genres/SKILL.md), from metroidvania to farms, with what the best ones do and the numbers they use; and [36 drawing styles](skills/art-direction/SKILL.md), from cut paper to stained glass, with their rules and how to draw them with code. Each page says where it comes from.
 
 ## Start
 
@@ -110,8 +110,10 @@ Save a drawing, a map or a sound, and it changes with the game open. The [guide]
 | [**floe**](examples/floe), each one with their phone | [**museum**](examples/museum), lights and shadows |
 | <img src="docs/moving.png" alt="A red van that carries a piano and a wardrobe, stuck on the fridge that has just fallen"> | <img src="docs/bay.png" alt="Somebody rows at sunset among buoys, in front of an island with a lighthouse"> |
 | [**moving**](examples/moving), furniture on a van, with physics | [**bay**](examples/bay), a sunset in 3D |
+| <img src="docs/sparks.webp" alt="A small wizard and a dummy of straw in a yard: blows, an explosion, a beam, poison, fire and rain, with a bar that says how long each part lasts"> | <img src="docs/effects.png" alt="Twelve stamps, each one with an effect: shine, rainbow, metal, burning, glow, water and more"> |
+| [**sparks**](examples/sparks), twenty effects and how long they last | [**effects**](examples/effects), what can be done to an image |
 
-Also [effects](examples/effects), what can be done to an image, [hello](examples/hello) and [blank](examples/blank), where new games start.
+Also [hello](examples/hello) and [blank](examples/blank), where new games start.
 
 ## Is it for you?
 

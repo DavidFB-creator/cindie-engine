@@ -24,10 +24,13 @@ typedef struct {
     Color to; ///< their colour at the end; with a at 0, they fade away
     const Image *image; ///< what each one is or, if it is NULL, a square
     bool light; ///< they give light instead of covering; only with an image
+    bool above; ///< they go over whoever is drawn, and not under: they are drawn by particles_draw_above()
 } ParticleKind;
 
 void particles_throw(const ParticleKind *kind, float x, float y, int count); ///< throws that many from a place
 void particles_update(float dt); ///< moves them: once per picture
-void particles_draw(void); ///< draws them, where they were thrown: if it was in a world, inside of its camera
+void particles_draw(
+    void); ///< draws them, where they were thrown: if it was in a world, inside of its camera. Before whoever has to be seen
+void particles_draw_above(void); ///< the ones that are `above`, such as the sparks of a blow: after everybody
 void particles_clear(void); ///< takes all of them away, such as in another level
 int particles_count(void); ///< how many there are now

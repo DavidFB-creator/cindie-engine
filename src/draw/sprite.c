@@ -37,7 +37,8 @@ bool sprite_update(Sprite *sprite, float dt) {
     float length = length_of(sprite->now), before = sprite->time;
     sprite->time += dt;
     if (sprite->now->once) {
-        return before < length && sprite->time >= length;
+        return sprite->time >= length &&
+               (before < length || (length <= 0 && before <= 0)); // also one that lasts nothing ends once
     }
     if (length > 0) { // it goes round, so that it is as exact after an hour as at the start
         sprite->time = SDL_fmodf(sprite->time, length);

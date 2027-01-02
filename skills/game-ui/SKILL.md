@@ -52,6 +52,8 @@ It is not beside the game: it is the first thing that is seen, and what is touch
 
 For menus that people remember, as those of *Persona*, `references/character.md`: ten rules, how long each thing lasts, and how to build it.
 
+Pausing, a bag, a map, a shop, the end of a level, and sixteen ways of showing the life and the points, with how much of the screen each one takes: `references/kinds.md`.
+
 ## How it moves
 
 | | Seconds | Curve |
@@ -84,7 +86,7 @@ for (int i = 0; i < 3; i++) {
 
 - `ui_style.size` of 22 is good; 18 is the least on a computer, 26 on a television, and 32 on a phone for what is read, with 26 for the rest. Titles, twice as big as the rest.
 - `color_contrast()` of 4.5 at least between letters and what is behind them, and 3 if they are big.
-- Two sizes of letters and two weights on each screen. Not five.
+- Two sizes of letters and two weights on each screen. Not five. Which letters, and what each kind says: `references/letters.md`.
 - **In another language, a button can need three times as much**, and a paragraph, a third more: leave them room, and try them all.
 - **Letters that the player can make bigger**, 1, 1.25 or 1.5 times, which multiply `ui_style.size`. It is what leaves out the most people when it is missing. See `accessibility`.
 - Long texts: 80 letters in each line at most, to one side and not in the middle, and never whole sentences in capitals.

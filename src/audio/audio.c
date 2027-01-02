@@ -5,6 +5,7 @@
 #include "audio/audio.h"
 #include "audio/inside.h"
 #include "platform/asset.h"
+#include <math.h>
 #include <string.h>
 
 /** How many effects can sound at once. */
@@ -25,6 +26,9 @@
 #define NEAR_PART .12f
 /** The most moments that are worked out at once. */
 #define BLOCK 512
+
+/** The longest note that can be asked for, in seconds. */
+#define LONGEST_NOTE_S 600.f
 
 /** @brief A loaded sound, in stereo at 48 kHz. */
 typedef struct {
@@ -66,6 +70,11 @@ static bool mono; ///< see audio_mono()
 static bool effects_loaded; ///< the effects are there: until then, nothing sounds
 static bool by_hand; ///< nobody listens: it is only worked out in audio_render()
 static Uint64 rendered; ///< frames that have been worked out: when nobody listens, this is the clock
+
+/** @brief Are all of them numbers? One that is not would get into the echo, and nothing would be heard any more. */
+static bool all_real(float a, float b, float c, float d) {
+    return isfinite(a) && isfinite(b) && isfinite(c) && isfinite(d);
+}
 
 /** @brief From here to audio_release(), nothing changes meanwhile. */
 void audio_hold(void) {
@@ -218,6 +227,11 @@ static void SDLCALL fill(void *unused, SDL_AudioStream *stream, int need, int to
     }
 }
 
+/** @brief Is it a number of moments a second that a recording can have? One that says a single one would be made enormous. */
+bool rate_is_good(int rate) {
+    return rate >= 4000 && rate <= 384000;
+}
+
 /** @brief Loads an effect. */
 static Clip load_effect(const char *path) {
     const SDL_AudioSpec WANT = {SDL_AUDIO_F32, 2, RATE};
@@ -234,7 +248,7 @@ static Clip load_effect(const char *path) {
         return clip;
     }
     SDL_free(file);
-    if (SDL_ConvertAudioSamples(&is, raw, (int)bytes, &WANT, &out, &made)) {
+    if (rate_is_good(is.freq) && SDL_ConvertAudioSamples(&is, raw, (int)bytes, &WANT, &out, &made)) {
         clip = (Clip){(float *)out, made / 8};
     }
     SDL_free(raw);
@@ -332,6 +346,7 @@ void audio_quit(void) {
     effects_loaded = false;
     songs_quit();
     instruments_quit();
+    hall_forget();
     for (int i = 0; i < MAX_SOUNDS; i++) {
         for (int k = 0; k < MAX_TAKES; k++) {
             SDL_free(clips[i][k].samples);
@@ -343,32 +358,49 @@ void audio_quit(void) {
 
 /** @brief Changes the volumes. */
 void audio_volume(float effects, float music) {
+    if (!all_real(effects, music, 0, 0)) {
+        return;
+    }
+    audio_hold();
     effects_volume = effects;
     music_volume = music * 1.1f;
+    audio_release();
 }
 
 /** @brief Turns the music down. */
 void music_lower(bool on) {
+    audio_hold();
     music_lowered = on ? .3f : 1;
+    audio_release();
 }
 
 /** @brief How big the place sounds. */
 void music_hall(float amount) {
+    if (!isfinite(amount)) {
+        return;
+    }
+    audio_hold();
     hall = SDL_clamp(amount, 0, 1);
+    audio_release();
 }
 
 /** @brief How loud the effects that come next are. */
 void sound_level(float level) {
-    effects_level = SDL_clamp(level, 0, 1);
+    effects_level = isfinite(level) ? SDL_clamp(level, 0, 1) : effects_level;
 }
 
 /** @brief The same in both ears. */
 void audio_mono(bool on) {
+    audio_hold();
     mono = on;
+    audio_release();
 }
 
 /** @brief From where it is heard. */
 void sound_ears(float x, float y, float reach) {
+    if (!all_real(x, y, reach, 0)) {
+        return;
+    }
     audio_hold();
     ears_x = x;
     ears_y = y;
@@ -403,7 +435,7 @@ static void play(Sound sound, Voice how) {
     static int last_take[MAX_SOUNDS];
     how.volume *= effects_level;
     how.step = SDL_clamp(how.step, .01f, 16);
-    if (!can_sound(sound, how.volume)) {
+    if (!all_real(how.volume, how.step, how.x, how.y) || !can_sound(sound, how.volume)) {
         return; // this game has none for this
     }
     const SoundFile *file = &setup->sounds[sound];
@@ -450,7 +482,7 @@ void sound_play_at(Sound sound, float x, float y, float volume, float pitch) {
 
 /** @brief A sound that goes on while it is asked for. */
 void sound_stay(Sound sound, int which, float x, float y, float volume, float pitch) {
-    if (!can_sound(sound, volume) || clips[sound][0].count < 100) {
+    if (!all_real(volume, pitch, x, y) || !can_sound(sound, volume) || clips[sound][0].count < 100) {
         return;
     }
     audio_hold();
@@ -480,10 +512,11 @@ float sound_note(int step) {
 
 /** @brief Plays a note with an instrument. */
 void note_play(Instrument instrument, int note, float volume, float seconds) {
-    if (!setup || instrument < 0 || instrument >= setup->instrument_count) {
+    if (!setup || instrument < 0 || instrument >= setup->instrument_count || !all_real(volume, seconds, 0, 0)) {
         return;
     }
     audio_hold();
-    note_start(&(NoteAsked){instrument, note, SDL_clamp(volume, 0, 1), -1, 0, (int)(seconds * RATE)});
+    note_start(&(NoteAsked){
+        instrument, note, SDL_clamp(volume, 0, 1), -1, 0, (int)(SDL_clamp(seconds, 0, LONGEST_NOTE_S) * RATE)});
     audio_release();
 }

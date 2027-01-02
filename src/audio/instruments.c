@@ -43,6 +43,7 @@ typedef struct {
     float release; ///< seconds that it takes to end when it is let go
     int loop_from; ///< to where it goes back while it is held
     int loop_to; ///< from where, or 0 if it does not
+    bool no_loop; ///< it does not go back, whatever its loop says
     bool whole; ///< it is heard to the end, even if it is let go: a drum
     int turn; ///< of those that take turns, which one it is, from 1
     int turns; ///< how many there are
@@ -157,9 +158,7 @@ static void set_word(Region *r, const char *word, const char *value) {
         r->volume = SDL_powf(10, SDL_clamp(n, -144, 12) / 20);
     } else if (!strcmp(word, "loop_mode")) {
         r->whole = !strcmp(value, "one_shot");
-        if (!strcmp(value, "no_loop") || r->whole) {
-            r->loop_to = 0;
-        }
+        r->no_loop = r->whole || !strcmp(value, "no_loop"); // where the loop is can be said before or after
     }
 }
 
@@ -199,7 +198,7 @@ static int find_recording(Played *p, const char *name) {
     int made = 0;
     SDL_snprintf(path, sizeof path, "instruments/%s", name);
     void *file = asset_load(path, &size);
-    if (file && SDL_LoadWAV_IO(SDL_IOFromConstMem(file, size), true, &is, &raw, &bytes)) {
+    if (file && SDL_LoadWAV_IO(SDL_IOFromConstMem(file, size), true, &is, &raw, &bytes) && rate_is_good(is.freq)) {
         SDL_AudioSpec want = {SDL_AUDIO_S16, SDL_min(is.channels, 2), is.freq};
         SDL_ConvertAudioSamples(&is, raw, (int)bytes, &want, &out, &made);
         is.channels = want.channels;
@@ -229,6 +228,7 @@ static void keep_region(Played *p, Region *r) {
         return;
     }
     int count = p->recordings[r->recording].count;
+    r->loop_to = r->no_loop ? 0 : r->loop_to;
     if (r->loop_to >= count || r->loop_from >= r->loop_to) {
         r->loop_to = r->loop_to && r->loop_from < count - 1 ? count - 1 : 0;
     }
@@ -408,6 +408,15 @@ void notes_let_go(int song) {
     for (int i = 0; i < MAX_NOTES; i++) {
         if (notes[i].state != NOTE_FREE && notes[i].asked.song == song) {
             notes[i].state = NOTE_ENDING;
+        }
+    }
+}
+
+/** @brief All the fingers of a song are lifted: what is heard to its end goes on. */
+void notes_lift(int song) {
+    for (int i = 0; i < MAX_NOTES; i++) {
+        if ((notes[i].state == NOTE_ATTACK || notes[i].state == NOTE_HELD) && notes[i].asked.song == song) {
+            let_go(&notes[i]);
         }
     }
 }

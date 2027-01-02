@@ -6,6 +6,7 @@
  * themselves, each time darker, and then two steps that spread them until they are no longer heard one by one.
  */
 #include "audio/inside.h"
+#include <string.h>
 
 /** How many echoes there are on each side. */
 #define ECHOES 6
@@ -27,6 +28,12 @@ static const int ECHO_LONG[ECHOES] = {1215, 1293, 1390, 1476, 1548, 1623};
 static const int SPREAD_LONG[SPREADS] = {605, 480};
 static Echo echoes[2][ECHOES]; ///< on each side
 static Echo spreads[2][SPREADS]; ///< on each side
+
+/** @brief Silence. */
+void hall_forget(void) {
+    memset(echoes, 0, sizeof echoes);
+    memset(spreads, 0, sizeof spreads);
+}
 
 /** @brief Adds the echo of a place. */
 void hall_render(const float *in, float *out, int frames, float amount) {

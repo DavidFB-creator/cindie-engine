@@ -455,7 +455,9 @@ static void aim_sun(Vec3 sun, float far) {
 /** @brief From here on, a scene. */
 void space_begin(const SpaceView *view, const SpaceLight *light, float width, float height) {
     static const SpaceLight DAY = {.shadows = 15};
-    SDL_assert(!my.open); // a space_begin() without its space_end()
+    if (my.open) {
+        SDL_Log("there is a space_begin() without its space_end()");
+    }
     light = light ? light : &DAY;
     my.open = true;
     my.count = my.lamps = 0;
@@ -488,8 +490,7 @@ void space_begin(const SpaceView *view, const SpaceLight *light, float width, fl
 
 /** @brief A lamp. */
 void space_lamp(Vec3 at, Color color, float reach) {
-    SDL_assert(my.open);
-    if (my.lamps < SPACE_LAMPS && reach > 0) {
+    if (my.open && my.lamps < SPACE_LAMPS && reach > 0) {
         row(my.scene.lamps[my.lamps], at, 1, reach);
         as_light(my.scene.lights[my.lamps++], color, COLOR_WHITE, 1);
     }
@@ -497,8 +498,7 @@ void space_lamp(Vec3 at, Color color, float reach) {
 
 /** @brief Something in the scene. */
 void space_draw(Mesh mesh, SpacePlace place, SpaceLook look) {
-    SDL_assert(my.open);
-    if (!mesh.corners) {
+    if (!my.open || !mesh.corners) {
         return;
     }
     if (my.count == my.room) {
@@ -649,7 +649,8 @@ static Canvas *canvas_for(int width, int height) {
         return NULL;
     }
     Canvas *c = &my.canvas[my.used++];
-    if (c->width != width || c->height != height || !c->seen) {
+    if (c->width != width || c->height != height || !c->seen || !c->depth ||
+        (my.many != SDL_GPU_SAMPLECOUNT_1 && !c->corners)) {
         SDL_ReleaseGPUTexture(my.device, c->seen);
         SDL_ReleaseGPUTexture(my.device, c->corners);
         SDL_ReleaseGPUTexture(my.device, c->depth);
@@ -669,7 +670,10 @@ static Canvas *canvas_for(int width, int height) {
 
 /** @brief Gets all of it ready to be drawn, and gives its image. */
 Image space_end(void) {
-    SDL_assert(my.open);
+    if (!my.open) {
+        SDL_Log("there is a space_end() without its space_begin()");
+        return (Image){0};
+    }
     my.open = false;
     Image out = {.width = my.width, .height = my.height, .right = 1, .bottom = 1};
     if (my.width <= 0 || my.height <= 0 || !get_ready()) {

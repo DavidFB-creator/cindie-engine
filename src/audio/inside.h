@@ -39,6 +39,7 @@ void instruments_quit(void); ///< gives their memory back
 void note_start(const NoteAsked *asked); ///< a note starts
 void note_let_go(int song, int channel, int note); ///< whoever plays it lifts the finger
 void notes_let_go(int song); ///< all those of a song
+void notes_lift(int song); ///< the same as if whoever plays lifted all their fingers: a drum rings to its end
 /** Adds one slice of all the notes. The volume of a note of a song is what songs_volume() says. */
 void notes_render(float *out);
 
@@ -55,9 +56,11 @@ const Channel *songs_channel(int song, int channel); ///< what a channel has bee
 int songs_shift(int song, int channel); ///< in semitones
 float songs_key(void); ///< how much higher the tuned effects are now
 extern SDL_AudioStream *audio_output; ///< where everything goes out, or NULL
+bool rate_is_good(int rate); ///< can a recording have so many moments a second?
 void audio_hold(void); ///< from here to audio_release(), nothing changes meanwhile
 void audio_release(void); ///< see audio_hold()
 
 // ---------- hall.c
 
+void hall_forget(void); ///< nothing is left of what was heard
 void hall_render(const float *in, float *out, int frames, float amount); ///< adds the echo of a place

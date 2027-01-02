@@ -194,7 +194,9 @@ static bool can_cut(const Vec2 *points, const int *left, int count, int i) {
     for (int k = 0; k < count; k++) {
         Vec2 p = points[left[k]];
         bool own = k == i || k == (i + 1) % count || k == (i + count - 1) % count;
-        if (!own && side_of(a, b, p) >= 0 && side_of(b, c, p) >= 0 && side_of(c, a, p) >= 0) {
+        // a place that is said twice, such as where a ring is cut to have a hole, is not in the way of itself
+        bool same = (p.x == a.x && p.y == a.y) || (p.x == b.x && p.y == b.y) || (p.x == c.x && p.y == c.y);
+        if (!own && !same && side_of(a, b, p) >= 0 && side_of(b, c, p) >= 0 && side_of(c, a, p) >= 0) {
             return false;
         }
     }
@@ -203,6 +205,9 @@ static bool can_cut(const Vec2 *points, const int *left, int count, int i) {
 
 /** @brief A flat shape with some height: its lid is cut in triangles, one corner after another. */
 Mesh mesh_raised(const Vec2 *points, int count, float high) {
+    while (count > 3 && points[count - 1].x == points[0].x && points[count - 1].y == points[0].y) {
+        count--; // the first one, said again to close it
+    }
     Corners c = {0};
     int *left = count >= 3 ? SDL_malloc((size_t)count * sizeof *left) : NULL;
     if (!left) {

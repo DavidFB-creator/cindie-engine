@@ -26,6 +26,9 @@ UiStyle ui_style = {.panel = {244, 246, 252, 255},
 
 static int dragged; ///< the slider that is being dragged, or 0
 
+/** The least contrast of a text with what is behind it. */
+#define READ 4.5f
+
 /** @brief How much light a colour gives, as people see it, from 0 to 1. */
 static float light_of(Color c) {
     float part[3] = {(float)c.r / 255, (float)c.g / 255, (float)c.b / 255};
@@ -108,11 +111,23 @@ bool ui_press(int id, Rect area, const char *text, bool main) {
     area.y += 3 * SDL_clamp(press, 0, 1);
     draw_focus(area, hot);
     Color back = main ? ui_style.accent : ui_style.button;
-    draw_shape(area, ui_style.radius,
-        color_mix(back, main ? ui_style.on_accent : ui_style.letters, .1f * SDL_clamp(hot, 0, 1)));
+    Color letters = main ? ui_style.on_accent : ui_style.letters,
+          lit = color_mix(back, letters, .1f * SDL_clamp(hot, 0, 1));
+    if (color_contrast(lit, letters) < READ && color_contrast(lit, letters) < color_contrast(back, letters)) {
+        lit =
+            back; // what is selected has to be read as well as the others: the line around it already says which one it is
+    }
+    draw_shape(area, ui_style.radius, lit);
     text_draw(FONT_BOLD, ui_style.size, 0, area.x + area.w / 2, area.y + area.h / 2, ALIGN_CENTER,
         main ? ui_style.on_accent : ui_style.letters, text);
     return hit;
+}
+
+/** @brief Was something also there in the picture before? If not, it has just come out. seen: output, when it was there for the last time. */
+static bool still_there(Uint64 *seen) {
+    bool there = ui_pictures() - *seen <= 1;
+    *seen = ui_pictures();
+    return there;
 }
 
 /** @brief What all the rows have. */
@@ -166,13 +181,18 @@ bool ui_slider(int id, Rect area, const char *label, int *value, int least, int 
     row_begin(id, area, label, &hot);
     Rect track = {area.x + area.w * .5f, area.y + area.h / 2 - 5, area.w * .5f - 76, 10};
     Rect hand = {track.x - 14, area.y, track.w + 28, area.h}; // it can be touched without aiming
+    static Uint64 seen;
+    if (dragged == id && !still_there(&seen)) {
+        dragged = 0; // it went away while it was being held
+    }
     int before = *value;
     *value += row_step(id) * SDL_max((most - least) / 20, 1);
     if (input.click && in_use(id) && input.mouse.x >= hand.x && input.mouse.x <= hand.x + hand.w &&
         input.mouse.y >= hand.y && input.mouse.y <= hand.y + hand.h) {
         dragged = id;
+        seen = ui_pictures();
     }
-    if (dragged == id && input.mouse_down) {
+    if (dragged == id && !ui_blocked() && (input.mouse_down || input.click)) { // it can be let go in the same picture
         *value = least + (int)SDL_roundf((input.mouse.x - track.x) / track.w * (float)(most - least));
     } else if (dragged == id) {
         dragged = 0;
@@ -242,9 +262,14 @@ static void write_in(char *text, int room, bool code) {
 /** @brief A place to write in. */
 bool ui_field(int id, Rect area, const char *label, char *text, int room, bool code) {
     static int written; // the one that was pressed: it goes on though the mouse moves away
+    static Uint64 seen; // when it was there for the last time
+    if (written == id) {
+        written = still_there(&seen) ? written : 0;
+    }
     float hot;
     bool hit = row_begin(id, area, label, &hot);
     written = hit ? id : input.click && written == id ? 0 : written;
+    seen = hit ? ui_pictures() : seen;
     bool on = !ui_blocked() && (written == id || (ui_focus() == id && input.using_keys));
     written = on && input.step_y ? 0 : written;
     if (on) {
@@ -290,6 +315,7 @@ void ui_tip(Rect near, const char *text) {
     if (area.y < view_area.y + 8) {
         area.y = near.y + near.h + 12;
     }
+    area.y = SDL_clamp(area.y, view_area.y + 8, SDL_max(view_area.y + view_area.h - area.h - 8, view_area.y + 8));
     area.x = SDL_clamp(area.x, view_area.x + 8, view_area.x + view_area.w - area.w - 8);
     draw_shape(area, ui_style.radius, ui_style.letters);
     text_block(FONT_REGULAR, size, area.x + 16, area.y + 11, wide + 2, ALIGN_LEFT, ui_style.panel, text, -1);
@@ -301,10 +327,12 @@ static void write_date(SDL_Time when, char *to, size_t room) {
     SDL_DateFormat order = SDL_DATE_FORMAT_DDMMYYYY;
     SDL_TimeFormat hours = SDL_TIME_FORMAT_24HR;
     to[0] = 0;
-    if (!when || !SDL_TimeToDateTime(when, &d, true)) {
+    if (!when || !SDL_TimeToDateTime(when, &d, !game_testing)) {
         return;
     }
-    SDL_GetDateTimeLocalePreferences(&order, &hours);
+    if (!game_testing) { // a test says the same in any country
+        SDL_GetDateTimeLocalePreferences(&order, &hours);
+    }
     const int first = order == SDL_DATE_FORMAT_MMDDYYYY ? d.month : d.day,
               second = order == SDL_DATE_FORMAT_MMDDYYYY ? d.day : d.month;
     if (order == SDL_DATE_FORMAT_YYYYMMDD) {
@@ -344,13 +372,19 @@ static bool save_row(int id, Rect row, int number, const SaveInfo *info, const c
 int ui_saves(int first_id, Rect area, int from, int count, bool with_empty) {
     static SaveInfo infos[SAVE_SLOTS];
     static float last_seen = -9; // they are files: they are only read when this comes out, and when one changes
-    static int asks = -1; // the one that is going to be erased, if it is said again
+    static int asks = -1; // the place that is going to be erased, if it is said again
+    static int shown_from = -1, shown_count, changes; // which ones are in infos
     from = SDL_clamp(from, 0, SAVE_SLOTS - 1);
     count = SDL_clamp(count, 1, SAVE_SLOTS - from);
-    bool again = SDL_fabsf(input.time - last_seen) > .3f;
-    for (int i = 0; again && i < count; i++) {
-        infos[i] = save_info(from + i);
+    if (SDL_fabsf(input.time - last_seen) > .3f || shown_from != from || shown_count != count ||
+        changes != save_changes()) { // another page, or another screen: what was asked about is not there any more
+        for (int i = 0; i < count; i++) {
+            infos[i] = save_info(from + i);
+        }
         asks = -1;
+        shown_from = from;
+        shown_count = count;
+        changes = save_changes();
     }
     last_seen = input.time;
     int chosen = SAVES_NONE;
@@ -365,21 +399,24 @@ int ui_saves(int first_id, Rect area, int from, int count, bool with_empty) {
         if (info->here || info->broken) {
             Rect erase = rect_right(&row, 130);
             rect_right(&row, 10);
-            if (ui_press(first_id + 2 * i + 1, erase, text_own(asks == i ? OWN_SURE : OWN_ERASE), asks == i)) {
-                if (asks == i && save_erase(from + i)) {
+            if (ui_press(
+                    first_id + 2 * i + 1, erase, text_own(asks == from + i ? OWN_SURE : OWN_ERASE), asks == from + i)) {
+                if (asks == from + i && save_erase(from + i)) {
                     *info = save_info(from + i);
+                    changes = save_changes();
                     ui_select(first_id + 2 * i);
+                    input.ok = false; // this press was for erasing it, and not for choosing it too
                 }
-                asks = asks == i ? -1 : i;
+                asks = asks == from + i ? -1 : from + i;
             }
         }
-        if (save_row(first_id + 2 * i, row, i + 1, info, text_own(info->broken ? OWN_BROKEN : OWN_EMPTY),
-                info->here || with_empty)) {
+        if (save_row(first_id + 2 * i, row, from ? from + i : i + 1, info,
+                text_own(info->broken ? OWN_BROKEN : OWN_EMPTY), info->here || with_empty)) {
             chosen = from + i;
             last_seen = -9; // it may be going to be written
         }
     }
-    if (asks >= 0 && ui_focus() != first_id + 2 * asks + 1) {
+    if (asks >= 0 && ui_focus() != first_id + 2 * (asks - from) + 1) {
         asks = -1; // they have gone to something else
     }
     if (ui_press(first_id + 38, rect_right(&low, 160), text_own(OWN_BACK), false) || input.back) {
@@ -485,6 +522,11 @@ bool ui_controls(int first_id, Rect area) {
 /** @brief A whole screen of options. */
 bool ui_options(int first_id, Rect area) {
     static bool in_controls;
+    static Uint64 seen;
+    if (!still_there(&seen) && in_controls) { // it was closed from there: it opens at its beginning
+        in_controls = false;
+        control_change(CONTROLS_MOST, false);
+    }
     if (in_controls) {
         Rect whole = rect_place(area, SDL_max(area.w, 640), SDL_max(area.h, 560), .5f, .5f);
         if (ui_controls(CONTROLS_ID, whole)) {
@@ -520,8 +562,7 @@ bool ui_options(int first_id, Rect area) {
         window_apply();
     }
     if (changed || screen) {
-        audio_volume((float)settings.effects_volume / 10, (float)settings.music_volume / 10);
-        audio_mono(settings.mono);
+        settings_apply();
         settings_save();
     }
     if (controls_count() &&

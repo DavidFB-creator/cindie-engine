@@ -40,6 +40,7 @@ What costs the most to get right:
 - **What there is, with numbers.** "Enemies" is not a plan; "3 enemies: one follows, one shoots, one blocks the way" is. Each one asks the player for something different, or it is left out.
 - **Three lists:** what it must have, what would be nice, and **what it will not have**. The third one is what makes games get finished.
 - **How it grows.** What is new in each part, and what gets harder. If nothing new comes after the second minute, it is a toy and not a game. Write each challenge in one sentence, with what is wanted **and the skill used to get it**: "cross the gap by timing the jump with the platform". Two sentences with the same skill: one is left over.
+- **What gets better, and what is won.** One answer for each: `references/progress.md` has thirty.
 - **What is boring to make:** title, pause, options, losing, starting again, saving. It is much more work than it seems, and it is always forgotten.
 - **In the code.** What there will be several of, and what all of them share. It is decided now, because you know the whole list and the code does not exist yet: if each enemy is asked for on its own, each one gets its own copy of warning, attacking and being hurt, and the next change has to be made in all of them.
 - **Done when.** Things that can be seen by playing: "losing with one life left shows how many you had caught", and not "good feedback". For each important thing, also what happens when it goes wrong.
@@ -63,7 +64,7 @@ Then multiply: if that minute took an hour and the plan has ten, there are ten h
 ## 5. While it is made
 
 - Always in this order: what can be lost and won from the start to the end, then what is new, then how it looks. That way there is a whole game at every moment, though it is small.
-- After each step, play it and mark what is true in **Done when**, with the number that `play` gave you and what was seen: `- [x] ... -> r17: lives 0 at 41 s`. The number is looked for: what has not been played cannot be marked. If it cannot be seen from here, such as a real gamepad or whether it is fun, it is `- [?] ... -> why`, and that is an honest answer. `check_plan.py` counts them.
+- After each step, play it and mark what is true in **Done when**, with the number that `play` gave you and what was seen: `- [x] ... -> r17: lives 0 at 41 s`. The number is looked for: what has not been played cannot be marked. If you write what was seen as a value, `r17: lives = 0`, that is looked for too; the rest is your word. When the game changes, `build` says what was only seen in the one of before. If it cannot be seen from here, such as a real gamepad or whether it is fun, it is `- [?] ... -> why`, and that is an honest answer. `check_plan.py` counts them.
 - A better idea for this game goes in **Would be nice**. One for another game goes in another file, and stays there.
 - If it changes, change the page. A plan that lies is worse than none.
 - When one thing depends on another, try them together: that the key is taken and that the door opens can both work, and the game still not be finished.

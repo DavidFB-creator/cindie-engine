@@ -103,12 +103,27 @@ def bigger_icon(png):
     return data[:8] + part(b"IHDR", struct.pack(">IIBBBBB", width * times, height * times, 8, kind, 0, 0, 0)) + part(b"IDAT", zlib.compress(big, 9)) + part(b"IEND", b"")
 
 
-def manifest(game_id, name, version, tall):
-    numbers = [int(n) for n in (version.split(".") + ["0", "0"])[:3]]
-    code = numbers[0] * 10000 + numbers[1] * 100 + numbers[2]
+MOST_CODE = 2100000000  # the biggest number of a version that the shop takes
+
+
+def code_of(version, code=None):
+    """The number by which Android knows which version is newer. Two different ones never have the same, and the later one has the bigger one."""
+    if code is not None:
+        if not 0 < code <= MOST_CODE:
+            raise Wrong(f"the number of a version goes from 1 to {MOST_CODE}, and not {code}")
+        return code
+    numbers = re.fullmatch(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?", version)
+    first, second, third = (int(n or 0) for n in numbers.groups()) if numbers else (0, 0, 0)
+    if not numbers or second > 99 or third > 99 or not 0 < first * 10000 + second * 100 + third <= MOST_CODE:
+        raise Wrong(f"from the version {version} no number comes out for Android that is only of it: they are like 1.2.3, from 0.0.1, and the second and the third go up to 99. Or say it with --code, always bigger than the one of before")
+    return first * 10000 + second * 100 + third
+
+
+def manifest(game_id, name, version, tall, code=None):
+    code = code_of(version, code)
     way = "fullUser" if tall else "sensorLandscape"
     return f"""<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="{game_id}" android:versionCode="{max(code, 1)}" android:versionName="{version}">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="{game_id}" android:versionCode="{code}" android:versionName="{version}">
     <uses-sdk android:minSdkVersion="{LEAST}" android:targetSdkVersion="35" />
     <uses-feature android:name="android.hardware.vulkan.version" android:version="0x400003" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -139,7 +154,7 @@ def key_for(have, folder):
     return key
 
 
-def make(source, target, assets, work, to, name, game_id, version, tall, icon, notices, abis, more=(), key=None):
+def make(source, target, assets, work, to, name, game_id, version, tall, icon, notices, abis, more=(), key=None, code=None):
     """All of it. The package is left in `to`."""
     have = tools()
     game_id = ".".join(re.sub(r"[^a-zA-Z0-9_]", "_", p) for p in game_id.split("."))
@@ -153,7 +168,7 @@ def make(source, target, assets, work, to, name, game_id, version, tall, icon, n
     run("javac", have["java"] / f"javac{END}", "-nowarn", "-source", "11", "-target", "11", "-encoding", "UTF-8", "-cp", android, "-d", work / "classes", *sorted(SDL.glob("*.java")), ENGINE / "tools/android/GameActivity.java")
     java_tool(have, "d8", "--release", "--min-api", LEAST, "--lib", android, "--output", work, *sorted((work / "classes").rglob("*.class")))
     (work / "res/drawable-nodpi/icon.png").write_bytes(bigger_icon(icon))
-    (work / "AndroidManifest.xml").write_text(manifest(game_id, name, version, tall), encoding="utf-8")
+    (work / "AndroidManifest.xml").write_text(manifest(game_id, name, version, tall, code), encoding="utf-8")
     aapt2 = have["build"] / f"aapt2{END}"
     run("aapt2", aapt2, "compile", "--dir", work / "res", "-o", work / "res.zip")
     run("aapt2", aapt2, "link", "-o", work / "base.apk", "-I", android, "--manifest", work / "AndroidManifest.xml", work / "res.zip")

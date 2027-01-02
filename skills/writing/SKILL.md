@@ -54,6 +54,8 @@ of the ones with more conditions, one by chance. Note it down, and be quiet for 
 
 "You again", with no conditions. "With that leg?", if they come badly hurt. "Third time today", if they have lost twice. With thirty of these there is somebody there.
 
+Ways of telling something, of choosing, of ending and of being funny, with what each one costs: `references/stories.md`.
+
 ## Each kind of text
 
 - **The name of the game:** something of what is done in it, that can be said aloud and looked for. Not a word with a beautiful sound that could be of a perfume.

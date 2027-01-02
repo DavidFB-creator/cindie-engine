@@ -72,7 +72,7 @@ bool udp_send(int64_t door, UdpAddress to, const void *data, int size) {
 
 /** @brief The next one that has arrived. What was too long, or somebody that is not there any more, is not for us: the next one. */
 int udp_receive(int64_t door, UdpAddress *from, void *data, int room) {
-    for (int tries = 0; tries < 64; tries++) {
+    for (int tries = 0; tries < 4096; tries++) { // somebody can send many that are empty, so that the rest are not read
         struct sockaddr_in s;
         socklen_t size = sizeof s;
         int got = (int)recvfrom(door, data, (size_t)room, 0, (struct sockaddr *)&s, &size);

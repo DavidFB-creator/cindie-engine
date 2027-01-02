@@ -64,7 +64,7 @@ A jump goes `jump² / (2 · gravity)` up, and `run · 2 · jump / gravity` acros
 
 Change **one thing at a time**, and never all at once: less time between dangers, faster, more of them, less room. Put a limit on each one, or in a minute it will be impossible: `SDL_max(.75f - played * .009f, .24f)`.
 
-Which shape to give to a level, how long before something has to be seen, how high a jump is, and where to hide things: `references/structures.md`.
+How to put levels together in a map, and how to make a place that is somewhere: `references/worlds.md`. Which shape to give to a level, how long before something has to be seen, how high a jump is, and where to hide things: `references/structures.md`.
 
 ## Levels by chance
 

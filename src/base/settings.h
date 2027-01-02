@@ -78,12 +78,36 @@ extern bool game_testing; ///< this is a test: the player's settings are neither
 void settings_add(const char *name, int *value, int low, int high);
 
 void settings_load(const char *base); ///< reads them; engine_run() already does it
+/**
+ * @brief Changes one by the name that it has in the file, such as "calm", or one of settings_add(). For tests: it is not written.
+ * @param name its name; for "language", see language_set()
+ * @param value what it will be, kept within its limits
+ * @return false if there is none with that name
+ */
+bool settings_change(const char *name, int value);
+void settings_apply(void); ///< what has been chosen is heard from now on: the volumes, and the same in both ears
 void settings_save(void); ///< writes them: after changing any
 void settings_reset(void); ///< everything as the first time, except the language
 /** A file of the player, where the settings are, to be released with SDL_free(); or NULL. */
 char *player_file_read(const char *name);
-/** Writes one, whole or not at all: such as a saved game. False if it cannot. */
+/** Writes one, whole or not at all: such as a saved game. False if it cannot. It waits for the disk: a millisecond or two, and some more if it is old. */
 bool player_file_write(const char *name, const char *text);
+
+/** @brief The steps of writing a file of the player, for the tests of what happens when one of them fails. */
+typedef enum {
+    PLAYER_FILE_FINE, ///< none fails
+    PLAYER_FILE_WRITE, ///< the disk is full
+    PLAYER_FILE_FLUSH, ///< it does not get to the disk
+    PLAYER_FILE_CLOSE, ///< the same, which is known later
+    PLAYER_FILE_REPLACE, ///< it cannot take the place of the one before, such as when somebody has it open
+    PLAYER_FILE_ROTATE ///< player_file_rename() cannot
+} PlayerFileStep;
+
+extern PlayerFileStep player_file_breaks; ///< only for tests: the step that is going to fail
+bool player_folder_writes(
+    const char *folder); ///< can something be written in a folder, which ends in a bar? It leaves it as it was
+bool player_file_rename(
+    const char *name, const char *to); ///< gives it another name, and takes the place of the one that had it
 bool player_file_erase(const char *name); ///< takes one away; true if it is not there any more
 
 const char *language_code(int lang); ///< such as "en", which is the name of its file

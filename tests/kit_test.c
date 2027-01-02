@@ -2,7 +2,9 @@
  * @file kit_test.c
  * @brief Tests of what every interface is made with: where things go, how they move, and whether they can be read.
  */
+#include "base/controls.h"
 #include "base/layout.h"
+#include "base/save.h"
 #include "base/settings.h"
 #include "check.h"
 #include "draw/motion.h"
@@ -10,6 +12,7 @@
 #include "draw/sprite.h"
 #include "draw/transition.h"
 #include "draw/widgets.h"
+#include <string.h>
 
 /** @brief Are they almost the same? */
 static bool near(float a, float b) {
@@ -103,12 +106,23 @@ static void change(void) {
     changes++;
 }
 
+/** @brief A change that starts another one. */
+static void change_and_go_on(void) {
+    changes += 10;
+    transition_start(TRANSITION_FADE, (Vec2){0, 0}, COLOR_INK, change);
+}
+
 /** @brief From one screen to another, without drawing it. */
 static void test_transition(void) {
+    changes = 0;
     transition_start(TRANSITION_FADE, (Vec2){0, 0}, COLOR_INK, change);
     check(transition_busy() && !changes, "while it is covered, the old screen is still there");
     transition_start(TRANSITION_FADE, (Vec2){0, 0}, COLOR_INK, change);
     check(changes == 1 && transition_busy(), "if another one is asked for, none of them is lost");
+    changes = 0;
+    transition_start(TRANSITION_FADE, (Vec2){0, 0}, COLOR_INK, change_and_go_on);
+    transition_start(TRANSITION_FADE, (Vec2){0, 0}, COLOR_INK, change);
+    check(changes == 12, "nor one that another one had just started");
 }
 
 /** @brief A blow whose last drawing is held. */
@@ -124,6 +138,10 @@ static void test_sprite(void) {
     early = sprite_update(&s, .2f) || early;
     check(!early && first == 0 && second == 1 && sprite_drawing(&s) == 2, "each drawing lasts what it has to");
     check(sprite_update(&s, .2f) && sprite_drawing(&s) == 2, "and it ends when all of them have been seen");
+    static const Animation NOTHING = {.count = 1, .once = true};
+    sprite_play(&s, &NOTHING);
+    bool ends = sprite_update(&s, .01f), again = sprite_update(&s, .01f);
+    check(ends && !again, "one that lasts nothing also ends, and only once");
     sprite_play(&s, &WALK);
     sprite_update(&s, .55f);
     check(sprite_drawing(&s) == 0, "the others go round, all equally long");
@@ -202,6 +220,177 @@ static void test_blocked(void) {
     check(still && value == 6, "a row that is blocked does not move, and the others do");
 }
 
+static int last_chosen; ///< what ui_saves() has just said
+
+/** @brief One picture of the screen of the saved games, in which the button to erase the first row is pressed or not. */
+static void saves_page(int from, bool press) {
+    input.time += .016f;
+    ui_begin();
+    ui_select(51);
+    input.ok = press;
+    last_chosen = ui_saves(50, (Rect){0, 0, 640, 500}, from, 3, true);
+    input.ok = false;
+    ui_end();
+}
+
+/** @brief Nobody erases a saved game that they have not been asked about. */
+static void test_saves(void) {
+    static int coins = 5;
+    static const SaveField KEPT[] = {SAVE_WHOLE("coins", &coins, 0, 9)};
+    game_testing = true;
+    for (int slot = 1; slot < 7; slot++) {
+        save_write(slot, "here", KEPT, 1);
+    }
+    saves_page(1, false);
+    saves_page(1, true); // are you sure, of the first one?
+    saves_page(4, true); // and the page changes before the second press
+    check(save_info(1).here && save_info(4).here, "what is asked of one page is not done in another one");
+    saves_page(4, true);
+    check(last_chosen == SAVES_NONE, "erasing one is not choosing it");
+    check(!save_info(4).here && save_info(1).here, "asked and answered in the same one, it is erased");
+    saves_page(1, false);
+    saves_page(1, true);
+    save_write(1, "another one", KEPT, 1); // the game saves on its own just then
+    saves_page(1, true);
+    check(save_info(1).here, "nor is it erased if it is not the one that was being looked at");
+    for (int slot = 1; slot < 7; slot++) {
+        save_erase(slot);
+    }
+    game_testing = false;
+}
+
+/** @brief One picture of a slider from 0 to 10, with the mouse in a place of its track. */
+static int slid(int value, float x, bool click, bool down, bool blocked) {
+    input.mouse = (Vec2){x, 25};
+    input.mouse_moved = true;
+    input.click = click;
+    input.mouse_down = down;
+    input.mouse_up = click && !down;
+    ui_begin();
+    ui_slider(3, (Rect){0, 0, 400, 50}, "Music", &value, 0, 10); // the mouse gets to it in one picture
+    ui_end();
+    ui_begin();
+    ui_block(blocked);
+    ui_slider(3, (Rect){0, 0, 400, 50}, "Music", &value, 0, 10);
+    ui_block(false);
+    ui_end();
+    input.click = input.mouse_down = input.mouse_up = input.mouse_moved = false;
+    return value;
+}
+
+/** @brief A number that is dragged. Its track goes from 200 to 324. */
+static void test_slider(void) {
+    check(slid(8, 200, true, false, false) == 0 && slid(8, 324, true, false, false) == 10,
+        "a click that is over in the same picture also moves it");
+    check(slid(8, 262, true, true, false) == 5 && slid(5, 300, false, true, false) == 8,
+        "and it goes after the mouse while it is held");
+    slid(8, 300, false, false, false);
+    check(slid(8, 200, false, true, false) == 8, "but not if it was not taken from it");
+    slid(8, 262, true, true, false); // it is held, and its screen goes away
+    input.mouse = (Vec2){300, 25};
+    ui_begin();
+    ui_end();
+    ui_begin();
+    ui_end();
+    check(slid(5, 300, false, true, false) == 5, "nor if it went away while it was being moved, and comes back");
+    float hot, press;
+    input.click = input.mouse_down = true;
+    input.mouse = (Vec2){10, 10};
+    ui_begin();
+    ui_area(9, (Rect){0, 0, 20, 20}, &hot, &press);
+    ui_end();
+    input.click = input.mouse_down = false;
+    input.mouse_up = true; // it is let go when that button is not there
+    ui_begin();
+    ui_end();
+    input.mouse_up = false;
+    input.mouse_down = true; // and something else is pressed, and let go over it
+    ui_begin();
+    ui_end();
+    input.mouse_down = false;
+    input.mouse_up = true;
+    ui_begin();
+    bool pressed = ui_area(9, (Rect){0, 0, 20, 20}, &hot, &press);
+    ui_end();
+    input.mouse_up = false;
+    check(!pressed, "a button that went away while it was held is not pressed when it comes back");
+    input.mouse = (Vec2){-999, -999};
+}
+
+/** @brief What a screen was doing when it was closed is not what it does when it is opened again. */
+static void test_closed(void) {
+    static char name[8] = "ann";
+    const Rect row = {0, 0, 400, 50};
+    input.using_keys = false;
+    input.mouse = (Vec2){300, 25};
+    input.mouse_moved = input.click = input.mouse_up = true;
+    for (int i = 0; i < 2; i++) {
+        ui_begin();
+        ui_field(5, row, "Name", name, sizeof name, false);
+        ui_end();
+        input.mouse_moved = false;
+    }
+    input.click = input.mouse_up = false;
+    input.mouse = (Vec2){-999, -999};
+    for (int i = 0; i < 3; i++) { // another screen
+        ui_begin();
+        ui_end();
+    }
+    ui_select(99);
+    SDL_strlcpy(input.typed, "xyz", sizeof input.typed);
+    ui_begin();
+    ui_field(5, row, "Name", name, sizeof name, false);
+    ui_end();
+    input.typed[0] = 0;
+    check(!strcmp(name, "ann"), "nobody writes in a field of a screen that has just come out");
+    static const Control ONE[] = {{"jump", SDL_SCANCODE_SPACE, SDL_GAMEPAD_BUTTON_SOUTH, false}};
+    static UiButton buttons[64];
+    controls_setup(ONE, 1);
+    const Rect area = {0, 0, 640, 600};
+    for (int i = 0; i < 3; i++) { // the options, and from there, the controls
+        ui_begin();
+        ui_select(207);
+        input.ok = i == 1;
+        ui_options(200, area);
+        input.ok = false;
+        ui_end();
+    }
+    int in_controls = 0, in_options = 0;
+    for (int i = ui_buttons(buttons, 64) - 1; i >= 0; i--) {
+        in_controls += buttons[i].id >= 9000;
+    }
+    ui_begin(); // the game closes all of it
+    ui_end();
+    ui_begin();
+    ui_end();
+    ui_begin();
+    ui_options(200, area);
+    ui_end();
+    for (int i = ui_buttons(buttons, 64) - 1; i >= 0; i--) {
+        in_options += buttons[i].id >= 200 && buttons[i].id < 240;
+    }
+    check(in_controls > 0 && in_options > 0,
+        "the options open at their beginning, though they were closed from the controls");
+    controls_setup(NULL, 0);
+}
+
+/** @brief A text without a single place to cut it, just as long as what is looked at. */
+static void test_long_word(void) {
+    int wrong = 0;
+    for (int n = 500; n < 515; n++) {
+        static char text[1200];
+        float high[2];
+        for (int after = 0; after < 2; after++) { // what is behind its end is not looked at
+            SDL_memset(text, after ? 'b' : 0, sizeof text - 1);
+            SDL_memset(text, 'a', (size_t)n);
+            text[n] = 0;
+            high[after] = text_block(FONT_REGULAR, 20, 0, 0, 300, ALIGN_LEFT, COLOR_INK, text, 0);
+        }
+        wrong += high[0] != high[1];
+    }
+    check(!wrong, "a word of any length ends where it ends");
+}
+
 /** @brief All the tests of the kit. */
 int main(int argc, char **argv) {
     (void)argc, (void)argv;
@@ -211,6 +400,10 @@ int main(int argc, char **argv) {
     test_transition();
     test_sprite();
     test_hidden_button();
+    test_saves();
+    test_slider();
+    test_closed();
+    test_long_word();
     test_blocked();
     test_count();
     test_own_prompts();

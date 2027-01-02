@@ -10,6 +10,7 @@
 #include "run/engine.h"
 #include "run/inside.h"
 #include <SDL3/SDL.h>
+#include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -31,6 +32,10 @@
 #define MAX_WAITING 64
 /** The most steps in one order: ten minutes. */
 #define MAX_STEPS 36000
+/** The most steps that are measured in one order: ten seconds of game. */
+#define MAX_MEASURED 600
+/** Steps that are played before measuring: the first ones are slower, because nothing is ready yet. */
+#define WARM_UP 20
 
 /** @brief Something that the game shows. */
 typedef struct {
@@ -43,7 +48,8 @@ typedef struct {
 
 /** @brief A text that is on the screen. */
 typedef struct {
-    char says[96]; ///< what it says
+    char says[96]; ///< what it says, or its beginning
+    size_t long_one; ///< how many bytes all of it has
     DrawnText drawn; ///< how it is; what it says in there is not used
     bool under; ///< there is something over it, such as the options: it is not what has to be read now
 } Text;
@@ -62,6 +68,12 @@ static char *answer; ///< the answer that is being written
 static size_t answer_long; ///< how much there is of it
 static size_t answer_room; ///< how much fits
 static char notes[4096]; ///< what has been told since the last answer, one in each line
+static float thinks_ms[MAX_MEASURED]; ///< of each step that has been measured, what the game takes
+static float draws_ms[MAX_MEASURED]; ///< and its drawing
+static float both_ms[MAX_MEASURED]; ///< and the two together, which is how long that picture took
+static int measured; ///< how many there are
+static const char *measure_wrong; ///< why it could not be measured, or NULL
+static SDL_Mutex *notes_lock; ///< for the notes: what is said in the log comes from any thread
 static bool running; ///< in a window, time goes by on its own
 
 /** @brief Shows something. One with the same name takes the place of the one before. */
@@ -101,10 +113,12 @@ void door_action(const char *name, void (*action)(void)) {
 
 /** @brief Tells something. When there is too much, the last ones are lost. */
 void door_note(const char *text) {
+    SDL_LockMutex(notes_lock);
     size_t n = strlen(notes);
     if (n + strlen(text) + 2 < sizeof notes) {
         SDL_snprintf(notes + n, sizeof notes - n, "%s\n", text);
     }
+    SDL_UnlockMutex(notes_lock);
 }
 
 // ---------- the answers
@@ -132,8 +146,12 @@ static void say(const char *format, ...) {
 
 /** @brief Adds a text between quotes, with whatever JSON does not take written in its way. */
 static void say_text(const char *text, size_t most) {
+    size_t n = SDL_strnlen(text, most);
+    while (n == most && n && text[n] && ((unsigned char)text[n] & 0xC0) == 0x80) { // not in the middle of a letter
+        most = --n;
+    }
     say("\"");
-    for (size_t i = 0; text[i] && i < most; i++) {
+    for (size_t i = 0; i < n; i++) {
         unsigned char c = (unsigned char)text[i];
         if (c == '"' || c == '\\') {
             say("\\%c", c);
@@ -160,6 +178,7 @@ static void say_value(const Shown *s) {
 
 /** @brief Adds the notes, and forgets them. */
 static void say_notes(void) {
+    SDL_LockMutex(notes_lock);
     say(",\"notes\":[");
     char *rest;
     int n = 0;
@@ -169,6 +188,20 @@ static void say_notes(void) {
     }
     say("]");
     notes[0] = 0;
+    SDL_UnlockMutex(notes_lock);
+}
+
+/** @brief An area whose numbers are numbers: if not, it is said, because nothing of it is seen. */
+static Rect real_area(Rect area, const char *says) {
+    if (isfinite(area.x) && isfinite(area.y) && isfinite(area.w) && isfinite(area.h)) {
+        return area;
+    }
+    if (says) {
+        char note[160];
+        SDL_snprintf(note, sizeof note, "\"%.90s\" is drawn in a place that is no number: it is not seen", says);
+        door_note(note);
+    }
+    return (Rect){0};
 }
 
 /** @brief Adds all that can be known without looking at the picture. */
@@ -180,15 +213,16 @@ static void say_all(void) {
         const UiButton *b = &buttons[i];
         say("%s{\"id\":%d,\"says\":", i ? "," : "", b->id);
         say_text(b->says, sizeof b->says);
-        say(",\"x\":%.0f,\"y\":%.0f,\"w\":%.0f,\"h\":%.0f,\"selected\":%s}", (double)b->area.x, (double)b->area.y,
-            (double)b->area.w, (double)b->area.h, b->id == ui_focus() ? "true" : "false");
+        Rect at = real_area(b->area, b->says);
+        say(",\"x\":%.0f,\"y\":%.0f,\"w\":%.0f,\"h\":%.0f,\"selected\":%s}", (double)at.x, (double)at.y, (double)at.w,
+            (double)at.h, b->id == ui_focus() ? "true" : "false");
     }
     say("],\"texts\":[");
     for (int i = 0; i < text_count; i++) {
         say("%s{\"says\":", i ? "," : "");
         say_text(texts[i].says, sizeof texts[i].says);
-        const Rect *at = &texts[i].drawn.area;
-        say(",\"x\":%.0f,\"y\":%.0f}", (double)at->x, (double)(at->y + at->h / 2));
+        Rect at = real_area(texts[i].drawn.area, texts[i].says);
+        say(",\"x\":%.0f,\"y\":%.0f}", (double)at.x, (double)(at.y + at.h / 2));
     }
     say("],\"values\":{");
     int n = 0;
@@ -218,6 +252,7 @@ static void say_all(void) {
 
 /** @brief Adds an area. */
 static void say_area(const char *name, Rect area) {
+    area = real_area(area, NULL);
     say(",\"%s\":[%.1f,%.1f,%.1f,%.1f]", name, (double)area.x, (double)area.y, (double)area.w, (double)area.h);
 }
 
@@ -239,13 +274,23 @@ static void say_details(void) {
 
 // ---------- the orders
 
-/** @brief A text is being drawn. The same one twice in a row, such as with a shadow, is only noted once: the last one, which is on top. */
+/** @brief Is it the same text again, moved a bit, as the one that is drawn first as a shadow? Two buttons can also say the same in two places. */
+static bool is_shadow(const Text *before, const DrawnText *drawn) {
+    const Rect *a = &before->drawn.area, *b = &drawn->area;
+    float near_by = SDL_max(drawn->size * .3f, 3);
+    return before->long_one == strlen(drawn->says) && !strncmp(before->says, drawn->says, strlen(before->says)) &&
+           SDL_fabsf(a->x - b->x) <= near_by && SDL_fabsf(a->y - b->y) <= near_by &&
+           SDL_fabsf(before->drawn.size - drawn->size) <= near_by;
+}
+
+/** @brief A text is being drawn. With its shadow, it is only noted once: the last one, which is on top. */
 static void text_seen(const DrawnText *drawn) {
-    if (text_count && !strncmp(texts[text_count - 1].says, drawn->says, sizeof texts[0].says - 1)) {
+    if (text_count && is_shadow(&texts[text_count - 1], drawn)) {
         text_count--;
     }
     if (text_count < MAX_TEXTS) {
-        SDL_strlcpy(texts[text_count].says, drawn->says, sizeof texts[text_count].says);
+        SDL_utf8strlcpy(texts[text_count].says, drawn->says, sizeof texts[text_count].says);
+        texts[text_count].long_one = strlen(drawn->says);
         texts[text_count].under = ui_blocked();
         texts[text_count++].drawn = *drawn;
     }
@@ -272,6 +317,33 @@ static bool steps(const DoorHost *host, int count) {
     return true;
 }
 
+/** @brief Measures some steps. False if the game has closed. */
+static bool measure(const DoorHost *host, int count) {
+    measured = 0;
+    measure_wrong = NULL;
+    for (int i = -WARM_UP; i < count; i++) {
+        text_count = 0;
+        int k = SDL_max(i, 0);
+        if (!host->measure(&thinks_ms[k], &draws_ms[k])) {
+            return false;
+        }
+        if (draws_ms[k] < 0) {
+            measure_wrong = "the graphics card has not drawn it, so it cannot be measured";
+            return true;
+        }
+        both_ms[k] = thinks_ms[k] + draws_ms[k];
+    }
+    measured = count;
+    return true;
+}
+
+/** @brief Adds how long something has taken: what is usual, which is the one in the middle, and the slowest of each hundred. */
+static void say_times(const char *name, float *ms) {
+    SDL_qsort(ms, (size_t)measured, sizeof *ms, floats_by_size);
+    say(",\"%s\":%.3f,\"%s_at_worst\":%.3f", name, (double)ms[measured / 2], name,
+        (double)ms[measured - 1 - measured / 100]);
+}
+
 /** @brief Changes a value: "NAME VALUE". What was wrong, or NULL. */
 static const char *change(char *what) {
     char *value = strrchr(what, ' ');
@@ -283,31 +355,64 @@ static const char *change(char *what) {
     if (!s || s->action) {
         return "the game does not show that value";
     }
+    char *end;
+    double number = SDL_strtod(value, &end);
+    bool yes = !strcmp(value, "true"), no = !strcmp(value, "false");
+    if (!yes && !no && (end == value || *end || !isfinite(number) || SDL_fabs(number) > 2e9)) {
+        return "that is not a value: it is a number, true or false";
+    }
+    number = yes ? 1 : no ? 0 : number;
     if (s->number) {
-        *s->number = (float)SDL_atof(value);
+        *s->number = (float)number;
     } else if (s->whole) {
-        *s->whole = !strcmp(value, "true") ? 1 : SDL_atoi(value);
+        *s->whole = (int)number;
     } else {
-        *s->flag = !strcmp(value, "true") || !strcmp(value, "1");
+        *s->flag = number != 0;
     }
     return NULL;
+}
+
+/** @brief How well a button answers to a name: 3 for its number, 2 for all of its text, 1 for a long one of which only the beginning is known, or 0. */
+static int answers_to(const UiButton *button, const char *which) {
+    char number[16];
+    SDL_snprintf(number, sizeof number, "%d", button->id);
+    return !strcmp(number, which)                                                       ? 3
+           : !button->cut && !SDL_strcasecmp(button->says, which)                       ? 2
+           : button->cut && !SDL_strncasecmp(button->says, which, strlen(button->says)) ? 1
+                                                                                        : 0;
 }
 
 /** @brief Presses a button by its number or by what it says. What was wrong, or NULL. */
 static const char *press(const char *which) {
     UiButton buttons[128];
-    int count = ui_buttons(buttons, SDL_arraysize(buttons));
+    int count = ui_buttons(buttons, SDL_arraysize(buttons)), best = 0, alike = 0;
+    const UiButton *found = NULL;
     for (int i = 0; i < count; i++) {
-        char number[16], act[64];
-        SDL_snprintf(number, sizeof number, "%d", buttons[i].id);
-        if (!strcmp(number, which) || !SDL_strcasecmp(buttons[i].says, which)) {
-            Rect a = buttons[i].area;
-            SDL_snprintf(act, sizeof act, "click=%.1f=%.1f", (double)(a.x + a.w / 2), (double)(a.y + a.h / 2));
-            input_act(act);
-            return NULL;
+        int much = answers_to(&buttons[i], which);
+        if (much > best) {
+            best = much;
+            alike = 0;
+            found = &buttons[i];
         }
+        alike += much && much == best;
     }
-    return "there is no button with that number or that text now";
+    if (!found) {
+        return "there is no button with that number or that text now";
+    }
+    if (best == 1 && alike > 1) {
+        return "several buttons begin like that, and their texts are too long: use the number, which is their id";
+    }
+    if (alike > 1) {
+        char note[120];
+        SDL_snprintf(note, sizeof note,
+            "%d buttons say that: the first one has been pressed, with id %d. The others can be, by their id", alike,
+            found->id);
+        door_note(note);
+    }
+    char act[64];
+    Rect a = found->area;
+    SDL_snprintf(act, sizeof act, "click=%.1f=%.1f", (double)(a.x + a.w / 2), (double)(a.y + a.h / 2));
+    return input_act(act);
 }
 
 /** @brief Does what an order says, and writes the answer. False if the game has to close. */
@@ -327,7 +432,7 @@ static bool obey(const DoorHost *host, char *order) {
         if (name && strcmp(rest, "drop=ok") != 0 && control_find(name, strlen(name)) == CONTROLS_MOST) {
             wrong = "the game has no control with that name: they are in look, in controls";
         } else {
-            input_act(rest);
+            wrong = input_act(rest);
         }
     } else if (!strcmp(order, "press")) { // a button, by its number or by what it says
         wrong = press(rest);
@@ -344,6 +449,10 @@ static bool obey(const DoorHost *host, char *order) {
         wrong = host->shot(rest) ? NULL : "the picture cannot be saved";
     } else if (!strcmp(order, "sound")) {
         wrong = host->sound(rest) >= 0 ? NULL : "the sound cannot be saved: it is only kept without a window";
+    } else if (!strcmp(order, "measure")) { // how long some steps take
+        wrong = host->shown ? "it is measured without a window" : NULL;
+        goes_on = wrong || measure(host, SDL_clamp(SDL_atoi(rest), 1, MAX_MEASURED));
+        wrong = wrong ? wrong : measure_wrong;
     } else if (!strcmp(order, "run") || !strcmp(order, "pause")) {
         running = order[0] == 'r' && host->shown;
         wrong = host->shown ? NULL : "without a window, time only goes by with step";
@@ -359,10 +468,17 @@ static bool obey(const DoorHost *host, char *order) {
     } else {
         say("{\"ok\":true,\"open\":%s", goes_on ? "true" : "false");
     }
-    if (!strcmp(order, "look") || !strcmp(order, "inspect")) {
+    if (!wrong && (!strcmp(order, "look") || !strcmp(order, "inspect"))) {
         say_all();
     }
-    if (!strcmp(order, "inspect")) {
+    if (!strcmp(order, "measure") && !wrong && goes_on) {
+        say(",\"vertices\":%d", gfx_vertices());
+        say_times("thinks_ms", thinks_ms);
+        say_times("draws_ms", draws_ms);
+        say_times("both_ms",
+            both_ms); // added before being put in order: the slowest of one and of the other may be two pictures
+    }
+    if (!wrong && !strcmp(order, "inspect")) {
         say_details();
     }
     say_notes();
@@ -375,7 +491,12 @@ static bool obey(const DoorHost *host, char *order) {
 /** @brief An order has arrived whole. */
 static void keep_order(const char *line) {
     SDL_LockMutex(lock);
-    if (waiting_count < MAX_WAITING && line[0]) {
+    while (waiting_count == MAX_WAITING) { // whoever sends them waits, instead of losing one without a word
+        SDL_UnlockMutex(lock);
+        SDL_Delay(1);
+        SDL_LockMutex(lock);
+    }
+    if (line[0]) {
         SDL_strlcpy(waiting[(waiting_first + waiting_count++) % MAX_WAITING], line, ORDER_LONG);
     }
     SDL_SignalCondition(arrived);
@@ -435,12 +556,17 @@ static void SDLCALL logged(void *unused, int category, SDL_LogPriority priority,
     door_note(message);
 }
 
+/** @brief Also what is said while the game starts, such as a drawing that is missing. */
+void door_hears(void) {
+    notes_lock = SDL_CreateMutex();
+    SDL_SetLogOutputFunction(logged, NULL);
+}
+
 /** @brief Does what it is told. */
 void door_run(const DoorHost *host) {
     char order[ORDER_LONG];
     lock = SDL_CreateMutex();
     arrived = SDL_CreateCondition();
-    SDL_SetLogOutputFunction(logged, NULL);
     text_drawn = text_seen;
     running = host->shown;
     SDL_DetachThread(SDL_CreateThread(listen, "door", NULL));

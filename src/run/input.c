@@ -9,6 +9,7 @@
 #include "base/window.h"
 #include "draw/prompts.h"
 #include "draw/ui.h"
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -66,10 +67,21 @@ void input_clear(void) {
     controls_clear();
 }
 
+/** @brief A letter back: of what has just been typed in this same picture or, if there is nothing, of what there was. */
+static void erase_one(void) {
+    const char *end = input.typed + strlen(input.typed);
+    if (input.typed[0]) {
+        SDL_StepBackUTF8(input.typed, &end);
+        input.typed[end - input.typed] = 0;
+    } else {
+        input.erased++;
+    }
+}
+
 /** @brief The keys that do something in a text. True if this was one of them. */
 static bool on_text_key(const SDL_KeyboardEvent *key) {
     if (key->key == SDLK_BACKSPACE) {
-        input.erased++;
+        erase_one();
     } else if (key->key == SDLK_V && (key->mod & (SDL_KMOD_CTRL | SDL_KMOD_GUI))) {
         char *text = SDL_GetClipboardText();
         SDL_utf8strlcpy(input.typed, text ? text : "", sizeof input.typed);
@@ -168,7 +180,8 @@ void input_repeat(float dt) {
     for (size_t i = 0; i < SDL_arraysize(holds); i++) {
         Hold *h = &holds[i];
         if ((h->x || h->y) && (h->t -= dt) < 0) {
-            h->t = .13f;
+            h->t = SDL_max(h->t + .13f,
+                0); // what has gone by counts for the next one: so many a second, with any number of pictures
             step(h->dev, h->x, h->y);
         }
     }
@@ -176,7 +189,8 @@ void input_repeat(float dt) {
 
 /** @brief A finger while playing: the stick on the left and the button on the right, both at the same time. */
 static void on_finger(Uint32 type, const SDL_TouchFingerEvent *f) {
-    float x = f->x * view_area.w + view_area.x, y = f->y * view_area.h + view_area.y;
+    Vec2 at = gfx_from_part(f->x, f->y);
+    float x = at.x, y = at.y;
     TouchResult did = {0};
     if (type == SDL_EVENT_FINGER_DOWN) {
         bool free_ = touch_plays != TOUCH_NOTHING && !ui_at(x, y);
@@ -197,6 +211,10 @@ static void on_finger(Uint32 type, const SDL_TouchFingerEvent *f) {
     static SDL_FingerID holds_ok; // which finger is on the button
     if (did.press && type != SDL_EVENT_FINGER_CANCELED) {
         input.ok = true;
+    }
+    if (did.press && type == SDL_EVENT_FINGER_UP) { // a quick tap on the side of the stick: it is over already
+        controls_ok(true);
+        controls_ok(false);
     }
     if (did.press && type == SDL_EVENT_FINGER_DOWN) {
         controls_ok(true);
@@ -220,6 +238,7 @@ static void on_mouse(const SDL_MouseButtonEvent *b, bool down) {
     if (down) { // to move the mouse without meaning it is not to play with it
         input.pad = 0;
         input.click = true;
+        finger_gone = false; // another one comes in the same picture
         input.using_finger = b->which == SDL_TOUCH_MOUSEID;
     } else {
         input.mouse_up = true;
@@ -263,7 +282,8 @@ bool input_event(const SDL_Event *e) {
             break;
         case SDL_EVENT_TEXT_INPUT:
             if (input.typing) {
-                SDL_strlcat(input.typed, e->text.text, sizeof input.typed);
+                size_t there = strlen(input.typed); // what does not fit is cut between two letters
+                SDL_utf8strlcpy(input.typed + there, e->text.text, sizeof input.typed - there);
             }
             break;
         case SDL_EVENT_KEY_UP:
@@ -321,15 +341,31 @@ void input_before(void) {
 static char pending[16][64]; ///< what input_act() has asked for
 static int pending_count; ///< how many
 
-/** @brief Does one thing of a script in the next picture. */
-void input_act(const char *what) {
-    if (pending_count < (int)SDL_arraysize(pending)) {
-        SDL_strlcpy(pending[pending_count++], what, sizeof pending[0]);
+/** @brief Does one thing of a script in the next picture. What is wrong with it, or NULL. */
+const char *input_act(const char *what) {
+    static const char *const KNOWN[] = {"ok", "let_go", "back", "pause", "left", "right", "up", "down", "erase",
+        "move=", "click=", "grab=", "stick", "type=", "language=", "setting=", "control=", "drop=", "with="};
+    bool known = false;
+    for (size_t i = 0; i < SDL_arraysize(KNOWN); i++) {
+        size_t n = strlen(KNOWN[i]);
+        bool begins = KNOWN[i][n - 1] == '=' || !strcmp(KNOWN[i], "stick");
+        known = known || (begins ? !strncmp(what, KNOWN[i], n) : !strcmp(what, KNOWN[i]));
     }
+    if (!known) {
+        return "nobody can do that: see the options of --keys in the guide";
+    }
+    if (strlen(what) >= sizeof pending[0]) {
+        return "that is too long for a single picture: say it in several";
+    }
+    if (pending_count == (int)SDL_arraysize(pending)) {
+        return "too many things in a single picture: let a step go by";
+    }
+    SDL_strlcpy(pending[pending_count++], what, sizeof pending[0]);
+    return NULL;
 }
 
 /**
- * @brief One thing of a test: ok, let_go, back, pause, left, right, up, down, move=X=Y, click=X=Y, grab=X=Y, stickN=X=Y, type=TEXT, erase, control=NAME, which goes on until drop=NAME; drop=ok lets go only of ok.
+ * @brief One thing of a test: ok, let_go, back, pause, left, right, up, down, move=X=Y, click=X=Y, grab=X=Y, stickN=X=Y, type=TEXT, erase, language=CODE, setting=NAME=VALUE, control=NAME, which goes on until drop=NAME; drop=ok lets go only of ok.
  * @param what it, which goes on until a comma
  * @param n how many letters
  */
@@ -345,6 +381,8 @@ static void act(const char *what, size_t n) {
         char *e;
         x = strtof(at + 1, &e);
         y = *e == '=' ? strtof(e + 1, NULL) : 0;
+        x = isfinite(x) ? x : 0;
+        y = isfinite(y) ? y : 0;
     }
     if (n == 2 && !strncmp(what, "ok", 2)) {
         input.ok = input.ok_down = true; // as if it were held, until let_go
@@ -371,14 +409,40 @@ static void act(const char *what, size_t n) {
         }
         control_act(name, false);
     } else if (n > 5 && !strncmp(what, "type=", 5)) {
-        SDL_strlcpy(input.typed, what + 5, SDL_min(n - 5 + 1, sizeof input.typed));
+        char text[sizeof input.typed];
+        SDL_strlcpy(text, what + 5, SDL_min(n - 5 + 1, sizeof text));
+        size_t there = strlen(input.typed);
+        SDL_utf8strlcpy(input.typed + there, text, sizeof input.typed - there);
     } else if (n == 5 && !strncmp(what, "erase", 5)) {
-        input.erased++;
+        erase_one();
     } else if (n > 5 && !strncmp(what, "with=", 5)) {
         static const char *const NAMES[WITH_COUNT] = {
             "keyboard", "xbox", "playstation", "nintendo", "gamepad", "fingers"};
         for (int i = 0; i < WITH_COUNT; i++) {
             prompts_forced = strlen(NAMES[i]) == n - 5 && !strncmp(what + 5, NAMES[i], n - 5) ? i : prompts_forced;
+        }
+    } else if (n > 9 && !strncmp(what, "language=", 9)) {
+        int lang = 0;
+        while (lang < LANG_COUNT &&
+               (strlen(language_code(lang)) != n - 9 || strncmp(what + 9, language_code(lang), n - 9))) {
+            lang++;
+        }
+        if (language_there(lang)) {
+            language_set(lang);
+        } else {
+            SDL_Log("the game is not in that language: it has those of assets/lang");
+        }
+    } else if (n > 8 && !strncmp(what, "setting=", 8)) { // setting=calm=1
+        char name[40];
+        const char *value = memchr(what + 8, '=', n - 8);
+        SDL_strlcpy(name, what + 8, SDL_min((value ? (size_t)(value - what) : n) - 8 + 1, sizeof name));
+        if (!value || !settings_change(name, SDL_atoi(value + 1))) {
+            SDL_Log("there is no setting called %s, or its value is missing", name);
+        } else {
+            settings_apply();
+            if (input_by_person) {
+                window_apply();
+            }
         }
     } else if (at && !strncmp(what, "stick", 5)) {
         test_stick[SDL_atoi(what + 5) & 15] = (Vec2){x, y};

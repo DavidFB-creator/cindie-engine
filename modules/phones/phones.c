@@ -37,6 +37,9 @@ typedef struct {
     Color color; ///< of their phone
     char shows[SAYS_LONG]; ///< what they see, already written, to send it only when it changes
     char has[SAYS_LONG]; ///< the same without its sentence: what can be touched
+    int buttons; ///< how many buttons they see
+    int choices; ///< how many big ones
+    bool writes; ///< they can write
     int number; ///< which screen it is: another one each time that `has` changes
 } Seat;
 
@@ -93,6 +96,15 @@ static void add_list(Writing *w, const char *name, const char *const *list, int 
     add(w, "]");
 }
 
+/** @brief How many there are in a list that ends with a NULL, or that is full. */
+static int how_many(const char *const *list, int most) {
+    int n = 0;
+    while (n < most && list[n]) {
+        n++;
+    }
+    return n;
+}
+
 /** @brief Copies a text that somebody has written, without what cannot be drawn, and with no letter cut in half. */
 static void copy_clean(char *to, size_t room, const char *from) {
     size_t size = 0;
@@ -131,6 +143,8 @@ static void tell_who(Phones *p, int player) {
     web_say(p->web, p->seats[player].guest, w.text);
 }
 
+static void let_go(Phone *player);
+
 /** @brief Somebody says who they are: they go to their place, or to a new one. */
 static void come_in(Phones *p, int guest, const char *text) {
     static const Uint32 COLORS[8] = {0xFF5A4F, 0x3D8BFF, 0x18A67E, 0xE0A100, 0x9B5DE5, 0xE85D9A, 0x00A3B5, 0xB8693D};
@@ -166,6 +180,7 @@ static void come_in(Phones *p, int guest, const char *text) {
         *player = (Phone){.chosen = -1};
         SDL_strlcpy(seat->id, id, sizeof seat->id);
     }
+    let_go(player); // the page that comes does not know what was held in the one before
     seat->guest = guest;
     player->here = true;
     player->away = false;
@@ -196,7 +211,7 @@ static void does(Phone *player, const Seat *seat, const char *text) {
             }
             break;
         case 'd':
-            if (which >= 0 && which < PHONE_BUTTONS && of_now(seat, text + 1)) {
+            if (which >= 0 && which < seat->buttons && of_now(seat, text + 1)) {
                 player->pressed[which] = player->down[which] = true;
             }
             break;
@@ -207,11 +222,11 @@ static void does(Phone *player, const Seat *seat, const char *text) {
             break;
         case 'c':
             if (of_now(seat, text + 1)) {
-                player->chosen = which >= 0 && which < PHONE_CHOICES ? which : -1;
+                player->chosen = which >= 0 && which < seat->choices ? which : -1;
             }
             break;
         case 'w':
-            if (which == seat->number) {
+            if (seat->writes && which == seat->number) {
                 text = SDL_strchr(text + 1 + (text[1] == ' '), ' ');
                 copy_clean(player->wrote, sizeof player->wrote, text ? text + 1 : "");
             }
@@ -274,6 +289,9 @@ void phones_show(Phones *p, int player, const PhoneScreen *screen) {
     add_list(&w, ",\"buttons\":[", screen->buttons, PHONE_BUTTONS);
     add_list(&w, ",\"choices\":[", screen->choices, PHONE_CHOICES);
     bool same = seat->number && !SDL_strcmp(w.text, seat->has);
+    seat->writes = screen->writes; // only what they see can be touched, whatever the page says
+    seat->buttons = how_many(screen->buttons, PHONE_BUTTONS);
+    seat->choices = how_many(screen->choices, PHONE_CHOICES);
     if (!same) { // another screen, and not only another sentence
         SDL_strlcpy(seat->has, w.text, sizeof seat->has);
         seat->number++;

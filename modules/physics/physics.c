@@ -8,6 +8,7 @@
 #include "physics.h"
 #include <SDL3/SDL.h>
 #include <box2d/box2d.h>
+#include <float.h>
 #include <string.h>
 
 /** Seconds of a step. */
@@ -18,8 +19,6 @@
 #define MOST_STEPS 5
 /** What a box of a metre and of the usual weight weighs for Box2D. */
 #define USUAL_MASS (PHYSICS_METRE * PHYSICS_METRE)
-/** The most points of an outline of a map. */
-#define OUTLINE 4096
 
 /** @brief A thing. */
 typedef struct {
@@ -31,6 +30,8 @@ typedef struct {
     b2Vec2 now; ///< and where it is
     b2Rot turned_before; ///< the same, how it was turned
     b2Rot turned; ///< and how it is
+    b2Vec2 pulled; ///< how much it is being pulled in this picture
+    b2Vec2 owed; ///< what that comes to, as a blow, until the next step
 } Thing;
 
 /** @brief A join. */
@@ -98,6 +99,22 @@ static PhysicsThing thing_of_shape(b2ShapeId shape) {
     return b2Shape_IsValid(shape) ? thing_of_body(b2Shape_GetBody(shape)) : 0;
 }
 
+/** @brief All the shapes of a body, to be released with SDL_free(); or NULL. */
+static b2ShapeId *shapes_of(b2BodyId body, int *count) {
+    int room = b2Body_GetShapeCount(body);
+    b2ShapeId *shapes = room ? SDL_malloc((size_t)room * sizeof *shapes) : NULL;
+    *count = shapes ? b2Body_GetShapes(body, shapes, room) : 0;
+    return shapes;
+}
+
+/** @brief All that touches a body now, to be released with SDL_free(); or NULL. */
+static b2ContactData *contacts_of(b2BodyId body, int *count) {
+    int room = b2Body_GetContactCapacity(body);
+    b2ContactData *contacts = room ? SDL_malloc((size_t)room * sizeof *contacts) : NULL;
+    *count = contacts ? b2Body_GetContactData(body, contacts, room) : 0;
+    return contacts;
+}
+
 /** @brief Notes down where a thing is, without any way from before. */
 static void settle(Thing *t) {
     t->before = t->now = b2Body_GetPosition(t->body);
@@ -122,6 +139,10 @@ Physics *physics_new(Vec2 gravity) {
     world.gravity = in(gravity);
     world.workerCount = 1; // a game has few things, and threads would take more than they give
     p->world = b2CreateWorld(&world);
+    if (!b2World_IsValid(p->world)) { // there are too many already
+        SDL_free(p);
+        return NULL;
+    }
     b2BodyDef ground = b2DefaultBodyDef();
     p->ground = b2CreateBody(p->world, &ground);
     return p;
@@ -217,6 +238,13 @@ static void step(Physics *p) {
             b2Body_SetTargetTransform(j->hand, (b2WorldTransform){j->wanted, b2Rot_identity}, STEP_S, true);
         }
     }
+    for (int i = 0; i < p->thing_count; i++) {
+        Thing *t = &p->things[i];
+        if (t->here && (t->owed.x != 0 || t->owed.y != 0)) {
+            b2Body_ApplyLinearImpulseToCenter(t->body, b2MulSV(USUAL_MASS, t->owed), true);
+            t->owed = b2Vec2_zero;
+        }
+    }
     b2World_Step(p->world, STEP_S, PARTS);
     for (int i = 0; i < p->thing_count; i++) {
         Thing *t = &p->things[i];
@@ -234,7 +262,14 @@ static void step(Physics *p) {
 /** @brief Time goes by. */
 void physics_update(Physics *p, float dt) {
     p->event_count = 0;
-    p->ahead -= SDL_clamp(dt, 0, MOST_STEPS * STEP_S);
+    dt = SDL_clamp(dt, 0, MOST_STEPS * STEP_S);
+    for (int i = 0; i < p->thing_count;
+        i++) { // a pull is asked for in each picture, and there are not always as many as steps
+        Thing *t = &p->things[i];
+        t->owed = b2MulAdd(t->owed, dt, t->pulled);
+        t->pulled = b2Vec2_zero;
+    }
+    p->ahead -= dt;
     while (p->ahead < -1e-5f) { // a picture of a sixtieth has to be a whole step, though a float is never exact
         step(p);
         p->ahead += STEP_S;
@@ -344,6 +379,7 @@ static PhysicsThing add_body(Physics *p, const PhysicsSetup *s) {
     def.userData = (void *)(uintptr_t)thing;
     t->body = b2CreateBody(p->world, &def);
     t->here = true;
+    t->pulled = t->owed = b2Vec2_zero;
     t->tag = s->tag;
     settle(t);
     return thing;
@@ -432,19 +468,27 @@ bool physics_resting(const Physics *p, PhysicsThing thing) {
 /** @brief Other layers that it goes through. */
 void physics_ignores(Physics *p, PhysicsThing thing, uint32_t layers) {
     Thing *t = thing_of(p, thing);
-    b2ShapeId shapes[64];
-    int count = t ? b2Body_GetShapes(t->body, shapes, SDL_arraysize(shapes)) : 0;
+    int count = 0;
+    b2ShapeId *shapes = t ? shapes_of(t->body, &count) : NULL;
     for (int i = 0; i < count; i++) {
         b2Filter filter = b2Shape_GetFilter(shapes[i]);
         filter.maskBits = ~(uint64_t)layers;
         b2Shape_SetFilter(shapes[i], filter);
     }
+    SDL_free(shapes);
 }
 
 /** @brief Somewhere else. */
 void physics_place(Physics *p, PhysicsThing thing, Vec2 at, float angle) {
     Thing *t = thing_of(p, thing);
     if (t) {
+        int count = 0;
+        b2ContactData *contacts = contacts_of(t->body, &count);
+        for (int i = 0; i < count; i++) { // what was resting on it does not stay asleep in the air
+            b2Body_SetAwake(b2Shape_GetBody(contacts[i].shapeIdA), true);
+            b2Body_SetAwake(b2Shape_GetBody(contacts[i].shapeIdB), true);
+        }
+        SDL_free(contacts);
         b2Body_SetTransform(t->body, in(at), b2MakeRot(angle));
         b2Body_SetLinearVelocity(t->body, b2Vec2_zero);
         b2Body_SetAngularVelocity(t->body, 0);
@@ -481,7 +525,7 @@ void physics_push(Physics *physics, PhysicsThing thing, Vec2 push, Vec2 at) {
 void physics_pull(Physics *p, PhysicsThing thing, Vec2 force) {
     Thing *t = thing_of(p, thing);
     if (t) {
-        b2Body_ApplyForceToCenter(t->body, b2MulSV(USUAL_MASS, in(force)), true);
+        t->pulled = b2Add(t->pulled, in(force));
     }
 }
 
@@ -489,12 +533,21 @@ void physics_pull(Physics *p, PhysicsThing thing, Vec2 force) {
 void physics_blast(Physics *p, Vec2 at, float reach, float push) {
     for (int i = 0; i < p->thing_count && reach > 0; i++) {
         Thing *t = &p->things[i];
-        b2ShapeId shape;
-        if (!t->here || b2Body_GetType(t->body) != b2_dynamicBody || b2Body_GetShapes(t->body, &shape, 1) < 1) {
+        if (!t->here || b2Body_GetType(t->body) != b2_dynamicBody) {
             continue;
         }
-        b2Vec2 near_ = b2Shape_GetClosestPoint(shape, in(at)), way = b2Sub(b2Body_GetWorldCenter(t->body), in(at));
-        float far = b2Distance(near_, in(at));
+        int count = 0;
+        b2ShapeId *shapes = shapes_of(t->body, &count);
+        b2Vec2 near_ = b2Vec2_zero, way = b2Sub(b2Body_GetWorldCenter(t->body), in(at));
+        float far = FLT_MAX;
+        for (int k = 0; k < count; k++) { // of all its pieces, the nearest one
+            b2Vec2 point = b2Shape_GetClosestPoint(shapes[k], in(at));
+            if (b2Distance(point, in(at)) < far) {
+                far = b2Distance(point, in(at));
+                near_ = point;
+            }
+        }
+        SDL_free(shapes);
         if (far < reach && b2Length(way) > .01f) {
             Vec2 blow = out(b2MulSV(push * (1 - far / reach), b2Normalize(way)));
             physics_push(p, handle(i, t->turn), blow, out(near_));
@@ -546,7 +599,7 @@ static b2Vec2 start_of(const TileMap *map, int column, int row, int side) {
 static void add_line(b2BodyId body, const b2Vec2 *points, int count, bool loop, float grip, float size) {
     b2ChainDef def = b2DefaultChainDef();
     b2SurfaceMaterial material = b2DefaultSurfaceMaterial();
-    material.friction = grip;
+    material.friction = SDL_max(grip, 0); // with less than nothing, Box2D does not take the line
     def.points = points;
     def.pointCount = count;
     def.isLoop = loop;
@@ -560,22 +613,31 @@ static void add_line(b2BodyId body, const b2Vec2 *points, int count, bool loop, 
 
 /** @brief Goes round a group of tiles, from an edge of it, and adds it as a line that closes. */
 static void add_outline(b2BodyId body, const TileMap *map, int column, int row, int side, uint8_t *seen, float grip) {
-    static b2Vec2 points[OUTLINE];
-    int count = 0, c = column, r = row, s = side, before = -1;
+    b2Vec2 *points = NULL;
+    int count = 0, room = 0, c = column, r = row, s = side, before = -1;
+    bool whole = true;
     do {
         seen[(size_t)r * (size_t)map->width + (size_t)c] |= (uint8_t)(1 << s);
-        if (s != before &&
-            count < OUTLINE) { // only where it turns: what is straight is a single line, without joins to trip on
-            points[count++] = start_of(map, c, r, s);
+        if (s != before && whole) { // only where it turns: what is straight is a single line, without joins to trip on
+            if (count == room) {
+                room = room ? 2 * room : 64;
+                b2Vec2 *more = SDL_realloc(points, (size_t)room * sizeof *points);
+                whole = more != NULL;
+                points = more ? more : points;
+            }
+            if (whole) {
+                points[count++] = start_of(map, c, r, s);
+            }
         }
         before = s;
         follow(map, &c, &r, &s);
     } while (c != column || r != row || s != side);
-    if (count >= 4 && count < OUTLINE) {
+    if (count >= 4 && whole) {
         add_line(body, points, count, true, grip, map->size);
     } else {
-        SDL_Log("a group of tiles of the map has too many corners: %d at most", OUTLINE);
+        SDL_Log("there is no memory for a group of tiles of the map: nothing stops there");
     }
+    SDL_free(points);
 }
 
 /** @brief All that is solid in a map. */
@@ -635,16 +697,17 @@ typedef bool (*Touching)(PhysicsThing other, b2Vec2 push, const void *with);
 /** @brief Is there any contact of which that is true? */
 static bool any_contact(const Physics *p, PhysicsThing thing, Touching is, const void *with) {
     const Thing *t = thing_of(p, thing);
-    b2ContactData contacts[32];
-    int count = t ? b2Body_GetContactData(t->body, contacts, SDL_arraysize(contacts)) : 0;
-    for (int i = 0; i < count; i++) {
+    int count = 0;
+    bool found = false;
+    b2ContactData *contacts = t ? contacts_of(t->body, &count) : NULL;
+    for (int i = 0; i < count && !found; i++) {
         PhysicsThing a = thing_of_shape(contacts[i].shapeIdA), b = thing_of_shape(contacts[i].shapeIdB);
         b2Vec2 normal = contacts[i].manifold.normal; // from the first one to the second one
-        if (contacts[i].manifold.pointCount > 0 && is(a == thing ? b : a, a == thing ? b2Neg(normal) : normal, with)) {
-            return true;
-        }
+        found =
+            contacts[i].manifold.pointCount > 0 && is(a == thing ? b : a, a == thing ? b2Neg(normal) : normal, with);
     }
-    return false;
+    SDL_free(contacts);
+    return found;
 }
 
 /** @brief Is it this one? */
@@ -698,10 +761,20 @@ PhysicsThing physics_find(const Physics *p, Vec2 at) {
     return s.found;
 }
 
+/** @brief Something that is on the way. Ghosts do not count, nor does the one that one looks from inside of. */
+static float see(b2ShapeId shape, b2Vec2 point, b2Vec2 normal, float part, void *context) {
+    if (b2Shape_IsSensor(shape) || part <= 0) {
+        return -1; // as if it were not there
+    }
+    *(PhysicsSeen *)context = (PhysicsSeen){thing_of_shape(shape), out(point), out(normal)};
+    return part; // from now on, only what is nearer
+}
+
 /** @brief What is found first. */
 PhysicsSeen physics_look(const Physics *p, Vec2 from, Vec2 to) {
-    b2RayResult r = b2World_CastRayClosest(p->world, in(from), b2Sub(in(to), in(from)), b2DefaultQueryFilter());
-    return r.hit ? (PhysicsSeen){thing_of_shape(r.shapeId), out(r.point), out(r.normal)} : (PhysicsSeen){0};
+    PhysicsSeen seen = {0};
+    b2World_CastRay(p->world, in(from), b2Sub(in(to), in(from)), b2DefaultQueryFilter(), see, &seen);
+    return seen;
 }
 
 // ---------- joins

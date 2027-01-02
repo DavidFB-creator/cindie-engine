@@ -96,6 +96,8 @@ Show `camera.x`, `camera.y` and the hero with `door_number()`, play with a bot, 
 
 Whether it makes somebody dizzy, only people know. Ask after ten minutes, and ask whoever was **watching** too.
 
+Which kind of camera goes with which game, several people on one screen, and what makes people ill: `references/kinds.md`.
+
 From: [Scroll Back](https://www.gamedeveloper.com/design/scroll-back-the-theory-and-practice-of-cameras-in-side-scrollers), by Itay Keren, where nearly all the examples come from, [the maths of shaking](http://www.mathforgameprogrammers.com/gdc2016/GDC2016_Eiserloh_Squirrel_JuicingYourCameras.pdf), by Squirrel Eiserloh, [the code of Celeste](https://github.com/NoelFB/Celeste/blob/master/Source/Player/Player.cs), and [what makes people dizzy](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/117). Those of the table without a name are ours.
 
 Also: `level-design`, `game-feel`, `accessibility`.

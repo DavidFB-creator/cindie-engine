@@ -249,6 +249,8 @@ static const ParticleKind DUST = {.angle = -PI / 2, .spread = PI, .speed_low = 2
 particles_throw(&DUST, x, y, 8);
 ```
 
+`particles_draw()` goes before whoever has to be seen, so that smoke does not hide them, and `particles_draw_above()`, after: it draws the ones that are `.above`, such as the sparks of a blow. [`sparks`](../examples/sparks) has twenty effects, from a hit to rain, with how long each part lasts.
+
 ## Interfaces
 
 [`draw/widgets.h`](../src/draw/widgets.h)
@@ -422,10 +424,10 @@ There are 16 places, and [`ui_saves()`](../src/draw/widgets.h) is the whole scre
 
 ![The screen of the saved games: one with its date, which is going to be erased, and two empty places](saves.webp)
 
-- **It does not get lost.** The one before is always kept as a copy. If the power goes off while it is being written, or the disk is failing, the copy is read.
-- **It lasts from one version to the next.** It is a text with names: what is new in the game stays as it was, and what is not there any more is left out.
+- **It does not get lost.** The one before is always kept as a copy, and the new one takes its place only when it is whole and on the disk. If the power goes off, the disk is full or somebody has the file open, `save_write()` says so, and there is still a good one. It takes a millisecond or two, so save at a door, and not in each picture.
+- **It lasts from one version to the next.** It is a text with names: what is new in the game stays as it was, and what is not there any more is left out. So put everything at its start before reading, or the second place has things of the first.
 - **It is not believed:** what is read never goes out of the limits of the list.
-- In a test nothing is written: the saved games are only in memory, and yours are not touched.
+- In a test nothing is written: the saved games are only in memory, and yours are not touched. Their clock is not that of the computer either, but one that begins on 1 January 2027, so that the same steps give the same.
 
 They go next to the program on Windows or, if nothing can be written there, in the folder of the player; on Linux, in `~/.local/share/ID/`, and on a Mac, in `~/Library/Application Support/ID/`. For any other file, `player_file_write()`.
 
@@ -551,17 +553,19 @@ What is in `assets/` is closed in a single file, `data.pak`, when the game is bu
 ./build/game/game.exe --live assets
 ```
 
-Opened like this, the game reads its files from that folder, and **what you save is seen at once**, without closing it nor building again: drawings, texts, sounds and songs. If what is saved is not good, what there was goes on.
+Opened like this, the game reads its files from that folder, and **what you save is seen at once**, without closing it nor building again: drawings, texts, sounds and songs. If what is saved is not good, or is empty for a moment, what there was goes on.
 
 What the engine cannot change on its own, such as a map, is told to the game in `on_change`, of its `Game`:
 
 ```c
 static void on_change(const char *name) {
-    if (!SDL_strcmp(name, "maps/cave.txt")) {
-        begin();
+    if (!SDL_strcmp(name, "maps/cave.txt") && tile_map_load(&drawn, name, 48)) { // if it is not good, drawn stays as it was
+        begin(); // a new game, which starts with tiles_copy(&map, &drawn)
     }
 }
 ```
+
+Two maps, then: `drawn`, as it is in the file, and `map`, where the coins are taken. An editor leaves the file empty for a moment while it saves it, and somebody may be playing.
 
 What is changed in the code does need building. When you give the game to somebody, its files go closed inside `data.pak` as always, and this is not used.
 
@@ -572,19 +576,20 @@ Any game understands these, and does not open a window for the first four:
 | Option | What it does |
 |---|---|
 | `--shot seen.png` | saves what is seen |
-| `--sound heard.wav` | saves what is heard until then |
+| `--sound heard.wav` | saves what is heard from the start until that second, and nothing else: with `--at 2`, two seconds |
 | `--at 3` | at which second |
-| `--keys "0.5:right,1:ok"` | plays: `ok`, `let_go`, `back`, `pause`, `left`, `right`, `up`, `down`, `click=640=360`, `move=X=Y`, `grab=X=Y` until `let_go`, `stick0=X=Y`, `type=Ana`, `erase`, and `control=jump` until `drop=jump` |
+| `--keys "0.5:right,1:ok"` | plays: `ok`, `let_go`, `back`, `pause`, `left`, `right`, `up`, `down`, `click=640=360`, `move=X=Y`, `grab=X=Y` until `let_go`, `stick0=X=Y`, `type=Ana`, `erase`, `language=es`, `setting=calm=1`, and `control=jump` until `drop=jump` |
 | `--size 1920x1080` | another size |
 | `--safe 0,90,0,60` | as if that many pixels could not be used at the left, the top, the right and the bottom |
 | `--live assets` | reads its files from that folder, and changes them while it is open |
 | `--another yes` | opens the game though it is already open, to play online with yourself |
 | `--door hidden` | another program gives the orders: see [agents](agents.md) |
-| `--bench 5` | opens the window, measures the pictures per second and writes `bench.txt` |
+| `--bench 5` | measures the pictures per second and writes `bench.txt`, without opening a window |
+| `--shown yes` | with `--bench`, opens it, to count the screen too |
 
 What a game shows with [`run/door.h`](../src/run/door.h) can be read and changed from outside while it is tested: where the hero is, how many lives there are, or an action such as going to another level.
 
-Time goes by in steps of a sixtieth of a second and chance is always the same, so the same command gives the same picture. Rules that are kept apart from the drawing, with the chance of [`rules/chance.h`](../src/rules/chance.h), can be tested on their own.
+Time goes by in steps of a sixtieth of a second and chance is always the same, so the same command gives the same picture in the same computer, whether the sound is also asked for or not. What is saved and what is heard are worked out in the same steps. Rules that are kept apart from the drawing, with the chance of [`rules/chance.h`](../src/rules/chance.h), can be tested on their own.
 
 `python tools/review.py path/of/the/game.exe` looks at its first screen, and says which texts are cut, are one over another or cannot be read. Agents are told on their own, with each picture.
 
@@ -600,7 +605,7 @@ It builds the game, and leaves in `mygame/dist` a `.zip` on Windows, a `.tar.gz`
 
 The name comes from `.name` in your `Game`, and the version, from `project(mygame VERSION 1.0.0)`. Before the first one, change `.id`: on Linux, the saved games are in a folder with that name.
 
-**For the three systems at once**, `--github` writes the instructions for GitHub: each time that you tag a version, it builds it on Windows, on a Mac and on an old Ubuntu, so that it opens in nearly all of them, and leaves all of it in a release that only you see until you publish it. So you do not need to have the three.
+**For the three systems at once**, `--github` writes the instructions for GitHub, without touching them if you have changed them: each time that you tag a version, it builds it on Windows, on a Mac and on an old Ubuntu, so that it opens in nearly all of them, and leaves all of it in a release that only you see until you publish it. So you do not need to have the three.
 
 - On [itch.io](https://itch.io/docs/butler/pushing), each file goes in its own channel, `windows`, `linux` and `mac`.
 - Windows says that it does not know who has made a program that is not signed. It is so with nearly all small games: "More info", and "Run anyway". Signing costs money. A Mac says the same, and then it is opened from its settings, in Privacy and Security.
@@ -620,6 +625,7 @@ It is the same game: the finger already moves, and there is a place for each but
 - A game is held lying down, unless its `.gfx.tall` is `true`: then it is also played standing up. What is read goes in `safe_area`, where neither the camera nor the round corners get in the way.
 - `prompt_text()` draws fingers until something else is used, such as a gamepad.
 - A phone closes what is not in front, without saying anything: save after each thing, and not when leaving.
+- Android tells versions apart by a number that only goes up. It comes from yours, 10203 for 1.2.3, so the second and the third go up to 99; if you need another one, `--code`.
 - The `.apk` goes signed with a key that is only for trying. To give it to people, make yours once with `keytool`, never lose it, and say it with `--key mine.keystore`, with its password in `ANDROID_KEY_PASSWORD`: a new version with another key is not taken as the same game. Google Play asks for another format, `.aab`, which is not made for now.
 
 **On an iPhone**, the game is made on a Mac with Xcode, and it leaves an `.ipa` for iOS 15 or later. Apple only lets it be installed once it is signed, and for that each one needs an account of theirs: the `.ipa` comes without a signature, so that you put yours. It has been seen in a simulator, and not on a real one yet.

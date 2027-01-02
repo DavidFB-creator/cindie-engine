@@ -47,6 +47,8 @@ sound_stay(S_ENGINE, 0, car.x, car.y, .5f, .6f + car.speed / 500); // what lasts
 
 A score can be written as code. `examples/music/score.py` does it, with nothing but Python: change its chords, its melody and its tempo, and it writes the `.mid`. The instruments of that example are CC0, and can be copied.
 
+Seventeen kinds of music and eight sets of sounds, with their tempo and when to take each one, chords to begin with, and how to go from one song to another: `references/kinds.md`.
+
 What makes a tune that can be heard for an hour:
 
 - 8 or 16 bars that go round, with a second time that changes something.

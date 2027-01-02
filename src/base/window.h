@@ -18,6 +18,8 @@ typedef enum {
 extern Touch touch_plays; ///< what the fingers do now: it can change in the middle of a game
 extern SDL_Window *main_window; ///< the window
 extern TouchPad touch_pad; ///< the fingers on this screen, which move whoever plays with the keyboard
+extern bool input_by_person; ///< in a test, somebody can also play with their own hands: there is a window
+extern bool input_by_person; ///< a test with a window: the sticks and the keys of whoever is in front of it count too
 extern Vec2 test_stick[16]; ///< in the tests, where each stick points
 
 /**

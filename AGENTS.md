@@ -40,7 +40,7 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 1. `cmake --build --preset default` (or `linux`), without warnings.
 2. `ctest --preset default`: also the layers, the comments and the shaders.
 3. `doxygen`, without warnings: every function, field and variable is explained.
-4. Look at it, and listen to it: `--shot`, `--sound` and `--keys`, with the examples.
+4. Look at it, and listen to it: `--shot`, `--sound` and `--keys`, with the examples. No test opens a window in front of whoever is using the computer: `nobody_sees()` in `tests/trust_test.py` looks at it.
 5. **The documents are part of the change.** The [README](README.md) first, because it is what a person sees before anything else; then the guide, the skills, the examples and the [changelog](CHANGELOG.md). Look at all of them each time, and not only at the one that is about what has changed: numbers, lists and pictures grow old. `tests/docs_test.py` checks that they speak of all there is, that their links go somewhere, and that they do not name what is gone. What it cannot check is whether they are nice to read: that is for you.
 
 ## Where each thing is
@@ -72,6 +72,8 @@ Read the [README](README.md) first, and the [guide](docs/guide.md) for how each 
 | change rooms, or how one gets into them | `modules/online/online.c` and, for the server, `meet.h` and `server/meet.c`; `tests/online_test.c` |
 | change what is looked for in a screen | `tools/review.py`; its test is `tests/review_test.py`, which also looks at all the examples |
 | change what an agent can do | `src/run/door.c`, and `tools/mcp.py`; its test is `tests/mcp_test.py` |
+| change what is written down of what has been played, and what it proves | `written_down()`, `built_from()` and `changed_since()` in `tools/mcp.py`, and `receipt()` in `skills/plan-game/scripts/check_plan.py`; its test is `tests/trust_test.py` |
+| change how time, pictures and sound go in a test | `fixed_step()` in `src/run/engine.c`; the same test |
 | change how a mistake in a name is explained | `tools/names.py`, which reads the headers |
 | change what an agent is told about its plan, and what it has to have played | `skills/plan-game/scripts/check_plan.py`, and `plan_of()` in `tools/mcp.py` |
 | change what an agent is told about its code | `skills/clean-code/scripts/repeats.py`, and `taken_from()` in `tools/mcp.py` |
