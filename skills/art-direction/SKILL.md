@@ -125,6 +125,8 @@ People notice it in a second, and stop trusting the rest. It is not one thing: i
 
 Give it **one thing that only somebody would have put there**: the ghost that yawns if you leave it alone, the golem with moss in its hair, a sound made with the mouth. One is enough, and it is what will be remembered.
 
+**Who is in it** is half of how it looks: kinds of characters, how each one is drawn with code, and how to make several of one family are in `animation`, in its page `characters`.
+
 ## Look at it
 
 Put a picture of your game beside those of the examples. If somebody could think that they are the same game with another skin, change point 2 or 5. Then look at it very small: what is seen first has to be the player.

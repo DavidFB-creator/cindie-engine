@@ -431,6 +431,24 @@ static void save_png(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *texture, co
     SDL_ReleaseGPUTransferBuffer(inside.device, download);
 }
 
+/** @brief Draws on a texture all that there is in this picture. own: it is not the window. */
+static void draw_all(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *target, bool own, Color back) {
+    tell_module(true);
+    SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
+    batches_send(copy);
+    letters_send(copy);
+    SDL_EndGPUCopyPass(copy);
+    batches_run_layers(commands);
+    inside.keeps = false;
+    SDL_GPUTexture *before = screen_wanted() ? screen_texture(inside.target_w, inside.target_h) : NULL;
+    if (before) {
+        batches_run_screen(commands, before, true, back);
+        screen_run(commands, target, own);
+    } else {
+        batches_run_screen(commands, target, own, back);
+    }
+}
+
 /** @brief Sends the picture to the graphics card. */
 void gfx_frame_end(Color back, const char *png) {
     SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(inside.device);
@@ -450,24 +468,27 @@ void gfx_frame_end(Color back, const char *png) {
         SDL_SubmitGPUCommandBuffer(commands);
         return;
     }
-    tell_module(true);
-    SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
-    batches_send(copy);
-    letters_send(copy);
-    SDL_EndGPUCopyPass(copy);
-    batches_run_layers(commands);
-    inside.keeps = false;
-    SDL_GPUTexture *before = screen_wanted() ? screen_texture(inside.target_w, inside.target_h) : NULL;
-    if (before) {
-        batches_run_screen(commands, before, true, back);
-        screen_run(commands, target, png != NULL);
-    } else {
-        batches_run_screen(commands, target, png != NULL, back);
-    }
+    draw_all(commands, target, png != NULL, back);
     if (png) {
         save_png(commands, target, png);
         SDL_ReleaseGPUTexture(inside.device, target);
     } else {
         lost = SDL_SubmitGPUCommandBuffer(commands) ? 0 : lost + 1;
     }
+}
+
+/** @brief Draws the picture where nobody sees it, and waits until it is finished. */
+float gfx_frame_measure(Color back) {
+    SDL_GPUTexture *target = texture_to_draw_on(OWN_FORMAT, inside.target_w, inside.target_h);
+    SDL_GPUCommandBuffer *commands = target ? SDL_AcquireGPUCommandBuffer(inside.device) : NULL;
+    Uint64 start = SDL_GetTicksNS();
+    if (commands) {
+        draw_all(commands, target, true, back);
+        SDL_GPUFence *fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
+        SDL_WaitForGPUFences(inside.device, true, &fence, 1);
+        SDL_ReleaseGPUFence(inside.device, fence);
+    }
+    float ms = (float)(SDL_GetTicksNS() - start) / 1e6f;
+    SDL_ReleaseGPUTexture(inside.device, target);
+    return ms;
 }

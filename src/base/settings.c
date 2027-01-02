@@ -51,20 +51,36 @@ void settings_add(const char *name, int *value, int low, int high) {
     }
 }
 
+/** @brief Writes a file, and waits until it is on the disk, and not only on its way there. */
+static bool write_for_sure(const char *path, const char *text) {
+    SDL_IOStream *file = SDL_IOFromFile(path, "wb");
+    size_t size = strlen(text);
+    bool ok = file && SDL_WriteIO(file, text, size) == size && SDL_FlushIO(file);
+    return file && SDL_CloseIO(file) && ok;
+}
+
 /** @brief Writes a file next to the program in one go: if the power goes off halfway, the old one is still there. */
 bool player_file_write(const char *name, const char *text) {
     char path[1200], new_path[1210];
     SDL_snprintf(path, sizeof path, "%s%s", program_folder, name);
     SDL_snprintf(new_path, sizeof new_path, "%s.tmp", path);
-    if (!SDL_SaveFile(new_path, text, strlen(text))) {
+    if (!write_for_sure(new_path, text)) {
+        SDL_RemovePath(new_path);
         return false;
     }
     if (SDL_RenamePath(new_path, path)) {
         return true;
     }
-    bool ok = SDL_SaveFile(path, text, strlen(text)); // somebody else has it open
+    bool ok = write_for_sure(path, text); // somebody else has it open
     SDL_RemovePath(new_path);
     return ok;
+}
+
+bool player_file_rename(const char *name, const char *to) {
+    char path[1200], new_path[1200];
+    SDL_snprintf(path, sizeof path, "%s%s", program_folder, name);
+    SDL_snprintf(new_path, sizeof new_path, "%s%s", program_folder, to);
+    return SDL_RenamePath(path, new_path);
 }
 
 char *player_file_read(const char *name) {
@@ -106,17 +122,25 @@ void settings_reset(void) {
     settings_save();
 }
 
-/** @brief One line of the file: it is only believed within what is possible. */
-static void read_line(const char *line) {
+bool settings_change(const char *name, int value) {
     for (int i = 0; i < list_count; i++) {
-        size_t length = strlen(list[i].name);
-        if (strncmp(line, list[i].name, length) || line[length] != ' ') {
-            continue;
+        if (!strcmp(list[i].name, name)) {
+            *list[i].value = SDL_clamp(value, list[i].low, list[i].high);
+            if (list[i].value == &settings.fps_limit && settings.fps_limit) {
+                settings.fps_limit = SDL_max(settings.fps_limit, FPS_MIN);
+            }
+            return true;
         }
-        *list[i].value = SDL_clamp(SDL_atoi(line + length), list[i].low, list[i].high);
-        if (list[i].value == &settings.fps_limit && settings.fps_limit) {
-            settings.fps_limit = SDL_max(settings.fps_limit, FPS_MIN);
-        }
+    }
+    return false;
+}
+
+/** @brief One line of the file: it is only believed within what is possible. */
+static void read_line(char *line) {
+    char *value = strchr(line, ' ');
+    if (value) {
+        *value = 0;
+        settings_change(line, SDL_atoi(value + 1));
     }
 }
 

@@ -38,6 +38,23 @@ What the hands nearly did, counts.
 
 **Hands are forgiven in silence. What changes how hard it is can be turned off in the options.** And if somebody notices it and uses it, such as dying on purpose so that they let go, it is in the wrong place. Do not lie about what is lost: a game said that dying too much would erase everything, it was not true, and people found out.
 
+## Kinds of difficulty
+
+| | Seen in | Take it if | Not if |
+|---|---|---|---|
+| **dying a lot, and losing nothing** | *Super Meat Boy*, *VVVVVV*, *Hotline Miami*: back in a second | short tests | being tense is the point |
+| **going back for what one had** | *Hollow Knight* | the way there is short | five minutes have to be done again |
+| **nobody dies: it goes worse** | *Pizza Tower*, *Untitled Goose Game*: time, a mark, what one had | everybody | fear |
+| **the hard part, beside the way** | *Celeste*, *World of Goo*: to end it is easy, to have it all is not | **nearly always** | the best is hidden there |
+| **a ladder of rules** | *Slay the Spire*, *Balatro*: one wins, and there is one rule more | playing again | only the enemy's life goes up |
+| **you choose the punishments** | *Hades*, *Thronefall*: by points | who has already won | the first day |
+| **the clock** | *Risk of Rain 2*: the longer, the harder | people who pick up everything | exploring |
+| **your greed** | *Kingdom Rush*: calling them early is paid | the risk is seen | it is always worth it |
+| **danger, and rest** | *RimWorld* | long games | ten minutes |
+| **an exam with a date** | *Don't Starve* | getting ready is the game | nothing can be done |
+| **to lose is usual** | *FTL*, *Mini Metro* | short games | ten hours are lost |
+| **stuck? somewhere else** | *The Witness* | thinking | it all hangs from one |
+
 ## Helping
 
 | | How it goes | Is it noticed | For |

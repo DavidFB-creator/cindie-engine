@@ -31,6 +31,10 @@
 #define MAX_WAITING 64
 /** The most steps in one order: ten minutes. */
 #define MAX_STEPS 36000
+/** The most steps that are measured in one order: ten seconds of game. */
+#define MAX_MEASURED 600
+/** Steps that are played before measuring: the first ones are slower, because nothing is ready yet. */
+#define WARM_UP 20
 
 /** @brief Something that the game shows. */
 typedef struct {
@@ -62,6 +66,9 @@ static char *answer; ///< the answer that is being written
 static size_t answer_long; ///< how much there is of it
 static size_t answer_room; ///< how much fits
 static char notes[4096]; ///< what has been told since the last answer, one in each line
+static float thinks_ms[MAX_MEASURED]; ///< of each step that has been measured, what the game takes
+static float draws_ms[MAX_MEASURED]; ///< and its drawing
+static int measured; ///< how many there are
 static bool running; ///< in a window, time goes by on its own
 
 /** @brief Shows something. One with the same name takes the place of the one before. */
@@ -272,6 +279,26 @@ static bool steps(const DoorHost *host, int count) {
     return true;
 }
 
+/** @brief Measures some steps. False if the game has closed. */
+static bool measure(const DoorHost *host, int count) {
+    measured = 0;
+    for (int i = -WARM_UP; i < count; i++) {
+        text_count = 0;
+        if (!host->measure(&thinks_ms[SDL_max(i, 0)], &draws_ms[SDL_max(i, 0)])) {
+            return false;
+        }
+    }
+    measured = count;
+    return true;
+}
+
+/** @brief Adds how long something has taken: what is usual, which is the one in the middle, and the slowest of each hundred. */
+static void say_times(const char *name, float *ms) {
+    SDL_qsort(ms, (size_t)measured, sizeof *ms, floats_by_size);
+    say(",\"%s\":%.3f,\"%s_at_worst\":%.3f", name, (double)ms[measured / 2], name,
+        (double)ms[measured - 1 - measured / 100]);
+}
+
 /** @brief Changes a value: "NAME VALUE". What was wrong, or NULL. */
 static const char *change(char *what) {
     char *value = strrchr(what, ' ');
@@ -344,6 +371,9 @@ static bool obey(const DoorHost *host, char *order) {
         wrong = host->shot(rest) ? NULL : "the picture cannot be saved";
     } else if (!strcmp(order, "sound")) {
         wrong = host->sound(rest) >= 0 ? NULL : "the sound cannot be saved: it is only kept without a window";
+    } else if (!strcmp(order, "measure")) { // how long some steps take
+        wrong = host->shown ? "it is measured without a window" : NULL;
+        goes_on = wrong || measure(host, SDL_clamp(SDL_atoi(rest), 1, MAX_MEASURED));
     } else if (!strcmp(order, "run") || !strcmp(order, "pause")) {
         running = order[0] == 'r' && host->shown;
         wrong = host->shown ? NULL : "without a window, time only goes by with step";
@@ -361,6 +391,11 @@ static bool obey(const DoorHost *host, char *order) {
     }
     if (!strcmp(order, "look") || !strcmp(order, "inspect")) {
         say_all();
+    }
+    if (!strcmp(order, "measure") && !wrong && goes_on) {
+        say(",\"vertices\":%d", gfx_vertices());
+        say_times("thinks_ms", thinks_ms);
+        say_times("draws_ms", draws_ms);
     }
     if (!strcmp(order, "inspect")) {
         say_details();

@@ -105,6 +105,13 @@ static void test_broken(void) {
     check(!get(2) && is(1) && save_info(2).broken && !save_info(2).here,
         "without any of the two, it is said, and nothing changes");
     check(put(2, 40) && get(2) && is(40), "and it can be saved again there");
+    SDL_CreateDirectory(FOLDER "/save2.txt.tmp"); // now it cannot be written, as with a full disk
+    SDL_CreateDirectory(FOLDER "/save2.txt.tmp/full");
+    check(!put(2, 50) && get(2) && is(40),
+        "if it cannot be written it is said, and the one that there was is still there");
+    SDL_RemovePath(FOLDER "/save2.txt.tmp/full");
+    SDL_RemovePath(FOLDER "/save2.txt.tmp");
+    check(put(2, 60) && get(2) && is(60), "and when it can be again, it is");
     SDL_free(whole);
     save_erase(2);
 }

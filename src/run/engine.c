@@ -49,7 +49,7 @@ static int bench_count; ///< how many there are
 #define LEAST_SIDE 360
 
 /** @brief Compares two numbers, for sorting. */
-static int by_size(const void *a, const void *b) {
+int floats_by_size(const void *a, const void *b) {
     float x = *(const float *)a, y = *(const float *)b;
     return x < y ? -1 : x > y;
 }
@@ -327,6 +327,18 @@ static int door_sound(const char *wav) {
     return steps > 0 ? steps * STEP_SOUND : -1;
 }
 
+/** @brief The door asks for how long a step takes: what the game does, and then drawing it, one after the other. False if it has closed. */
+static bool door_measure(float *thinks, float *draws) {
+    float *kept = heard;
+    heard = NULL; // the sound is mixed apart when it is really played
+    Uint64 start = SDL_GetTicksNS();
+    bool on = fixed_step();
+    *thinks = (float)(SDL_GetTicksNS() - start) / 1e6f;
+    *draws = gfx_frame_measure(behind());
+    heard = kept;
+    return on;
+}
+
 /** @brief One picture of the window, at its pace, while the door is open. */
 static bool door_live(void) {
     static bool started;
@@ -351,7 +363,7 @@ static bool run_door(void) {
     heard_room = KEPT_STEPS;
     heard = options->shown ? NULL : SDL_calloc((size_t)heard_room * STEP_SOUND * 2, sizeof *heard);
     input.mouse = (Vec2){-999, -999};
-    door_run(&(DoorHost){fixed_step, door_live, door_shot, door_sound, options->shown});
+    door_run(&(DoorHost){fixed_step, door_live, door_shot, door_sound, door_measure, options->shown});
     SDL_free(heard);
     heard = NULL;
     return true;
@@ -410,7 +422,7 @@ static void bench_save(const char *folder) {
     for (int i = 0; i < bench_count; i++) {
         sum += bench_ms[i];
     }
-    qsort(bench_ms, (size_t)bench_count, sizeof *bench_ms, by_size);
+    qsort(bench_ms, (size_t)bench_count, sizeof *bench_ms, floats_by_size);
     char path[1200], text[256];
     int w, h;
     SDL_GetWindowSizeInPixels(main_window, &w, &h);

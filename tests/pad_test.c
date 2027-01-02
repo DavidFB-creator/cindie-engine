@@ -143,6 +143,14 @@ int main(int argc, char **argv) {
     v = input_move();
     check(v.x > .99f && input_stick(0).x == 0 && input_stick((int)id).x > .99f,
         "its stick moves whoever plays alone, and only its own player if there are several");
+    push(pad, .18f, 0, false);
+    float still = input_move().x;
+    push(pad, .24f, 0, false);
+    float slowly = input_move().x;
+    push(pad, .7f, .7f, false);
+    v = input_move();
+    check(still == 0 && slowly > .02f && slowly < .1f && v.x > .69f && v.x < .72f,
+        "one can walk slowly with it, and it goes all the way though it does not reach its edge");
     SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY, -32767);
     push(pad, 0, 0, false);
     v = input_look();

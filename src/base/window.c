@@ -57,6 +57,24 @@ void window_pace(void) {
     }
 }
 
+/** How far from its middle a stick at rest can be, which is never exactly there. */
+#define REST .2f
+/** From where it is taken as pushed all the way: an old one does not reach its edge. */
+#define EDGE .95f
+
+/**
+ * @brief Where a stick of a gamepad points, from 0 to 1. Just out of its rest it is nearly nothing, and not a fifth: then one can also walk slowly.
+ */
+static Vec2 where_it_points(SDL_Gamepad *pad, SDL_GamepadAxis across, SDL_GamepadAxis down) {
+    Vec2 v = {SDL_GetGamepadAxis(pad, across) / 32767.f, SDL_GetGamepadAxis(pad, down) / 32767.f};
+    float far = SDL_sqrtf(v.x * v.x + v.y * v.y);
+    if (far <= REST) {
+        return (Vec2){0, 0};
+    }
+    float much = SDL_min((far - REST) / (EDGE - REST), 1);
+    return (Vec2){v.x / far * much, v.y / far * much};
+}
+
 /** @brief Where a stick points right now. */
 Vec2 input_stick(int dev) {
     if (game_testing) {
@@ -80,9 +98,8 @@ Vec2 input_stick(int dev) {
     if (!pad) {
         return (Vec2){0, 0};
     }
-    Vec2 v = {SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX) / 32767.f,
-        SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY) / 32767.f};
-    if (v.x * v.x + v.y * v.y < .05f) { // a stick at rest is never exactly in the middle
+    Vec2 v = where_it_points(pad, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY);
+    if (v.x == 0 && v.y == 0) {
         v = (Vec2){(float)SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT) -
                        SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT),
             (float)SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN) -
@@ -118,9 +135,7 @@ Vec2 input_move(void) {
 /** @brief Where the right stick of a gamepad points. */
 static Vec2 right_stick(int dev) {
     SDL_Gamepad *pad = SDL_GetGamepadFromID((SDL_JoystickID)dev);
-    Vec2 v = {SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX) / 32767.f,
-        SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY) / 32767.f};
-    return v.x * v.x + v.y * v.y < .05f ? (Vec2){0, 0} : v;
+    return where_it_points(pad, SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY);
 }
 
 /** @brief Where the right stick of any gamepad points. In a test, it is stick 15. */

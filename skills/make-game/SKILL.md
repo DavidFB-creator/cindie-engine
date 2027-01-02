@@ -13,7 +13,7 @@ You can build it, play it, look at it and listen to it yourself. So the person d
 1. **Plan it.** Use `plan-game`: three ideas, the biggest doubt tried with a toy, and `PLAN.md`, one page with what has to be true at the end, which `new_game` leaves in the folder with its gaps. Ask one question at most, and only if the answer changes the game.
    While you write it, read `genres`, and its page: the loop, the first numbers, how it grows, and what goes wrong nearly always.
 2. **Start from something that works.** `new_game`, with `smooth` or `pixel` letters, then `build` and `start`. The engine has to be beside it, with its submodules; the tool says what to do if it is not.
-3. **Read before writing.** `read_docs` with `guide`, and then **how one that works like yours is made**: `ghost` (one screen), `platforms` (a map, a hero, a camera), `neon` (from above, with hordes), `cards` (by turns), `tag` (online), `floe` (with phones), `menus` (six first screens), `museum` (lights and shadows), `moving` (physics), `bay` (3D), `siesta` (a whole tower defense, with its rules apart and bots that check them) or `interface` (bars, a bag, options). They are in `examples`. They come without their colours and drawings, because those are theirs: what you take is how it is put together. Do not guess the name of a function: ask `read_docs` for it, and if it does not exist it says which one does.
+3. **Read before writing.** `read_docs` with `guide`, and then **how one that works like yours is made**: `ghost` (one screen), `platforms` (a map, a hero, a camera), `neon` (from above, with hordes), `cards` (by turns), `tag` (online), `floe` (with phones), `menus` (six first screens), `museum` (lights and shadows), `moving` (physics), `bay` (3D), `siesta` (a whole tower defense, with its rules apart and bots that check them), `sparks` (twenty effects) or `interface` (bars, a bag, options). They are in `examples`. They come without their colours and drawings, because those are theirs: what you take is how it is put together. Do not guess the name of a function: ask `read_docs` for it, and if it does not exist it says which one does.
 4. **The toy first,** which is the one of the plan. Only the thing that is done over and over, with squares for drawings. Play it. If moving a square is not nice yet, drawings will not save it.
 5. **Then a game around it:** how it starts, how it gets harder, how it is won or lost, and how to play again without waiting.
 6. **Then how it looks, sounds and feels.** Not before, and with a style of its own: `art-direction`.
@@ -38,6 +38,8 @@ Do 4 to 6 in small steps, and after each one: `build`, `play`, look at the pictu
 | a world bigger than the screen | `camera` |
 | that it is understood, and how hard it is | `tutorial-and-difficulty` |
 | it works, but it is dull to touch | `game-feel` |
+| which button does what, sticks, fingers, several people | `controls` |
+| blows, smoke, fire, magic, danger that is seen coming | `visual-effects` |
 | effects and music | `sound` |
 | playing with others, from another computer | `online` |
 | what falls, piles up, rolls or breaks on its own | `physics` |
@@ -46,6 +48,10 @@ Do 4 to 6 in small steps, and after each one: `build`, `play`, look at the pictu
 | that more people can play: flashes, colours, hands | `accessibility` |
 | finding what is wrong, bots, tests | `playtest` |
 | it grows, or something is written twice | `clean-code` |
+| going on another day: what is kept, and when | `saving` |
+| it goes in jerks, or there are going to be hundreds of things | `performance` |
+| changing a game that already works | `change-game` |
+| the last days: what to cut, and the last look | `finish-game` |
 | giving it to people, or selling it | `releasing` |
 
 Do not read all of them: the one of what you are doing now. In nearly every game, before the first one is shown: `enemies` or `level-design`, `tutorial-and-difficulty`, and the list at the end of `accessibility`.
@@ -73,7 +79,7 @@ static void frame(void) {
 
 - To move, `input_move()`: it is the arrows, WASD, a finger and any gamepad. `input.ok` is jump, shoot or accept with all of them. With only those two, the game can already be played with anything.
 - If there is more to do, such as jump and also run, do not look at keys: put each thing in `Game.controls`, as `caves` does, and ask with `control_pressed(JUMP)` and `control_down(RUN)`. The player can then change them all, and `{jump}` in a text draws the right button.
-- If it lasts more than a quarter of an hour, it is saved on its own with `save_write()`, and the first screen has `ui_saves()`. With a test: save, change everything, read.
+- If it lasts more than a quarter of an hour, it is saved on its own: see `saving`.
 - A blow, a landing or an explosion can also be felt: `input_rumble(0, .8f, .3f, .2f)`. Little and short, or it tires.
 - Everything that moves is multiplied by `dt`. What gets closer to something, such as a speed, uses `SDL_min(dt * 14, 1)`.
 - Many equal things go in a fixed array with a `here`, not in memory that you ask for and forget.
@@ -93,7 +99,7 @@ Four times over it, each one looking for one thing only, and with what it is che
 3. **Is it understood, and with anything?** Look at the pictures. The first ten seconds need no wall of text, with the buttons drawn by `prompt_text()`. `start` also with `size: "1000x700"` and `"2560x1080"`. Play it with the keys, with `use xbox`, and the menus with the mouse. Nothing covers the points nor the lives, and good and bad are told apart by shape.
 4. **Is it alive?** `listen`: not silent, nor too loud. Never two seconds without having to decide something, and crossing the screen takes from 3 to 8 seconds. The first screen could not be that of another game.
 
-Then `save_test` for the most important thing, and `package` if it is for somebody. Uploading it is for whoever asked for the game.
+Then `finish-game`, whose script does the last look for you, `save_test` for the most important thing, and `package` if it is for somebody. Uploading it is for whoever asked for the game.
 
 | If you are about to say | It is not that yet |
 |---|---|

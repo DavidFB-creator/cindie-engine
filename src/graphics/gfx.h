@@ -244,6 +244,8 @@ void gfx_safe(int left, int top, int right, int bottom);
 bool gfx_frame_begin(int width, int height);
 /** Shows it over this colour or, if png is not NULL, saves it there as a PNG. */
 void gfx_frame_end(Color back, const char *png);
+/** The same where nobody sees it, and waits for the graphics card: how many milliseconds it has taken. Only for tests. */
+float gfx_frame_measure(Color back);
 int gfx_pictures(void); ///< how many have been started: for a module that has to know when there is another one
 /**
  * For a module that gives the graphics card its own work, such as the one of 3D: it is called just before a picture is sent, with true, so that

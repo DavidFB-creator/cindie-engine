@@ -329,7 +329,7 @@ void input_act(const char *what) {
 }
 
 /**
- * @brief One thing of a test: ok, let_go, back, pause, left, right, up, down, move=X=Y, click=X=Y, grab=X=Y, stickN=X=Y, type=TEXT, erase, control=NAME, which goes on until drop=NAME; drop=ok lets go only of ok.
+ * @brief One thing of a test: ok, let_go, back, pause, left, right, up, down, move=X=Y, click=X=Y, grab=X=Y, stickN=X=Y, type=TEXT, erase, language=CODE, setting=NAME=VALUE, control=NAME, which goes on until drop=NAME; drop=ok lets go only of ok.
  * @param what it, which goes on until a comma
  * @param n how many letters
  */
@@ -379,6 +379,24 @@ static void act(const char *what, size_t n) {
             "keyboard", "xbox", "playstation", "nintendo", "gamepad", "fingers"};
         for (int i = 0; i < WITH_COUNT; i++) {
             prompts_forced = strlen(NAMES[i]) == n - 5 && !strncmp(what + 5, NAMES[i], n - 5) ? i : prompts_forced;
+        }
+    } else if (n > 9 && !strncmp(what, "language=", 9)) {
+        int lang = 0;
+        while (lang < LANG_COUNT &&
+               (strlen(language_code(lang)) != n - 9 || strncmp(what + 9, language_code(lang), n - 9))) {
+            lang++;
+        }
+        if (language_there(lang)) {
+            language_set(lang);
+        } else {
+            SDL_Log("the game is not in that language: it has those of assets/lang");
+        }
+    } else if (n > 8 && !strncmp(what, "setting=", 8)) { // setting=calm=1
+        char name[40];
+        const char *value = memchr(what + 8, '=', n - 8);
+        SDL_strlcpy(name, what + 8, SDL_min((value ? (size_t)(value - what) : n) - 8 + 1, sizeof name));
+        if (!value || !settings_change(name, SDL_atoi(value + 1))) {
+            SDL_Log("there is no setting called %s, or its value is missing", name);
         }
     } else if (at && !strncmp(what, "stick", 5)) {
         test_stick[SDL_atoi(what + 5) & 15] = (Vec2){x, y};

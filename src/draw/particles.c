@@ -57,11 +57,11 @@ void particles_update(float dt) {
     }
 }
 
-/** @brief Draws them. */
-void particles_draw(void) {
+/** @brief Draws those that go under everybody, or those that go over. */
+static void draw_those(bool above) {
     for (int i = 0; i < used; i++) {
         const Particle *p = &particles[i];
-        if (!alive(p)) {
+        if (!alive(p) || p->kind->above != above) {
             continue;
         }
         float t = p->age / p->life, size = p->kind->size_from + (p->kind->size_to - p->kind->size_from) * t;
@@ -79,6 +79,16 @@ void particles_draw(void) {
             draw_sharp_rect(area.x, area.y, area.w, area.h, color);
         }
     }
+}
+
+/** @brief Draws the ones that do not get in the way of anybody. */
+void particles_draw(void) {
+    draw_those(false);
+}
+
+/** @brief And the ones that go over everybody. */
+void particles_draw_above(void) {
+    draw_those(true);
 }
 
 /** @brief Takes all of them away. */

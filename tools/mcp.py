@@ -32,6 +32,7 @@ HEARD_S = 10  # how much of what has been heard is sent, from the end
 SHORT_DRAWING, MOSTLY_DRAWS = 8, 0.44  # from how many lines, and how many of its orders, a function of an example is only a drawing
 SAME_PIECES, SAME_COLORS = 3, 4  # from which a game looks like an example. Of six games made by agents, one had 10 and 11, and the rest none
 ON_ITS_OWN = 15  # units that somebody has to move for it to be odd
+WARM_UP, MOST_STEPS = 20, 600  # steps of run/door.c that are played before measuring, and the most that are measured
 PATIENCE_S = 45  # the most that a tool takes to answer while something is being built
 HOW = """C-Indie Engine is a small 2D game engine in C. A game is a folder with a main.c, which has a function that is called once per picture.
 
@@ -130,6 +131,7 @@ class Game:
 game = None
 job = None  # what is being built
 packing = None  # what is being packaged
+measured = {}  # of each game, what came out the last time that it was measured
 built = {}  # of each game, whether the last time it was built with debug
 
 
@@ -415,6 +417,10 @@ def order_of(one):
         return one
     if word == "use" and rest in ("keyboard", "xbox", "playstation", "nintendo", "gamepad", "fingers"):
         return f"act with={rest}"
+    if word == "language" and rest:
+        return f"act language={rest}"
+    if word == "setting" and (two := re.fullmatch(r"(\w+) (\d+)", rest)):
+        return f"act setting={two[1]}={two[2]}"
     if word == "type" and rest:
         return f"act type={rest[:58]}"
     if one == "let go":
@@ -643,6 +649,22 @@ def listen():
     return out
 
 
+def measure(seconds=2):
+    """How long each picture takes now, apart from the game and from drawing it."""
+    if the_game().shown:
+        raise Wrong("it is measured without a window: start it without shown")
+    steps = max(1, min(round(float(seconds) * 60), MOST_STEPS))
+    now = game.order(f"measure {steps}", 300)
+    game.done.append(f"step {steps + WARM_UP}")
+    thinks, draws, worst = now["thinks_ms"], now["draws_ms"], now["thinks_ms_at_worst"] + now["draws_ms_at_worst"]
+    says = f"Each picture takes {thinks + draws:.2f} ms here: {thinks:.2f} to think, which is the code of the game and what it asks to be drawn, and {draws:.2f} to be drawn, with {now['vertices']} vertices at {game.size}. The worst ones, {worst:.2f}."
+    says += " For 60 pictures a second there are 16.7 ms, also on a computer slower than this one."
+    before, measured[game.folder] = measured.get(game.folder), (thinks, draws)
+    if before:
+        says += f" The last time that this game was measured, {before[0]:.2f} and {before[1]:.2f}: it is only good to compare if it was the same moment."
+    return [says]
+
+
 def stop():
     global game
     the_game().close()
@@ -715,9 +737,10 @@ TOOLS = {
     "new_game": (new_game, "Starts a new game in a folder that does not exist or is empty. It is ready to be built with build, and has no style on purpose: decide yours first, with the skill art-direction. letters is smooth or pixel, to go with it.", {"folder": FOLDER, "name": {**TEXT, "description": "What it is called for now. Have the idea first, and not from its name: it can be changed later in main.c and in PLAN.md"}, "letters": {**TEXT, "enum": ["smooth", "pixel"]}}, ["folder", "name", "letters"]),
     "build": (build, "Builds a game, and says what is wrong with its file and its line. The first time it takes a few minutes, because it also builds SDL: if it has not ended, it says how it goes, and you call it again.", {"folder": FOLDER, "debug": {**YES_NO, "description": "With what a debugger needs"}}, ["folder"]),
     "start": (start, "Opens a game that is built, and answers with what is seen. Without a window, time only goes by with play. With shown, a window opens for a person and time goes by on its own.", {"folder": FOLDER, "shown": YES_NO, "debug": YES_NO, "size": {**TEXT, "description": "1280x720 if it is not said"}, "which": {**TEXT, "description": "Its name, if the folder makes several programs"}}, ["folder"]),
-    "play": (play, 'Does things, one after the other, and answers with what is seen after them: the buttons, the texts, the values that the game shows, the picture, and what is wrong in it: texts that are cut, one over another, or that cannot be read. Each one is a text: "wait 1.5" (seconds), "step 1" (a sixtieth of a second), "press Play" (a button, by what it says or by its id), "click 640 360", "move 640 360" (the mouse), "grab 640 360" (presses the mouse there and holds it until "let go", to carry things with move), "tap" (presses ok and lets go, for one blow or one jump), "ok" (goes on held until "let go": for a high jump), "tap run" and "control run" (the same with one of the "controls" of the game; the second one is held until "let go run"), "back", "pause", "left", "right", "up", "down" (one step, for menus), "hold right" or "hold 1 0" (the stick or the arrows, for moving somebody, until "hold nothing"; time goes by with the wait or the step that comes after), "use playstation" (draws the buttons as if that were in the hands: keyboard, xbox, playstation, nintendo, gamepad or fingers), "type Ana" (in the field that is selected; "erase" takes a letter back), "do next_level" (an action of the game), and "until hero.x > 500 20" (goes on until a value is like that, 20 seconds at most). To see how something moves, film gives some pictures of the way there, in order; the last one is always how it is now.', {"do": {"type": "array", "items": TEXT}, "see": SEE, "film": {"type": "integer", "minimum": 0, "maximum": 8}}, ["do"]),
+    "play": (play, 'Does things, one after the other, and answers with what is seen after them: the buttons, the texts, the values that the game shows, the picture, and what is wrong in it: texts that are cut, one over another, or that cannot be read. Each one is a text: "wait 1.5" (seconds), "step 1" (a sixtieth of a second), "press Play" (a button, by what it says or by its id), "click 640 360", "move 640 360" (the mouse), "grab 640 360" (presses the mouse there and holds it until "let go", to carry things with move), "tap" (presses ok and lets go, for one blow or one jump), "ok" (goes on held until "let go": for a high jump), "tap run" and "control run" (the same with one of the "controls" of the game; the second one is held until "let go run"), "back", "pause", "left", "right", "up", "down" (one step, for menus), "hold right" or "hold 1 0" (the stick or the arrows, for moving somebody, until "hold nothing"; time goes by with the wait or the step that comes after), "use playstation" (draws the buttons as if that were in the hands: keyboard, xbox, playstation, nintendo, gamepad or fingers), "type Ana" (in the field that is selected; "erase" takes a letter back), "do next_level" (an action of the game), "language es" (one of those of assets/lang), "setting calm 1" (one of the options: calm, press_once, mono, music and fx, from 0 to 10, or one of the game), and "until hero.x > 500 20" (goes on until a value is like that, 20 seconds at most). To see how something moves, film gives some pictures of the way there, in order; the last one is always how it is now.', {"do": {"type": "array", "items": TEXT}, "see": SEE, "film": {"type": "integer", "minimum": 0, "maximum": 8}}, ["do"]),
     "change": (change, "Changes values that the game shows with door_number(), door_whole() or door_flag(): put anybody anywhere, give lives, open doors. play and start say which ones there are.", {"values": {"type": "object", "additionalProperties": {"type": ["number", "boolean"]}}, "see": SEE}, ["values"]),
     "listen": (listen, "What has been heard since the last time, up to two minutes: how high its peaks are, when things start, to a tenth of a second, and the sound of the last 10 seconds. Only without a window.", {}, []),
+    "measure": (measure, "How many milliseconds each picture takes from now on, apart: thinking, which is the code of the game, and drawing. Go first to the worst moment, with the most enemies and sparks. Time goes by while it is measured. The last result of the same game is said too, to compare before and after a change. Only without a window.", {"seconds": {"type": "number", "description": "2 if it is not said; 10 at most"}}, []),
     "save_test": (save_test, "Turns all that has been done since start into a test, with the texts, the buttons and the values that there are now. It goes in the folder tests of the game.", {"name": TEXT}, ["name"]),
     "run_tests": (run_tests, "Plays all the tests of a game again, and says what is not as it was. Do it after each change.", {"folder": FOLDER}, ["folder"]),
     "stop": (stop, "Closes the game.", {}, []),

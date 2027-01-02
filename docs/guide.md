@@ -574,7 +574,7 @@ Any game understands these, and does not open a window for the first four:
 | `--shot seen.png` | saves what is seen |
 | `--sound heard.wav` | saves what is heard until then |
 | `--at 3` | at which second |
-| `--keys "0.5:right,1:ok"` | plays: `ok`, `let_go`, `back`, `pause`, `left`, `right`, `up`, `down`, `click=640=360`, `move=X=Y`, `grab=X=Y` until `let_go`, `stick0=X=Y`, `type=Ana`, `erase`, and `control=jump` until `drop=jump` |
+| `--keys "0.5:right,1:ok"` | plays: `ok`, `let_go`, `back`, `pause`, `left`, `right`, `up`, `down`, `click=640=360`, `move=X=Y`, `grab=X=Y` until `let_go`, `stick0=X=Y`, `type=Ana`, `erase`, `language=es`, `setting=calm=1`, and `control=jump` until `drop=jump` |
 | `--size 1920x1080` | another size |
 | `--safe 0,90,0,60` | as if that many pixels could not be used at the left, the top, the right and the bottom |
 | `--live assets` | reads its files from that folder, and changes them while it is open |

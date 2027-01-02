@@ -106,16 +106,33 @@ static char *read_slot(int slot, bool *there) {
     return text ? text : read_one(slot, true, there);
 }
 
-/** @brief Writes one of the two. */
-static bool write_one(int slot, bool copy, const char *text) {
+/** @brief Writes one. */
+static bool write_one(int slot, const char *text) {
     char name[32];
-    name_of(slot, copy, name, sizeof name);
+    name_of(slot, false, name, sizeof name);
     if (!game_testing) {
         return player_file_write(name, text);
     }
-    SDL_free(in_test[slot][copy]);
-    in_test[slot][copy] = SDL_strdup(text);
-    return in_test[slot][copy];
+    SDL_free(in_test[slot][0]);
+    in_test[slot][0] = SDL_strdup(text);
+    return in_test[slot][0];
+}
+
+/**
+ * @brief The one that there is becomes the copy, or the copy goes back to its place. It is not written again: it has been on the disk for a while,
+ * and so there is always one that is whole, also if the power goes off now.
+ */
+static bool move_one(int slot, bool to_copy) {
+    char from[32], to[32];
+    name_of(slot, !to_copy, from, sizeof from);
+    name_of(slot, to_copy, to, sizeof to);
+    if (!game_testing) {
+        return player_file_rename(from, to);
+    }
+    SDL_free(in_test[slot][to_copy]);
+    in_test[slot][to_copy] = in_test[slot][!to_copy];
+    in_test[slot][!to_copy] = NULL;
+    return true;
 }
 
 /** @brief Adds a line with something that is kept. */
@@ -162,7 +179,10 @@ bool save_write(int slot, const char *says, const SaveField *fields, int count) 
     bool there = false;
     char *before =
         read_one(slot, false, &there); // only if it is whole: a broken one does not take the place of its copy
-    bool ok = (!before || write_one(slot, true, before)) && write_one(slot, false, page.text);
+    bool moved = before && move_one(slot, true), ok = write_one(slot, page.text);
+    if (moved && !ok) {
+        move_one(slot, false); // such as with a full disk: the one that there was is still the good one
+    }
     SDL_free(before);
     SDL_free(page.text);
     return ok;
